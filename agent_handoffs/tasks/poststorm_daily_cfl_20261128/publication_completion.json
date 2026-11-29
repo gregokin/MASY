@@ -1,0 +1,16 @@
+{
+  "utc": "2026-11-29T01:39:06.115609+00:00",
+  "status": "complete",
+  "qualification_commit": "d8b50d3c4a648fa64117d36502cc787194e1fe27",
+  "branch": "integration/masy-irregular-20261123",
+  "remote_commit_verified": "d8b50d3c4a648fa64117d36502cc787194e1fe27",
+  "physical_case_complete": true,
+  "independent_audit_passed": true,
+  "source_only_claude_reviews_accepted": true,
+  "actual_model_package_sha256_unchanged": true,
+  "physical_run_provenance_retagged": false,
+  "raw_model_payloads_published": false,
+  "preexisting_dirty_work_preserved": true,
+  "task_owned_model_review_processes_closed": true,
+  "scope": "bounded eight-day Dense CUDA Moab/Jornada/LEAF hybrid, 240s rain at360mmph"
+}
