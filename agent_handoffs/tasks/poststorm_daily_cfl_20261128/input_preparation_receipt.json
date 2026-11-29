@@ -1,0 +1,22 @@
+{
+  "input_directory": "/home/okin/MASY/agent_handoffs/tasks/poststorm_daily_cfl_20261128/hybrid_case_wet_budget_LOCAL_ONLY",
+  "input_manifest_sha256": "225a0ba22876b78ec5375b3a4ca35d7be54e15a9794b6611088b53bf63488cc8",
+  "parent_input_manifest_sha256": "8502299708f291f643ae62c67371979bc17e89ed7176304c0328a199409bd38b",
+  "changed_input_files": [
+    "coupling_controls.json"
+  ],
+  "before": {
+    "max_dt_s": 3600.0,
+    "min_dt_s": 0.0009765625,
+    "max_retries": 12,
+    "max_steps": 50000
+  },
+  "after": {
+    "max_dt_s": 3600.0,
+    "min_dt_s": 0.0009765625,
+    "max_retries": 30,
+    "max_steps": 2000000
+  },
+  "model_physics_and_weather_unchanged": true,
+  "source_file_sha256": "998cf327799d76a50dc2fac6bfecac822b3d0e3c278cc42fe1e697ee6376ddb2"
+}

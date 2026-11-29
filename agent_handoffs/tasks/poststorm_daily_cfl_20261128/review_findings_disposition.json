@@ -1,0 +1,9 @@
+{
+  "1": "Actual MASY daily_triplet_cuda.advance passes self._day_control into br.day_after_storm; terrain_runner builds it from controls.day_time. Caller independently inspected unchanged.",
+  "2": "Projection only; timestep cap persists across fragments and regrows, it does not cold-start every fragment. Existing native full routing retained. Physical 24h and fullcase completion remain unqualified.",
+  "3": "Actual CPU invocation used -I -B; Numba cache owned under task. Original attempts preserved. No source bytecode writes.",
+  "4": "Fresh and prior code qualification receipts have identical explicit_root_acceptance_sha256 and identical four sources including exact commits and packages.",
+  "5": "Input validate_inputs succeeded on new manifest. Bootstrap physicalUUID-to-CUDA_VISIBLE_DEVICES and unchanged4GiBpool are existing locked runtime behavior. Reviewed scripts equal actual scripts byte-for-byte except subsequent authorization wording correction only.",
+  "6": "Corrected authorization wording to standing permission for free GPUs and explicit current GPU0 selection; freshly idle probe remains mandatory; GPU3 graphics/other jobs preserved.",
+  "7": "Root independently verified original lock bytes against externally pinned774af644\u2026sha and checked frozen source receipt; probe assertsactualbridgeorigin. No saved terrain/forcing/arrays/logs submitted toClaude."
+}

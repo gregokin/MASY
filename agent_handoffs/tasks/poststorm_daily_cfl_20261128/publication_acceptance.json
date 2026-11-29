@@ -1,0 +1,204 @@
+{
+  "status": "accepted_for_source_metadata_publication",
+  "physical_audit_passed": true,
+  "source_only_claude_review": {
+    "session_id": "5f2d3d44-bf64-4f20-b680-6239bc146a82",
+    "exit_code": 0,
+    "reaped": true,
+    "wall_s": 94.70234143501148
+  },
+  "code_package_unchanged": true,
+  "raw_model_payloads_included": false,
+  "review_followup": "Root-confirmed nonblocking metadata joins; cosmetic timestep wording/spacing only",
+  "qualification_summary_sha256": "e7881d0656bc36098d61a7643a7dc6d622f3f66f4942c28ae51482a29140966d",
+  "files": {
+    "docs/terrain_triplet_readiness_20261128.md": {
+      "sha256": "ed39fcb1cb8fa9faa251a0decc9b199bcfa43ccdfaa48a0073bd71fdfb7cf528",
+      "bytes": 6811
+    },
+    "docs/terrain_triplet_readiness_20261124.md": {
+      "sha256": "dd931f15a5fccb386e06f627ddfcec0780cb40cc5d8a976dd9364d043037a2ef",
+      "bytes": 7177
+    },
+    "docs/terrain_triplet_runner.md": {
+      "sha256": "53eda31b02bbc8751bb883b49d1c56911f524585d9814f866eb4d690724e80aa",
+      "bytes": 5070
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/current_prompt.md": {
+      "sha256": "d7b08661ec00fa6899c7a85ccfd5c071cd4467775769e4649388f7e7af596fcf",
+      "bytes": 1429
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/claude_report.md": {
+      "sha256": "be1079b926c40d80408cef8477ac5a76e0ab8cc0624a24f7f5bc50d8c4713f68",
+      "bytes": 8875
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/codex_review.md": {
+      "sha256": "37f51ab23b5c5543d9d3a932a936d4cbf255fe1a4bf78f52d1bef7f36b9e87eb",
+      "bytes": 1070
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/verification.md": {
+      "sha256": "f4ec495d636d225040fb4951e4b7fb75d1821504df22367bef224102bd57ccea",
+      "bytes": 1807
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/orchestration_state.md": {
+      "sha256": "1ebe46c2efc053d7ceeab8785d70cb5af2acd2e005b62ac8a49751e6343bc805",
+      "bytes": 834
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/prepare_inputs.py": {
+      "sha256": "2ea6398a1e267471d0568cdd503f52d90ba76dc7b8333ddccaa4f3b1845f4872",
+      "bytes": 2433
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/prepare_runtime.py": {
+      "sha256": "609549a6f24157f7c706a1ad244da06b41bc945baeb74975a9cd12af145be146",
+      "bytes": 2902
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/run_integrated_240s.py": {
+      "sha256": "60bd387173d7966fb2ada2e8e4fe88249a0eddcddd02aa061074a1ec338a74eb",
+      "bytes": 5559
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/audit_integrated_240s.py": {
+      "sha256": "8ffda2c2b22c72a760e9c3f5d5382ec04dabe7e9f8cdf4bc42fb20fa774bfde2",
+      "bytes": 5803
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/baseline.json": {
+      "sha256": "6422be31d3756e00d8e4ca2e2ab57567cf54f81cd9ebe52133c3eac54c8c5bfb",
+      "bytes": 1064
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/input_preparation_receipt.json": {
+      "sha256": "10510da3949d8e966ce6958d68c24c6f6b42b062f668894323745d570fb675d0",
+      "bytes": 514
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/root_static_verification.json": {
+      "sha256": "439849620fa7b9447475046324fd4bc219ce4cf155c9d668081aba68b1afbe85",
+      "bytes": 679
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/review_findings_disposition.json": {
+      "sha256": "799217e984f6c07a64071b642a41cafa897d877d362f12e9014f5a25801a782d",
+      "bytes": 1607
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/run_outcome.json": {
+      "sha256": "dedc1d94df09b4b5037d2d584f7d1931ef499606bd8d6ec77073b4369f8893e9",
+      "bytes": 1175
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/rerun_provenance.json": {
+      "sha256": "326aecf0c14e64b875fdd19933249b9e51585e8fc6d86c01f7f7ee13f33b5600",
+      "bytes": 1538
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/controller.diff": {
+      "sha256": "03d9ebc096395548b1846b4f3742d0f06f932e0c32fd781b8d4c3828db11af9c",
+      "bytes": 4011
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/current_prompt.md": {
+      "sha256": "d3cb35198573de97bbdaedc51b0884c1ac09758f5a179d7387813d042ff6483b",
+      "bytes": 2611
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/claude_report.md": {
+      "sha256": "10409b8dc8d5a7a031dd49b055908e649ba72fb1ca1d17b3dfd08dc8274a7bde",
+      "bytes": 20091
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/codex_review.md": {
+      "sha256": "1eb3874d2e12fa0954461b31bb1b6448013fadcfc4b4b0d9ece5c568e5b93466",
+      "bytes": 1262
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/verification.md": {
+      "sha256": "77eba99da8b00235b6ad23738bc164fa7c0d679acd32978aafffc08bec54be42",
+      "bytes": 1769
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/orchestration_state.md": {
+      "sha256": "54baab53448448ccdc63fab6f4f6e28449af3b1ba1123fb61a3e6e4aeafc537c",
+      "bytes": 802
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/cpu_wet_retry_probe.py": {
+      "sha256": "50fbd8e8bd1c54851f2d4fde441db63276435cd5c736e321b606957a984d49e5",
+      "bytes": 4041
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/prepare_wet_budget_inputs.py": {
+      "sha256": "b8764a512e0391e02f936be9efb693889b213acd5f8b56df1103c63653f03e87",
+      "bytes": 2510
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/prepare_runtime.py": {
+      "sha256": "9ae9380d6f4bb13aaf20beaba0b587052ce86c7a6ef041a33e2b7152f13f6ab2",
+      "bytes": 2902
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/run_integrated_wet_budget.py": {
+      "sha256": "c8ce53a97a10280613871cfe1c606476a05ae714591741d62e5bd216a1cb9974",
+      "bytes": 5730
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/audit_integrated_240s.py": {
+      "sha256": "8ffda2c2b22c72a760e9c3f5d5382ec04dabe7e9f8cdf4bc42fb20fa774bfde2",
+      "bytes": 5803
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/baseline.json": {
+      "sha256": "5665bd512c0bfa417eefcee5f9f0642401cc295e7b8aba48af0d45b0d5d98571",
+      "bytes": 2308
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/input_preparation_receipt.json": {
+      "sha256": "4932a5f9b1295da32df2c0f6361a0c9d3099c2e25fa5f7373818d94b2203938b",
+      "bytes": 763
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/root_correction_verification.json": {
+      "sha256": "6ca471df690030ae479884cde1e5b6d10ebc44e19ad7cf618cc655d1ef5532b0",
+      "bytes": 395
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/review_findings_disposition.json": {
+      "sha256": "05838d6c7a346e93b7b43e4ec4419cef3fdeaf7634efad99bd02929765aacf5c",
+      "bytes": 1394
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/root_publication_checks.json": {
+      "sha256": "085ecb70e1343e4b78a08c0610a5205fa04d119c214bfdd6ebddeb271e0220d8",
+      "bytes": 177
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/qualification_summary.json": {
+      "sha256": "e7881d0656bc36098d61a7643a7dc6d622f3f66f4942c28ae51482a29140966d",
+      "bytes": 2845
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/run_outcome.json": {
+      "sha256": "e49afdde93e29d3d5591d6f088a9b695874885d8061a02ffe833b9419a096c88",
+      "bytes": 1904
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/review02_submitted.json": {
+      "sha256": "21d70171b46db6a9e3731fdf33ba63d687ee635e30ba669da09f5aaf05a04964",
+      "bytes": 1462
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/review03_submitted.json": {
+      "sha256": "feba2547ca25b29c9d6e180d1fc22580cd6aca0cf12d9f9514bb727a5e3e3be7",
+      "bytes": 628
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/review_prompt_01.md": {
+      "sha256": "904b40d9746cab40a9566aec68dc4acdd8544215e191c5ca6753bde3ef6bf32e",
+      "bytes": 978
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/review02_prompt_01.md": {
+      "sha256": "2254fc059813988c9791507c58bf8805f40fdb0a0340768dc79f842ca8cb49bc",
+      "bytes": 1649
+    },
+    "agent_handoffs/tasks/moab_240s_rain_20261128/review03_prompt_01.md": {
+      "sha256": "8524b7ebcafaf4d3b9e3add4cc2014a26d9518d024a07acecc9322a95798034a",
+      "bytes": 669
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/diagnosis_submitted.json": {
+      "sha256": "d588dd0b46a2869b207a81738c6d3d43cbd3d760d71f4a48bf4ab3eaa9a9392b",
+      "bytes": 1356
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/correction_submitted.json": {
+      "sha256": "b86c87d81364f1cd177b45b1224a62f3181e7b2aa3ba4729354d89d8d09bfd0a",
+      "bytes": 1216
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/publication_submitted.json": {
+      "sha256": "328e7189882fc17fc7c854b8e4e1eb6ccd3d91238a36f2b6f440d021a79111d5",
+      "bytes": 1256
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/diagnosis_prompt_01.md": {
+      "sha256": "b4351f357ab3a935038640cf8c5739316e679137298df93a078155d39ef5d932",
+      "bytes": 1743
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/correction_prompt_01.md": {
+      "sha256": "cacd3242dafd8b265ca77b3e0fbbf50b27b7f568595c99c2ad7f9dde5d8adcac",
+      "bytes": 2073
+    },
+    "agent_handoffs/tasks/poststorm_daily_cfl_20261128/publication_prompt_01.md": {
+      "sha256": "132e57efbd1f49faf3955ad56d7e3e0f0015914a9d4f29af6beed6201501bc7c",
+      "bytes": 981
+    }
+  }
+}

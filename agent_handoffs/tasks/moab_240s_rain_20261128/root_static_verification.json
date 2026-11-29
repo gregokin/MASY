@@ -1,0 +1,38 @@
+{
+  "guard_values": {
+    "RLIMIT_CPU": [
+      7200,
+      7220
+    ],
+    "RLIMIT_FSIZE": [
+      67108864,
+      67108864
+    ],
+    "RLIMIT_CORE": [
+      0,
+      0
+    ],
+    "RLIMIT_NOFILE": [
+      1024,
+      1024
+    ]
+  },
+  "wall_s": 7320,
+  "unchanged_resource_and_completion_guards": true,
+  "preexisting_dirty_files_exact": true,
+  "controller_sha256": "60bd387173d7966fb2ada2e8e4fe88249a0eddcddd02aa061074a1ec338a74eb",
+  "native_csv_accepted": true,
+  "wet_days": [
+    {
+      "date": "2030-06-02",
+      "mm": 5.0,
+      "intensity": 50.0
+    },
+    {
+      "date": "2030-06-03",
+      "mm": 24.0,
+      "intensity": 360.0
+    }
+  ],
+  "rain_seconds": 240.0
+}

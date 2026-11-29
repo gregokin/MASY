@@ -1,0 +1,45 @@
+{
+  "utc": "2026-11-28T23:20:44.349839+00:00",
+  "parent_task": "/home/okin/MASY/agent_handoffs/tasks/moab_240s_rain_20261128",
+  "scope": "source-only diagnosis and bounded numerical-controller fix if confirmed; no physics or parameterization change",
+  "masy_head": "3062000d61af11b9e2f5038614bb15feeccb9f44",
+  "syrup_head": "241c14fb8cb04bb74bce7775c090aeb04844424f",
+  "source_files": {
+    "floating_event_daily_bridge.py": {
+      "source": "/home/okin/MASY/agent_handoffs/tasks/current_triplet_irregular_20261123/syrup_candidate/src/maple_syrup/floating_event_daily_bridge.py",
+      "sha256": "86c344b5e8661a5a69fbd121ff6fdb0cf752c9ed4880a92457669d67d7e93c0d",
+      "bytes": 32522
+    },
+    "floating_event_lifecycle.py": {
+      "source": "/home/okin/MASY/agent_handoffs/tasks/current_triplet_irregular_20261123/syrup_candidate/src/maple_syrup/floating_event_lifecycle.py",
+      "sha256": "1922941c60ce3ad7da99a83a94ca1502f50176495b5408fef518998d9aea731a",
+      "bytes": 62702
+    },
+    "floating_pond.py": {
+      "source": "/home/okin/MASY/agent_handoffs/tasks/current_triplet_irregular_20261123/syrup_candidate/src/maple_syrup/floating_pond.py",
+      "sha256": "bdb4576c14a908e5fea88f7112a85a88cfdd6b78c1d445bf920a020cd8248036",
+      "bytes": 55525
+    },
+    "experimental_hydrology.py": {
+      "source": "/home/okin/MASY/agent_handoffs/tasks/current_triplet_irregular_20261123/syrup_candidate/src/maple_syrup/experimental_hydrology.py",
+      "sha256": "43a771696f32fb3e98531ecbf0ec323bae4a20670a51162d2cbb86bbad44ef0d",
+      "bytes": 72210
+    },
+    "experimental_storm.py": {
+      "source": "/home/okin/MASY/agent_handoffs/tasks/current_triplet_irregular_20261123/syrup_candidate/src/maple_syrup/experimental_storm.py",
+      "sha256": "b278e83cd4264cb2b5ddd146e4c132145b3316c669568f55ec2b064ea9f87b92",
+      "bytes": 19277
+    },
+    "daily_triplet_cuda.py": {
+      "source": "/home/okin/MASY/src/masy/daily_triplet_cuda.py",
+      "sha256": "c3a2f551f3a2055582834e38f649db2950143a7754456cac17409ab7cf61fb60",
+      "bytes": 30527
+    },
+    "terrain_runner.py": {
+      "source": "/home/okin/MASY/src/masy/terrain_runner.py",
+      "sha256": "c8dec6b052d2248760bb3a3ffbdacdb529ad787c3a4725174b3e719b98d093d4",
+      "bytes": 25875
+    }
+  },
+  "model_process_active": false
+}

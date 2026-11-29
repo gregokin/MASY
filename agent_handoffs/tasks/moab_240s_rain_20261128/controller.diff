@@ -1,0 +1,31 @@
+--- previous
++++ 240s_controller
+@@ -14,7 +14,7 @@
+ row=probe.stdout.strip().split(',');assert probe.returncode==0 and row[0].strip()==uuid and int(row[1])<64 and int(row[2])==0, 'selectedGPU newly occupied/unavailable; no other device selected'
+ assert shutil.disk_usage(R).free>=2<<30
+ for d in ('home','tmp','cache/cupy','cache/cuda','cache/numba','cache/matplotlib'):(R/d).mkdir(parents=True,exist_ok=True)
+-cache_origin=T/'runtime_06/physical_02/cache'
++cache_origin=Path('/home/okin/MASY/agent_handoffs/tasks/current_triplet_irregular_20261123/runtime_07/physical_01/cache')
+ for kind in ('cupy','cuda'):
+  if (cache_origin/kind).exists():shutil.copytree(cache_origin/kind,R/'cache'/kind,dirs_exist_ok=True)
+ I=Path(a.inputs).resolve(strict=True);isha=hashlib.sha256((I/'input_manifest.json').read_bytes()).hexdigest()
+@@ -22,8 +22,8 @@
+ cmd=['/home/okin/MAPLE/.venv/bin/python','-I','-B',str(tool),'run-terrain','--lock',ref['path'],'--lock-sha256',ref['sha256'],'--inputs',str(I),'--inputs-sha256',isha,'--output',str(R/'model'),'--run-dir',str(R)]
+ env={'PATH':'/home/okin/MAPLE/.venv/bin:/usr/bin:/bin','LC_ALL':'C.UTF-8','PYTHONDONTWRITEBYTECODE':'1'}
+ def limits():
+- resource.setrlimit(resource.RLIMIT_CPU,(3600,3610));resource.setrlimit(resource.RLIMIT_FSIZE,(64<<20,64<<20));resource.setrlimit(resource.RLIMIT_CORE,(0,0));resource.setrlimit(resource.RLIMIT_NOFILE,(1024,1024))
+-rec=dict(command=cmd,environment=env,lock=ref,utc_start=datetime.datetime.now(datetime.timezone.utc).isoformat(),physical_uuid=uuid,authorization='User requested current-source integrated runner and bounded described Moab/Jornada/10%grass+10%shrub case; freshly idle physicalGPU3 only; other GPUs newly occupied, preserve all unrelated jobs',source_code_only_qualified=True,model_qualification_pending=True,cache_origin=str(cache_origin),limits=dict(wall_s=3660,cpu_s=[3600,3610],rss_bytes=3<<30,driver_device_bytes=5<<30,file_bytes=64<<20,address_space='CUDA virtual reservation unbounded; actual RSS supervised'),input_manifest_sha256=isha,tool_sha256=hashlib.sha256(tool.read_bytes()).hexdigest())
++ resource.setrlimit(resource.RLIMIT_CPU,(7200,7220));resource.setrlimit(resource.RLIMIT_FSIZE,(64<<20,64<<20));resource.setrlimit(resource.RLIMIT_CORE,(0,0));resource.setrlimit(resource.RLIMIT_NOFILE,(1024,1024))
++rec=dict(command=cmd,environment=env,lock=ref,utc_start=datetime.datetime.now(datetime.timezone.utc).isoformat(),physical_uuid=uuid,authorization='User requests same Moab/Jornada/10%grass+10%shrub test with corrected 240s rainfall at360mm/h (24mm) and doubled time guards; use freshly idle previously authorized physicalGPU3 only; preserve unrelated jobs',source_code_only_qualified=True,model_qualification_pending=True,cache_origin=str(cache_origin),limits=dict(wall_s=7320,cpu_s=[7200,7220],rss_bytes=3<<30,driver_device_bytes=5<<30,file_bytes=64<<20,address_space='CUDA virtual reservation unbounded; actual RSS supervised'),input_manifest_sha256=isha,tool_sha256=hashlib.sha256(tool.read_bytes()).hexdigest())
+ shutil.copyfile(Path(__file__).resolve(),R/'controller_source.py')
+ rec['controller_sha256']=hashlib.sha256((R/'controller_source.py').read_bytes()).hexdigest()
+ start=time.monotonic();reason=None;peakrss=peakgpu=0;lastgpu=0
+@@ -32,7 +32,7 @@
+  rec.update(pid=child.pid,start_ticks=Path(f'/proc/{child.pid}/stat').read_text().rsplit(')',1)[1].split()[19]);(R/'launch.json').write_text(json.dumps(rec,indent=2)+'\n');print(json.dumps({k:rec[k] for k in ('pid','start_ticks','physical_uuid','utc_start')}),flush=True)
+  try:
+   while child.poll() is None:
+-   if time.monotonic()-start>3660:reason='wall_limit';break
++   if time.monotonic()-start>7320:reason='wall_limit';break
+    if max((R/'stdout_LOCAL_ONLY.log').stat().st_size,(R/'stderr_LOCAL_ONLY.log').stat().st_size)>4<<20:reason='output_limit';break
+    try:
+     lines=Path(f'/proc/{child.pid}/status').read_text().splitlines();rss=int(next(x for x in lines if x.startswith('VmRSS:')).split()[1])*1024;peakrss=max(peakrss,rss)

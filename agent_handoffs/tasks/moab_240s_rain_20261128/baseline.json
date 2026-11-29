@@ -1,0 +1,21 @@
+{
+  "utc": "2026-11-28T21:27:05.598520+00:00",
+  "masy_head": "3062000d61af11b9e2f5038614bb15feeccb9f44",
+  "masy_status": "M agent_handoffs/orchestration_state.md\n?? Source_audit_result_01.json\n?? agent_handoffs/ready_review_queue_20261027.json",
+  "preserved_masy": {
+    "agent_handoffs/orchestration_state.md": "ac21153658c4b4a415ce237992cdfc9f697fb39a4285bc4d36bee3e0320b3b70",
+    "Source_audit_result_01.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "agent_handoffs/ready_review_queue_20261027.json": "90204d5ec1f21e778959fab135208668b2d22225cc6abb2ec7ceba81c13940e9"
+  },
+  "prior_task": "/home/okin/MASY/agent_handoffs/tasks/current_triplet_irregular_20261123",
+  "prior_input_manifest_sha256": "c9a31da51d8d1e53a76b41ab2dc6d2e32c0917c8483c96154f53be32694434ee",
+  "prior_controller_sha256": "cabb5b811dc960417468903d02e8bbbd6316a3d31fec6733a50376f1368b3155",
+  "request": {
+    "rain_seconds": 240,
+    "intensity_mm_h": 360,
+    "depth_mm": 24,
+    "cpu_soft_s": 7200,
+    "cpu_hard_s": 7220,
+    "wall_s": 7320
+  }
+}

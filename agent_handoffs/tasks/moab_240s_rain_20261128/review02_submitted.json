@@ -1,0 +1,45 @@
+{
+  "utc": "2026-11-28T21:36:40.254271+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/moab_240s_rain_20261128/review_source02",
+  "files": {
+    "audit_integrated_240s.py": {
+      "sha256": "f5aeb7ea335e8f823e3b920e193a49cb1463a6f4b6c236d1f30caff5e725f945",
+      "bytes": 5760
+    },
+    "controller.diff": {
+      "sha256": "03d9ebc096395548b1846b4f3742d0f06f932e0c32fd781b8d4c3828db11af9c",
+      "bytes": 4011
+    },
+    "current_prompt.md": {
+      "sha256": "d7b08661ec00fa6899c7a85ccfd5c071cd4467775769e4649388f7e7af596fcf",
+      "bytes": 1429
+    },
+    "prepare_inputs.py": {
+      "sha256": "2ea6398a1e267471d0568cdd503f52d90ba76dc7b8333ddccaa4f3b1845f4872",
+      "bytes": 2433
+    },
+    "prepare_runtime.py": {
+      "sha256": "609549a6f24157f7c706a1ad244da06b41bc945baeb74975a9cd12af145be146",
+      "bytes": 2902
+    },
+    "previous_audit.py": {
+      "sha256": "5cd02424b0122f766980d7a3c41ba5ff1adfeb808aee7fbb4065e7504aaca7c5",
+      "bytes": 5635
+    },
+    "previous_controller.py": {
+      "sha256": "cabb5b811dc960417468903d02e8bbbd6316a3d31fec6733a50376f1368b3155",
+      "bytes": 5469
+    },
+    "run_integrated_240s.py": {
+      "sha256": "60bd387173d7966fb2ada2e8e4fe88249a0eddcddd02aa061074a1ec338a74eb",
+      "bytes": 5559
+    }
+  },
+  "prompt_sha256": "2254fc059813988c9791507c58bf8805f40fdb0a0340768dc79f842ca8cb49bc",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

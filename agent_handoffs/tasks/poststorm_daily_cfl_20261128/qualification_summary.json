@@ -1,0 +1,75 @@
+{
+  "schema": "masy.terrain_triplet_qualification_summary.v1",
+  "utc": "2026-11-29T01:33:44.160746+00:00",
+  "passed": true,
+  "scope": "exact eight-day Dense CUDA Moab/Jornada hybrid fixture only",
+  "accepted_days": 8,
+  "winds": 2,
+  "full_storms": 1,
+  "plants": 10146,
+  "active_cells": 13125,
+  "growth_updates": 1,
+  "plant_withdrawals_accepted": 8,
+  "rain_seconds": 240,
+  "rain_mm": 24,
+  "intensity_mm_h": 360,
+  "total_scenario_rain_mm": 29,
+  "physical_elapsed_s": 692401.5499999998,
+  "extra_event_s": 1201.5499999998137,
+  "evaporation_m3": 1.4997999538426292,
+  "transpiration_m3": 6.18943695120419,
+  "water_residual_m3": 8.171241461241152e-14,
+  "water_bound_m3": 0.0005665670641681837,
+  "max_abs_class_residual_kg": 1.6765575039379144e-10,
+  "class_bound_kg": 0.0405194142349499,
+  "native_storm_water_closes": true,
+  "native_storm_sediment_closes": true,
+  "wall_s": 7035.833628353081,
+  "cpu_guard_s": [
+    7200,
+    7220
+  ],
+  "wall_guard_s": 7320,
+  "peak_rss_bytes": 1106690048,
+  "peak_driver_device_bytes": 969932800,
+  "physical_uuid": "GPU-5c8bd3d4-2885-82c6-a0f0-ad2b7f87b871",
+  "worker_reaped": true,
+  "worker_gone": true,
+  "source_lock": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/poststorm_daily_cfl_20261128/runtime_01/code/triplet_lock.json",
+    "sha256": "790b50210a49a277513df69809d666b647a4ada155437a32fe5330e62da6a5c6",
+    "size": 230961
+  },
+  "input_manifest_sha256": "225a0ba22876b78ec5375b3a4ca35d7be54e15a9794b6611088b53bf63488cc8",
+  "sources": {
+    "maple": {
+      "commit": "c4b9343706240d3f98e9abb9c7274958a45438cc",
+      "tree": "3d2eb31d0e40441a00faa0b17999570376b767d8",
+      "package_sha256": "f4e4dc694dff1bbf126ddbb69a8cd0bc089d8006ebb5f4ed2ce1ac30e8e5b8bc"
+    },
+    "syrup": {
+      "commit": "241c14fb8cb04bb74bce7775c090aeb04844424f",
+      "tree": "6824b6a8bef66cec518714339f6b5b2ad2773495",
+      "package_sha256": "d20889144c5955ca6ad3b6eb064baedcf66d3958eadea1169266c3be6bdb06b8"
+    },
+    "leaf": {
+      "commit": "7b744951c42518e0f09bbf30304faa64a0ec5cd3",
+      "tree": "8f1cfba8316ca5e479fa5ba8487fbd4c31723720",
+      "package_sha256": "069f711aade205c4db3a2b044020361dfb289613bad9434e97140037be1daf25"
+    },
+    "masy": {
+      "commit": "3062000d61af11b9e2f5038614bb15feeccb9f44",
+      "tree": "18054f66297c8a366eb480ebafd19836e81f499c",
+      "package_sha256": "a5ae5600dfa8288406a5a72281ad96079c0c2daf359235897bb93d9adeddd9ed"
+    }
+  },
+  "native_result_sha256": "6a3c29eba85014adbc2db3e8d8a9ddb1e20151d94a5d4929848b345c79c96db4",
+  "independent_audit_sha256": "f9e3416e797b1f0bc58b88002bc2d3d065a3cf58fdeb95fd93b46da90dd31d00",
+  "water_reset": false,
+  "wind_assumes_dry": true,
+  "closed_outlet_faces": 5,
+  "combined_restart": false,
+  "scientific_validation": false,
+  "multiyear_qualified": false,
+  "raw_model_payloads_published": false
+}

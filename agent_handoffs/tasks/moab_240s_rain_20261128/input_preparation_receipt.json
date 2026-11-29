@@ -1,0 +1,13 @@
+{
+  "input_directory": "/home/okin/MASY/agent_handoffs/tasks/moab_240s_rain_20261128/hybrid_case_240s_LOCAL_ONLY",
+  "input_manifest_sha256": "8502299708f291f643ae62c67371979bc17e89ed7176304c0328a199409bd38b",
+  "parent_input_manifest_sha256": "c9a31da51d8d1e53a76b41ab2dc6d2e32c0917c8483c96154f53be32694434ee",
+  "changed_input_files": [
+    "plan/weather.csv"
+  ],
+  "all_other_input_files_byte_identical": true,
+  "rain_seconds": 240,
+  "depth_mm": 24,
+  "intensity_mm_h": 360,
+  "total_scenario_rain_mm": 29
+}

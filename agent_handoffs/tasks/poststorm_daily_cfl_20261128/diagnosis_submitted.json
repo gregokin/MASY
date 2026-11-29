@@ -1,0 +1,41 @@
+{
+  "utc": "2026-11-28T23:20:56.441476+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/poststorm_daily_cfl_20261128/review_source",
+  "files": {
+    "daily_triplet_cuda.py": {
+      "sha256": "c3a2f551f3a2055582834e38f649db2950143a7754456cac17409ab7cf61fb60",
+      "bytes": 30527
+    },
+    "experimental_hydrology.py": {
+      "sha256": "43a771696f32fb3e98531ecbf0ec323bae4a20670a51162d2cbb86bbad44ef0d",
+      "bytes": 72210
+    },
+    "experimental_storm.py": {
+      "sha256": "b278e83cd4264cb2b5ddd146e4c132145b3316c669568f55ec2b064ea9f87b92",
+      "bytes": 19277
+    },
+    "floating_event_daily_bridge.py": {
+      "sha256": "86c344b5e8661a5a69fbd121ff6fdb0cf752c9ed4880a92457669d67d7e93c0d",
+      "bytes": 32522
+    },
+    "floating_event_lifecycle.py": {
+      "sha256": "1922941c60ce3ad7da99a83a94ca1502f50176495b5408fef518998d9aea731a",
+      "bytes": 62702
+    },
+    "floating_pond.py": {
+      "sha256": "bdb4576c14a908e5fea88f7112a85a88cfdd6b78c1d445bf920a020cd8248036",
+      "bytes": 55525
+    },
+    "terrain_runner.py": {
+      "sha256": "c8dec6b052d2248760bb3a3ffbdacdb529ad787c3a4725174b3e719b98d093d4",
+      "bytes": 25875
+    }
+  },
+  "prompt_sha256": "b4351f357ab3a935038640cf8c5739316e679137298df93a078155d39ef5d932",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

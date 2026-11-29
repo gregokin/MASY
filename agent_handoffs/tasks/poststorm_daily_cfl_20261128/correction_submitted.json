@@ -1,0 +1,37 @@
+{
+  "utc": "2026-11-28T23:30:12.550448+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/poststorm_daily_cfl_20261128/review_correction",
+  "files": {
+    "cpu_wet_retry_probe.py": {
+      "sha256": "50fbd8e8bd1c54851f2d4fde441db63276435cd5c736e321b606957a984d49e5",
+      "bytes": 4041
+    },
+    "native_test_wet_day.py": {
+      "sha256": "998cf327799d76a50dc2fac6bfecac822b3d0e3c278cc42fe1e697ee6376ddb2",
+      "bytes": 15133
+    },
+    "prepare_runtime.py": {
+      "sha256": "9ae9380d6f4bb13aaf20beaba0b587052ce86c7a6ef041a33e2b7152f13f6ab2",
+      "bytes": 2902
+    },
+    "prepare_wet_budget_inputs.py": {
+      "sha256": "b8764a512e0391e02f936be9efb693889b213acd5f8b56df1103c63653f03e87",
+      "bytes": 2510
+    },
+    "previous_controller.py": {
+      "sha256": "60bd387173d7966fb2ada2e8e4fe88249a0eddcddd02aa061074a1ec338a74eb",
+      "bytes": 5559
+    },
+    "run_integrated_wet_budget.py": {
+      "sha256": "a97ccb1d5188db87a29ee241fefbf881b7bc91386494cc77c421c1bbef265f50",
+      "bytes": 5676
+    }
+  },
+  "prompt_sha256": "cacd3242dafd8b265ca77b3e0fbbf50b27b7f568595c99c2ad7f9dde5d8adcac",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

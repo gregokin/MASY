@@ -1,0 +1,37 @@
+{
+  "utc": "2026-11-29T01:34:53.195155+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/poststorm_daily_cfl_20261128/review_publication",
+  "files": {
+    "audit_integrated_240s.py": {
+      "sha256": "8ffda2c2b22c72a760e9c3f5d5382ec04dabe7e9f8cdf4bc42fb20fa774bfde2",
+      "bytes": 5803
+    },
+    "prepare_wet_budget_inputs.py": {
+      "sha256": "b8764a512e0391e02f936be9efb693889b213acd5f8b56df1103c63653f03e87",
+      "bytes": 2510
+    },
+    "root_verification_findings.md": {
+      "sha256": "5978ac50cb458abffa940895a57f59db86a684b0bea51e2a050867fdef3461ad",
+      "bytes": 1831
+    },
+    "terrain_triplet_readiness_20261124.md": {
+      "sha256": "dd931f15a5fccb386e06f627ddfcec0780cb40cc5d8a976dd9364d043037a2ef",
+      "bytes": 7177
+    },
+    "terrain_triplet_readiness_20261128.md": {
+      "sha256": "5b7d44f69d9fed03e5e289496cc16a70ee2028375ec38967297b6692a7d4f96d",
+      "bytes": 6781
+    },
+    "terrain_triplet_runner.md": {
+      "sha256": "c957486d6d773e87678f037ccede54ff74bbb9e959e6ef81049692370ec86234",
+      "bytes": 5063
+    }
+  },
+  "prompt_sha256": "132e57efbd1f49faf3955ad56d7e3e0f0015914a9d4f29af6beed6201501bc7c",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

@@ -1,0 +1,9 @@
+{
+  "F1": "Confirmed all four models, including masy, occur in the lock and exact acceptance. MASY3062000 is explicit; receipt rerun_provenance.json independently compares every package digest to prior672fb2accepted sources. Prior physical evidence is never retagged.",
+  "F2": "Actual lock is0444,regular,single link; externally SHA-pinned verification enforced unchanged. prepared.json is a convenience pointer, not permission to bypass source/profile/current-ref validation.",
+  "F3": "Only previous run-ownedcupy/cuda compiled-cache directories copied, unchanged preexisting behavior. No state/forcing/output datasets reused. No new cache-integrity claim; final native compiled-runtime guard remains required.",
+  "F4": "Root compared raw bytes: exact single row6to24replacement with LF unchanged; full weather file otherwise identical. Other15input files byte-identical.",
+  "F5": "Root parsed actual new CSV using native load_daily_scenario/DailyPlan: depths5and24, intensity360, rain duration240. Existing terrain_runner uses3600*amount/intensity. Final audit expects29mm; actual consumed-input manifest SHA matches externally pinned input manifest.",
+  "F6": "Root inspected full original/new manifests: descriptiveforcing updated, original source/crop/soil/root metadata retained correctly, explicit variation records parent and requested duration. No stale6mm forcing description remains.",
+  "F7": "Corrected audit to require both initial and final biomass finite; no model response or parameters changed. Actual weekly growth execution remains required; sign is observed rather than assumed."
+}

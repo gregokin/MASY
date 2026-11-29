@@ -1,6 +1,8 @@
 # Moab/Jornada computational readiness — 2026-11-24 UTC
 
-**Status: integration interfaces connected; the full target scenario is not computationally qualified.** The actual sealed CUDA runner accepted two days, including wind, ET and the exactly-threshold reduced rain. Its full storm was still in recession when the one-hour CPU guard stopped it. A limit is not water-event completion. The scheduler correctly withheld the subsequent wind and daily processes.
+**Later result:** the [November 28–29 corrected 240-second storm check](terrain_triplet_readiness_20261128.md) completed all eight days and passed its independent audit. The result below records the earlier, separate 6 mm attempt.
+
+**Status on November 24: integration interfaces connected; the full target scenario was not computationally qualified.** The actual sealed CUDA runner accepted two days, including wind, ET and the exactly-threshold reduced rain. Its full storm was still in recession when the one-hour CPU guard stopped it. A limit is not water-event completion. The scheduler correctly withheld the subsequent wind and daily processes.
 
 ## Tested sources and case
 

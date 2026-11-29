@@ -1,0 +1,21 @@
+{
+  "utc": "2026-11-28T21:39:28.237460+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/moab_240s_rain_20261128/review_source03",
+  "files": {
+    "audit_integrated_240s.py": {
+      "sha256": "8ffda2c2b22c72a760e9c3f5d5382ec04dabe7e9f8cdf4bc42fb20fa774bfde2",
+      "bytes": 5803
+    },
+    "root_review_notes.md": {
+      "sha256": "b4cc711b9ce2311a00a9124ac650d6f08a45c4f48504d831d0b629360c587964",
+      "bytes": 1555
+    }
+  },
+  "prompt_sha256": "8524b7ebcafaf4d3b9e3add4cc2014a26d9518d024a07acecc9322a95798034a",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

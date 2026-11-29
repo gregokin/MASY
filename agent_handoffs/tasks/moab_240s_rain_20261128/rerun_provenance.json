@@ -1,0 +1,35 @@
+{
+  "utc": "2026-11-28T21:31:44.713607+00:00",
+  "same_model_package_bytes": true,
+  "sources": {
+    "leaf": {
+      "commit": "7b744951c42518e0f09bbf30304faa64a0ec5cd3",
+      "package_sha256": "069f711aade205c4db3a2b044020361dfb289613bad9434e97140037be1daf25",
+      "ref": "refs/heads/integration/masy-irregular-20261123"
+    },
+    "maple": {
+      "commit": "c4b9343706240d3f98e9abb9c7274958a45438cc",
+      "package_sha256": "f4e4dc694dff1bbf126ddbb69a8cd0bc089d8006ebb5f4ed2ce1ac30e8e5b8bc",
+      "ref": "refs/heads/integration/masy-persistent-terrain-20261123"
+    },
+    "masy": {
+      "commit": "3062000d61af11b9e2f5038614bb15feeccb9f44",
+      "package_sha256": "a5ae5600dfa8288406a5a72281ad96079c0c2daf359235897bb93d9adeddd9ed",
+      "ref": "refs/heads/integration/masy-irregular-20261123"
+    },
+    "syrup": {
+      "commit": "241c14fb8cb04bb74bce7775c090aeb04844424f",
+      "package_sha256": "d20889144c5955ca6ad3b6eb064baedcf66d3958eadea1169266c3be6bdb06b8",
+      "ref": "refs/heads/integration/masy-irregular-20261123"
+    }
+  },
+  "lock": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/moab_240s_rain_20261128/runtime_02/code/triplet_lock.json",
+    "sha256": "774af644710350cb0ceef478e8a7f046ecd68c13a897fab9325de7b4e8ef84c1",
+    "size": 230901
+  },
+  "prior_physical_evidence_retagged": false,
+  "actual_run_status": "controller launched; cold preflight pending",
+  "tool_session_id": 93645,
+  "review_status": "Claude authentication unavailable; configuration-only variant; no new model implementation"
+}
