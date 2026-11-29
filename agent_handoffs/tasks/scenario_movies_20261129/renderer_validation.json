@@ -1,0 +1,61 @@
+{
+  "passed": true,
+  "synthetic_only": true,
+  "corrupt_files_refused": [
+    "index.jsonl",
+    "static.npz",
+    "frame_000000.npz"
+  ],
+  "movies": [
+    {
+      "file": "storm_water.mp4",
+      "stream": {
+        "codec_name": "h264",
+        "width": 960,
+        "height": 800,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration": "0.416667",
+        "nb_frames": "5"
+      }
+    },
+    {
+      "file": "storm_bed_change.mp4",
+      "stream": {
+        "codec_name": "h264",
+        "width": 960,
+        "height": 800,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration": "0.416667",
+        "nb_frames": "5"
+      }
+    },
+    {
+      "file": "storm_soil_water.mp4",
+      "stream": {
+        "codec_name": "h264",
+        "width": 1560,
+        "height": 640,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration": "0.416667",
+        "nb_frames": "5"
+      }
+    },
+    {
+      "file": "combined_wind_water_growth.mp4",
+      "stream": {
+        "codec_name": "h264",
+        "width": 1280,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration": "8.666667",
+        "nb_frames": "104"
+      }
+    }
+  ],
+  "contact_sheet_visually_inspected": true,
+  "storm_and_combined_decoded_previews_visually_inspected": true
+}

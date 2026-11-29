@@ -1,0 +1,73 @@
+{
+  "utc": "2026-11-29T22:11:13.616385+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/scenario_movies_20261129/capture03_review",
+  "files": {
+    "daily_terrain_cuda.py": {
+      "sha256": "cec4fd5fab4051ce8be54f23493ced58c658bc52b0b67ccb205fd6810bc374f7",
+      "bytes": 20350
+    },
+    "daily_triplet_cuda.py": {
+      "sha256": "14e866e925a3d9efa58c0bc985cf20b0606d62a44fe3d05ed83341d5dbc926e4",
+      "bytes": 31076
+    },
+    "masy_triplet.py": {
+      "sha256": "bcbbf7bbb7ecc2eb9714757ede67e31c4eba2092a0cee818bd91821df6fe9209",
+      "bytes": 3962
+    },
+    "movie_capture.py": {
+      "sha256": "afd4d10f4aaa94c82f394056e39e6a7d6063844ca292a8402799e8f89059272b",
+      "bytes": 13355
+    },
+    "movie_format.md": {
+      "sha256": "5062b556bfbf4592ae4e33854368d9bbf13f9bca9c2bdea71d56ca1e29a43af0",
+      "bytes": 4733
+    },
+    "native_capture_probe.py": {
+      "sha256": "20366ec4b5fc6446fd38311d362e478838355e4b7ecded07d4a74c44c640af8f",
+      "bytes": 3884
+    },
+    "native_floating_event_lifecycle.py": {
+      "sha256": "1922941c60ce3ad7da99a83a94ca1502f50176495b5408fef518998d9aea731a",
+      "bytes": 62702
+    },
+    "native_floating_pond.py": {
+      "sha256": "bdb4576c14a908e5fea88f7112a85a88cfdd6b78c1d445bf920a020cd8248036",
+      "bytes": 55525
+    },
+    "native_sediment_bed.py": {
+      "sha256": "c31d4bcb04268ac4c9aae5bc5a59583d29cb35e6579f8118849729f948668b1f",
+      "bytes": 60525
+    },
+    "render_scenario_movies.py": {
+      "sha256": "3645ba659c2dd527603b89c1c24202c9be2e5b70c6295b5d17ea120ca2826dd1",
+      "bytes": 57861
+    },
+    "root_dispositions.json": {
+      "sha256": "4c36f16613fdfbb4fca30cd26310c675d7cda2fbd808e77a1d4bf427913f9c0d",
+      "bytes": 1359
+    },
+    "run_movie_capture.py": {
+      "sha256": "e3ca35236121b19a7154320a959ec913878b51286c0ed275bbc7fdd0cd6703d2",
+      "bytes": 5929
+    },
+    "scenario_movies.md": {
+      "sha256": "c8b3596198d4354e9208826faf4847ef2847dba8084a454365f6ad8a8257d53d",
+      "bytes": 4188
+    },
+    "terrain_runner.py": {
+      "sha256": "3de03322eeb0c633592c57eee7315942c146b9ff42c80627da06b122dc9c9b8c",
+      "bytes": 26855
+    },
+    "test_movie_capture.py": {
+      "sha256": "e01c1583dd1347d0fdbb5a8cc21c0037defd4cb0486281d9732849effec3d530",
+      "bytes": 7153
+    }
+  },
+  "prompt_sha256": "274156d8d9d1fb64384af6f9ab482d8ca3c9352ea0f7af8dac64483be822c9cf",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

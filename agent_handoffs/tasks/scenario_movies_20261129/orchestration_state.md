@@ -1,0 +1,1 @@
+Source-only review/Root code acceptance complete with no blocking findings. Ready to commit opt-in diagnostic code and create a fresh immutable four-source runtime. Same exact accepted case and guards; all physical/native-GPU/real-movie acceptance pending.

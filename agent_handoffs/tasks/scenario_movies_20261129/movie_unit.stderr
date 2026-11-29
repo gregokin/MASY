@@ -1,0 +1,10 @@
+test_bad_geometry_provenance_and_nonphysical_inventory_refuse (test_movie_capture.HistoryTests.test_bad_geometry_provenance_and_nonphysical_inventory_refuse) ... ok
+test_recorded_states_and_hashes_round_trip_without_mutation (test_movie_capture.HistoryTests.test_recorded_states_and_hashes_round_trip_without_mutation) ... ok
+test_refuse_rewound_time_and_frame_or_disk_budget (test_movie_capture.HistoryTests.test_refuse_rewound_time_and_frame_or_disk_budget) ... ok
+test_sampling_never_advances_or_interpolates_native_time (test_movie_capture.SamplingTests.test_sampling_never_advances_or_interpolates_native_time) ... ok
+test_zero_rain_and_repeated_quiet_do_not_invent_rain_or_flood_history (test_movie_capture.SamplingTests.test_zero_rain_and_repeated_quiet_do_not_invent_rain_or_flood_history) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.039s
+
+OK

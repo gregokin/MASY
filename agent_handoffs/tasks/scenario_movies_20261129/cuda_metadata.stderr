@@ -1,0 +1,10 @@
+test_combined_checkpoint_is_explicitly_unqualified (test_daily_triplet_cuda.Metadata.test_combined_checkpoint_is_explicitly_unqualified) ... ok
+test_cpu_and_cuda_profiles_remain_distinct (test_daily_triplet_cuda.Metadata.test_cpu_and_cuda_profiles_remain_distinct) ... ok
+test_import_has_no_native_or_provider_side_effect (test_daily_triplet_cuda.Metadata.test_import_has_no_native_or_provider_side_effect) ... ok
+test_policy_refuses_ambiguous_or_invalid_resource_inputs (test_daily_triplet_cuda.Metadata.test_policy_refuses_ambiguous_or_invalid_resource_inputs) ... ok
+test_record_does_not_grant_backend_or_allocator_authority (test_daily_triplet_cuda.Metadata.test_record_does_not_grant_backend_or_allocator_authority) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.115s
+
+OK

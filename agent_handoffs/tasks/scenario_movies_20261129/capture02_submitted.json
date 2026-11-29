@@ -1,0 +1,57 @@
+{
+  "utc": "2026-11-29T22:05:03.466277+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/scenario_movies_20261129/capture_review",
+  "files": {
+    "daily_terrain_cuda.py": {
+      "sha256": "eebc18abd1c2f08449c9ded4ba5bb69672d112ffba7dcbad3ef1fec1153ba12a",
+      "bytes": 20328
+    },
+    "daily_triplet_cuda.py": {
+      "sha256": "68fac6c664351182a09ced4783d36c1f1e789b501892e025ec45c67b4d6b33b3",
+      "bytes": 30942
+    },
+    "masy_triplet.py": {
+      "sha256": "bcbbf7bbb7ecc2eb9714757ede67e31c4eba2092a0cee818bd91821df6fe9209",
+      "bytes": 3962
+    },
+    "movie_capture.py": {
+      "sha256": "2808f3841fa74f66ec7f29d04559510498379b9ba1ad2f2f92d4e131998d9b07",
+      "bytes": 12288
+    },
+    "movie_format.md": {
+      "sha256": "5062b556bfbf4592ae4e33854368d9bbf13f9bca9c2bdea71d56ca1e29a43af0",
+      "bytes": 4733
+    },
+    "native_floating_event_lifecycle.py": {
+      "sha256": "1922941c60ce3ad7da99a83a94ca1502f50176495b5408fef518998d9aea731a",
+      "bytes": 62702
+    },
+    "native_floating_pond.py": {
+      "sha256": "bdb4576c14a908e5fea88f7112a85a88cfdd6b78c1d445bf920a020cd8248036",
+      "bytes": 55525
+    },
+    "native_sediment_bed.py": {
+      "sha256": "c31d4bcb04268ac4c9aae5bc5a59583d29cb35e6579f8118849729f948668b1f",
+      "bytes": 60525
+    },
+    "render_scenario_movies.py": {
+      "sha256": "79dd6cdf11cf574accd7574156f2e8d6d1404d3d23e39dfa1e7a317158a89f82",
+      "bytes": 57749
+    },
+    "terrain_runner.py": {
+      "sha256": "d5bdb82cd67258bda09d8a117f271ea5b7347fec525f86ad3d5387d21c0a2485",
+      "bytes": 26682
+    },
+    "test_movie_capture.py": {
+      "sha256": "049096a986eae3c3025546a2019e46aee781e38c54b9624308ba9fed96a2cf06",
+      "bytes": 5843
+    }
+  },
+  "prompt_sha256": "5e5c1752a3425137744732b891fa56f7216f4df5ee769fa9d2a55a3adc1bf31b",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

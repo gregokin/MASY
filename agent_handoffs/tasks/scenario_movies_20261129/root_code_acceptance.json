@@ -1,0 +1,29 @@
+{
+  "utc": "2026-11-29T22:14:25.849099+00:00",
+  "code_only": true,
+  "remaining_blocking_findings": 0,
+  "source_files": {
+    "src/masy/movie_capture.py": "afd4d10f4aaa94c82f394056e39e6a7d6063844ca292a8402799e8f89059272b",
+    "src/masy/daily_triplet_cuda.py": "14e866e925a3d9efa58c0bc985cf20b0606d62a44fe3d05ed83341d5dbc926e4",
+    "src/masy/daily_terrain_cuda.py": "cec4fd5fab4051ce8be54f23493ced58c658bc52b0b67ccb205fd6810bc374f7",
+    "src/masy/terrain_runner.py": "3de03322eeb0c633592c57eee7315942c146b9ff42c80627da06b122dc9c9b8c",
+    "tools/masy_triplet.py": "bcbbf7bbb7ecc2eb9714757ede67e31c4eba2092a0cee818bd91821df6fe9209",
+    "tools/render_scenario_movies.py": "3645ba659c2dd527603b89c1c24202c9be2e5b70c6295b5d17ea120ca2826dd1",
+    "tests/test_movie_capture.py": "e01c1583dd1347d0fdbb5a8cc21c0037defd4cb0486281d9732849effec3d530",
+    "docs/scenario_movies.md": "c8b3596198d4354e9208826faf4847ef2847dba8084a454365f6ad8a8257d53d"
+  },
+  "independent_review": "f1cfe2c3-555e-4244-a60d-1af2f7dfce00",
+  "native_cpu_capture_comparison": "exact arrays/clock/accepted steps PASS",
+  "diagnostic_tests": 5,
+  "cuda_metadata_tests": 5,
+  "runtime_lock_tests": 9,
+  "synthetic_four_movie_encoding_and_integrity_controls": true,
+  "physical_integrated_qualification_pending": true,
+  "limitations": [
+    "finite fail-stop surface diagnostic history, not restart",
+    "physical_result describes native completion before binary verification; result.json is authoritative for full runtime acceptance",
+    "zero-rain caption rain end not recorded is a display wording limitation",
+    "owned warm cache copy and attempt-directory creation follow accepted bounded parent controller; actual cache size checked locally before launch",
+    "native GPU plant/irregular observer path pending actual initial frame before transport"
+  ]
+}

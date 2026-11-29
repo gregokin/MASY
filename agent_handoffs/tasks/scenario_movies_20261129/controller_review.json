@@ -1,0 +1,12 @@
+{
+  "root_reviewed": true,
+  "parent_controller_sha256": "c8ce53a97a10280613871cfe1c606476a05ae714591741d62e5bd216a1cb9974",
+  "movie_controller_sha256": "e3ca35236121b19a7154320a959ec913878b51286c0ed275bbc7fdd0cd6703d2",
+  "differences": [
+    "warm kernel cache source updated to successful prior run",
+    "exact physical input manifest asserted",
+    "record-movies option appended",
+    "authorization text scoped to current user request"
+  ],
+  "physical_and_resource_limits_unchanged": true
+}

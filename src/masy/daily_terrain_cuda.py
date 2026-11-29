@@ -213,13 +213,16 @@ class DailyTerrainCudaTripletSession(gt.DailyCudaTripletSession):
     profile = 'masy.daily_triplet.terrain_cuda.v1'
 
     def __init__(self, *args, terrain_builder=None, minimum_soil_depth_m=None,
-                 outlet_boundary_policy=None, water_progress_observer=None, **kwargs):
+                 outlet_boundary_policy=None, water_progress_observer=None, movie_observer=None, **kwargs):
         if terrain_builder is not None and not callable(terrain_builder):
             raise gt.TripletError('terrain', 'an explicit native terrain-input builder is required')
         self._terrain_builder = terrain_builder
         if water_progress_observer is not None and not callable(water_progress_observer):
             raise gt.TripletError('controls', 'water progress observer must be callable or None')
         self._water_progress_observer = water_progress_observer
+        if movie_observer is not None and not callable(movie_observer):
+            raise gt.TripletError('controls', 'movie observer must be callable or None')
+        self._movie_observer = movie_observer
         if minimum_soil_depth_m is not None:
             import math
             if type(minimum_soil_depth_m) not in (int, float) or not math.isfinite(minimum_soil_depth_m) or minimum_soil_depth_m <= 0:
@@ -244,7 +247,8 @@ class DailyTerrainCudaTripletSession(gt.DailyCudaTripletSession):
         # The public list is bounded below by the existing scalar receipt cap.
         receipts = len(json.dumps(self.outlet_boundary_receipts, allow_nan=False).encode())
         receipts += len(json.dumps(self.water_event_audits, allow_nan=False).encode())
-        return h + receipts + 64 + (0 if self._weather_surface is None else self._weather_surface.nbytes), d
+        movie_bytes = 0 if self._movie_observer is None else self._movie_observer.retained_bytes
+        return h + receipts + 64 + movie_bytes + (0 if self._weather_surface is None else self._weather_surface.nbytes), d
 
     def _prepare_outlet_boundary(self, boundary, extra=0):
         if self._outlet_boundary_policy is not None:
@@ -283,6 +287,11 @@ class DailyTerrainCudaTripletSession(gt.DailyCudaTripletSession):
                 accepted_steps=int(state.counters.n_accepted_steps),
                 quiet_ready=bool(result.quiet_ready), reached_target=bool(result.reached_target),
                 stop_reason=str(result.stop_reason)))
+        self._observe_diagnostic('water_progress', state=state)
+
+    def _observe_diagnostic(self, phase, *, day=None, state=None, event=None, extra=0):
+        if self._movie_observer is not None:
+            self._movie_observer(self, phase, day=day, state=state, event=event, extra=extra)
 
     def _prepare_weather_terrain(self):
         # Retained surface water can use the native router during the next day,

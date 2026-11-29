@@ -225,6 +225,9 @@ class DailyCudaTripletSession:
     def _observe_water_progress(self, state, result):
         return None
 
+    def _observe_diagnostic(self, phase, *, day=None, state=None, event=None, extra=0):
+        return None
+
     def _quota(self, extra=0, *, budgets=False):
         h, d = self._held(extra)
         q = dict(available_bytes_fn=self.policy.device_available_bytes_fn,
@@ -314,6 +317,7 @@ class DailyCudaTripletSession:
         from maple_syrup import floating_event_lifecycle as lc
         occurrence, state = lc.begin_occurrence(self.lineage, boundary, self._factory(boundary, schedule), **self._quota(extra, budgets=True))
         event = occurrence.event
+        self._observe_diagnostic('water_start', state=state, event=event, extra=extra)
         for _ in range(self._limits.max_event_calls):
             end = float(state.t_s) + self._limits.event_chunk_s
             if not math.isfinite(end) or end <= state.t_s:
@@ -329,6 +333,7 @@ class DailyCudaTripletSession:
                     boundary = lc.close_occurrence(self.lineage, occurrence,
                         event.completion_capability(retained, state), state, **self._quota(extra, budgets=True))
                     self._native = self._native_footprint(boundary)
+                    self._observe_diagnostic('water_end')
                     return boundary, audit
             elif not result.reached_target:
                 raise TripletError('water_incomplete', result.stop_reason, active_state=state)
@@ -357,10 +362,13 @@ class DailyCudaTripletSession:
                 self._recession()
                 self._apply_vegetation()
                 vegetation = self._wind_vegetation()
-                h, d = self._held(footprint(vegetation)[1])
+                vegetation_extra = footprint(vegetation)[1]
+                h, d = self._held(vegetation_extra)
+                self._observe_diagnostic('wind_start', day=day, extra=vegetation_extra)
                 self.wind.execute(occurrence, vegetation=vegetation, external_reserve_bytes=d, external_host_bytes=h)
                 del vegetation
                 self._native = self._native_footprint(self.lineage.head)
+                self._observe_diagnostic('wind_end', day=day)
             self._recession()
             self._apply_vegetation()
             stage = 'weather'
@@ -460,6 +468,8 @@ class DailyCudaTripletSession:
             raw = json.dumps(record, sort_keys=True, separators=(',', ':'), allow_nan=False)
             if len(raw.encode()) > self._limits.receipt_bytes:
                 raise TripletError('receipt_limit', 'accepted scalar receipt exceeds cap', active_state=boundary)
+            stage = 'movie_capture'
+            self._observe_diagnostic('day_end', day=day)
         except BaseException as exc:
             self._failed = dict(stage=stage, code=getattr(exc, 'code', 'native_refused'), detail=str(exc)[:500])
             if isinstance(exc, TripletError) or not isinstance(exc, Exception):

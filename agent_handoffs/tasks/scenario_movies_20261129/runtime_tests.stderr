@@ -1,0 +1,14 @@
+test_cold_bootstrap_refuses_before_any_masy_import (test_triplet_cuda_runtime.CudaTripletSourceTests.test_cold_bootstrap_refuses_before_any_masy_import) ... ok
+test_cpu_policy_and_bootstrap_are_unchanged (test_triplet_cuda_runtime.CudaTripletSourceTests.test_cpu_policy_and_bootstrap_are_unchanged) ... ok
+test_cuda_bootstrap_spec_selects_locked_device_without_launching (test_triplet_cuda_runtime.CudaTripletSourceTests.test_cuda_bootstrap_spec_selects_locked_device_without_launching) ... ok
+test_cuda_descriptor_is_separate_and_closed (test_triplet_cuda_runtime.CudaTripletSourceTests.test_cuda_descriptor_is_separate_and_closed) ... ok
+test_device_provider_census_authenticates_origin_only (test_triplet_cuda_runtime.CudaTripletSourceTests.test_device_provider_census_authenticates_origin_only) ... ok
+test_draft_is_unqualified_and_records_device (test_triplet_cuda_runtime.CudaTripletSourceTests.test_draft_is_unqualified_and_records_device) ... ok
+test_fft_config_alias_requires_exact_authenticated_owner_singleton (test_triplet_cuda_runtime.CudaTripletSourceTests.test_fft_config_alias_requires_exact_authenticated_owner_singleton) ... ok
+test_prepare_load_verify_roundtrip_keeps_dirty_work_out_and_refuses_cpu_loader (test_triplet_cuda_runtime.CudaTripletSourceTests.test_prepare_load_verify_roundtrip_keeps_dirty_work_out_and_refuses_cpu_loader) ... ok
+test_provider_lazy_module_is_inspected_without_execution (test_triplet_cuda_runtime.CudaTripletSourceTests.test_provider_lazy_module_is_inspected_without_execution) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 6.736s
+
+OK

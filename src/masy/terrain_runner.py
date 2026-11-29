@@ -113,7 +113,7 @@ def _outlets(full, active, nodata):
     return result
 
 
-def build_session(*, source, sources, inputs, output, policy):
+def build_session(*, source, sources, inputs, output, policy, movie_provenance=None):
     """Construct actual native owners from explicit local inputs, without advancing."""
     import numpy as np
     from leaf import growth, initialization, plant_session as ps, traits, state
@@ -275,6 +275,10 @@ def build_session(*, source, sources, inputs, output, policy):
         1 << 29, 1 << 29, 1 << 28, 1 << 28, 1 << 20, 1 << 20)
     def water_progress(record):
         (out/'water_progress.json').write_text(json.dumps(record,indent=2,allow_nan=False)+'\n')
+    movie = None
+    if movie_provenance is not None:
+        from masy.movie_capture import TerrainMovieObserver
+        movie = TerrainMovieObserver(out/'movie_history_LOCAL_ONLY', mask, g, provenance=movie_provenance)
     session = terrain.DailyTerrainCudaTripletSession(plan, wind=wind, owner=owner, bed=bed,
         initial_event_factory=initial, plant_state=population, leaf_config=plant_config,
         anchor=dt.datetime.combine(plan.scenario.settings.start_date, dt.time(), dt.timezone.utc),
@@ -286,10 +290,12 @@ def build_session(*, source, sources, inputs, output, policy):
         expected_leaf_package_sha256=terrain.LEAF_PACKAGE_SHA256, expected_external_helpers=terrain.gt.LEAF_EXTERNAL_HELPERS,
         policy=policy, require_receiver_traits=False, terrain_builder=terrain_builder,
         minimum_soil_depth_m=0.3, outlet_boundary_policy=controls['outlet_boundary_policy'],
-        water_progress_observer=water_progress)
+        water_progress_observer=water_progress, movie_observer=movie)
+    if movie is not None:
+        session._observe_diagnostic('initial')
     return session, dict(source=source, admission=admission, prepared=prepared, context=context,
         mask=mask, generation=generation, soil_diffusion=law.summary(), topology=topology,
-        initial_biomass_kg=float(population.agb_dry_kg.sum()), output=out)
+        initial_biomass_kg=float(population.agb_dry_kg.sum()), output=out, movie=movie)
 
 
 def main(argv=None, *, runtime):
@@ -301,6 +307,7 @@ def main(argv=None, *, runtime):
     parser.add_argument('--inputs-sha256', required=True)
     parser.add_argument('--output', required=True)
     parser.add_argument('--run-dir', required=True)
+    parser.add_argument('--record-movies', action='store_true')
     args = parser.parse_args(argv)
     import os
     run_dir = Path(args.run_dir).resolve(strict=True)
@@ -319,7 +326,10 @@ def main(argv=None, *, runtime):
         default_host_available_bytes, device_reader(cp))
     policy.gate().get_default_memory_pool().set_limit(size=policy.max_device_bytes)
     session, setup = build_session(source=runtime.source_profile, sources=facts['sources'],
-        inputs=selected, output=args.output, policy=policy)
+        inputs=selected, output=args.output, policy=policy,
+        movie_provenance=(dict(source_lock_sha256=facts['lock_sha256'],
+            input_manifest_sha256=args.inputs_sha256, sources=facts['sources'],
+            physical_uuid=facts['device']['physical_uuid']) if args.record_movies else None))
     records = []
     try:
         while True:
@@ -378,6 +388,11 @@ def main(argv=None, *, runtime):
     result['wind_accounting'] = session.wind.wind_accounting()
     result['last_wind_receipt'] = session.wind.last_receipt()
     result['physical_complete'] = True
+    # Preserve truthful native completion even if final diagnostic I/O refuses.
+    (setup['output'] / 'physical_result.json').write_text(json.dumps(result, indent=2)+'\n')
+    if setup['movie'] is not None:
+        session._observe_diagnostic('final')
+        result['movie_history'] = setup['movie'].history.close()
     (setup['output'] / 'physical_result.json').write_text(json.dumps(result, indent=2)+'\n')
     from masy.runtime_binary_inventory import inventory
     try:

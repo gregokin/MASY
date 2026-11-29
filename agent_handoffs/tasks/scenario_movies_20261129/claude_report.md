@@ -1,0 +1,3 @@
+Renderer author session 2d19455b-053c-48c4-b05c-7f918c21eab1 exited 0/reaped after 426.45 s. Authored isolated render_movies.py; no execution claimed. Root added manifest static/index binding and negative-inventory rejection. Independent capture review pending.
+
+Review f243f054 found rain-free labeling and repeated quiet-capture defects. Root corrected both and reserve/error/final-result integrity details. Follow-up f1cfe2c3-555e-4244-a60d-1af2f7dfce00 exited0/reaped: no remaining high/medium findings. Exact submitted source hashes in capture03_submitted.json. Interrupted earlier attempt preserved. All actual datasets remain local.

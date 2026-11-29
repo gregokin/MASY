@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "native_backend": "numpy",
+  "simulated_seconds": 4.0,
+  "capture_frames": 4,
+  "exact_native_arrays_and_clock_equal": [
+    "accepted",
+    "active",
+    "elevation",
+    "soil",
+    "surface",
+    "time",
+    "voxel"
+  ],
+  "scope": "native 3x4 CPU event only; no integrated or GPU qualification implied",
+  "elapsed_s": 1.7501639609690756,
+  "probe_sha256": "20366ec4b5fc6446fd38311d362e478838355e4b7ecded07d4a74c44c640af8f"
+}

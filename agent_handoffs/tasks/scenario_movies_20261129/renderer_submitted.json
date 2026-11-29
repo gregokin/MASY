@@ -1,0 +1,19 @@
+{
+  "utc": "2026-11-29T21:52:48.284633+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/scenario_movies_20261129/renderer_author",
+  "files": {
+    "FORMAT_AND_REQUIREMENTS.md": {
+      "sha256": "5062b556bfbf4592ae4e33854368d9bbf13f9bca9c2bdea71d56ca1e29a43af0",
+      "bytes": 4733
+    }
+  },
+  "prompt_sha256": "f6d6f192609b32ad7685db25e3e4ea374e36dc4ac76971d788671824e6c4f6a5",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep",
+    "Write",
+    "Edit"
+  ],
+  "saved_simulation_payloads": false
+}

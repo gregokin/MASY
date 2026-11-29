@@ -1,0 +1,18 @@
+{
+  "utc": "2026-11-29T21:52:32.548928+00:00",
+  "masy_commit": "b370e4e1ce04d7b534485b31957eebd335087f31",
+  "qualified_case_summary_sha256": "e7881d0656bc36098d61a7643a7dc6d622f3f66f4942c28ae51482a29140966d",
+  "prior_case": "/home/okin/MASY/agent_handoffs/tasks/poststorm_daily_cfl_20261128/hybrid_case_wet_budget_LOCAL_ONLY",
+  "prior_case_manifest_sha256": "225a0ba22876b78ec5375b3a4ca35d7be54e15a9794b6611088b53bf63488cc8",
+  "preserved_masy": {
+    "agent_handoffs/orchestration_state.md": "ac21153658c4b4a415ce237992cdfc9f697fb39a4285bc4d36bee3e0320b3b70",
+    "Source_audit_result_01.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "agent_handoffs/ready_review_queue_20261027.json": "90204d5ec1f21e778959fab135208668b2d22225cc6abb2ec7ceba81c13940e9"
+  },
+  "scope": "read-only bounded diagnostic capture, movie rendering, exact qualified-case rerun; no physics/clock/forcing/control changes",
+  "source_files": {
+    "src/masy/terrain_runner.py": "c8dec6b052d2248760bb3a3ffbdacdb529ad787c3a4725174b3e719b98d093d4",
+    "src/masy/daily_triplet_cuda.py": "c3a2f551f3a2055582834e38f649db2950143a7754456cac17409ab7cf61fb60",
+    "src/masy/daily_terrain_cuda.py": "effeb6c560b6f9abb84c1ccc73a04708506efa44925c32d1dff9818ee6bf188f"
+  }
+}

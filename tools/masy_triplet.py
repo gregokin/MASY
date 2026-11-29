@@ -41,6 +41,7 @@ def main(argv):
     p.add_argument("--inputs-sha256", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--run-dir", required=True)
+    p.add_argument("--record-movies", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.command == "run-terrain" or args.runtime == "terrain-cuda":
@@ -59,7 +60,8 @@ def main(argv):
             spec = selected.bootstrap_spec(args.lock, expected_sha256=args.lock_sha256,
                 run_dir=args.run_dir, entrypoint="masy.terrain_runner:main",
                 argv=("--inputs", args.inputs, "--inputs-sha256", args.inputs_sha256,
-                      "--output", args.output, "--run-dir", args.run_dir))
+                      "--output", args.output, "--run-dir", args.run_dir)
+                     + (("--record-movies",) if args.record_movies else ()))
             # Preserve one owned PID/process group for an external resource supervisor.
             os.execve(spec["argv"][0], spec["argv"], spec["env"])
         print(json.dumps(record, indent=2, sort_keys=True, allow_nan=False))

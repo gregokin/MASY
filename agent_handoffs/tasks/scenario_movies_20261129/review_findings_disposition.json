@@ -1,0 +1,7 @@
+{
+  "rain_free_metadata": "Fixed: positive schedule intensity pieces ending after event origin determine optional rain end; no-rain events have rain_end=None and recession phase throughout. Test exercises zero-rain [0,1] schedule at origin100.",
+  "quiet_cadence": "Fixed: only first ready edge per quiet episode bypasses cadence, and strictly later than prior snapshot; repeated ready calls throttled. Test covers repeated ready and fresh episode.",
+  "native_attributes": "Confirmed: actual 3x4 native CPU test invokes full TerrainMovieObserver for water_start/water_progress. Uses actual event.context, schedule and state.quiet.ready. Exact native time/counters/bed/water before versus no capture PASS. Native event class also directly inspected by Root. No attribute fallback invented.",
+  "other_lows": "Fixed static digest text, early bare source/input SHA validation, truthful physical_result before final diagnostic, MovieCaptureError code and diagnostic stage, wind vegetation reserve and retained event extra charged through _held(extra), contiguous index/file check, script docstring.",
+  "renderer_execution": "Root actual ffmpeg encoded all4 synthetic movies, ffprobe validated H264/yuv420p exact counts/durations, visually inspected contact+decoded storm/combined frames. Corrupt index/static/frame tests refuse. No saved real arrays shared."
+}
