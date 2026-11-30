@@ -1,0 +1,68 @@
+{
+  "passed": true,
+  "movie_manifest_sha256": "c59574369371a08f90e951b381d7b6a3b772615dc3cec3d9f23a801d22be972d",
+  "render_receipt_sha256": "70a942ec10a9d573111c177b4a0b796e6cc2fe985e597d114623db1409615d0d",
+  "movies": [
+    {
+      "file": "storm_water.mp4",
+      "stream": {
+        "codec_name": "h264",
+        "width": 960,
+        "height": 800,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration": "18.250000",
+        "nb_frames": "219",
+        "nb_read_frames": "219"
+      },
+      "sha256": "81c3f90307b6aa97bc9ac3e035b0f1976bb9c373ec3481712f3d7c86266a1908",
+      "bytes": 393706
+    },
+    {
+      "file": "storm_bed_change.mp4",
+      "stream": {
+        "codec_name": "h264",
+        "width": 960,
+        "height": 800,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration": "18.250000",
+        "nb_frames": "219",
+        "nb_read_frames": "219"
+      },
+      "sha256": "ddfea148ae61386e5d304daf25bdea646dd03f378453b991b71a58ab498f9325",
+      "bytes": 154887
+    },
+    {
+      "file": "storm_soil_water.mp4",
+      "stream": {
+        "codec_name": "h264",
+        "width": 1560,
+        "height": 640,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration": "18.250000",
+        "nb_frames": "219",
+        "nb_read_frames": "219"
+      },
+      "sha256": "f3bf5c96f6f34ba7ff2d0735f932eaa559ad4c8ab4c2d8e947a9c2fa03730ad3",
+      "bytes": 1300592
+    },
+    {
+      "file": "combined_wind_water_growth.mp4",
+      "stream": {
+        "codec_name": "h264",
+        "width": 1280,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "12/1",
+        "duration": "31.083333",
+        "nb_frames": "373",
+        "nb_read_frames": "373"
+      },
+      "sha256": "05840798eeacea73a395c7320ead9c4f503cdd95534eb2198192f3eb6191f953",
+      "bytes": 613418
+    }
+  ],
+  "contact_sheet_sha256": "159d7f81500d04f87ad840e365d30a5ba251d2c78d0c2ec3832c5de9963f78f7"
+}

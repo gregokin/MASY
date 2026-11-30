@@ -1,0 +1,45 @@
+{
+  "utc": "2026-11-29T22:38:54.293422+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/scenario_movies_20261129/audit03_review",
+  "files": {
+    "audit_movie_run.py": {
+      "sha256": "4d289015996c824640dca95ff3e066b90629aa70553a816be49cc3826d89e442",
+      "bytes": 9141
+    },
+    "audit_native_run.py": {
+      "sha256": "c6eb835000d64a7f418c43ca348bad8a9402e86ce983e7de6961a28bb2967a1f",
+      "bytes": 7924
+    },
+    "audit_negative_controls.json": {
+      "sha256": "84a6df0c676569d0b075bf1d8623bc0e28a89281e3ec9d8712ee78cef98fed89",
+      "bytes": 244
+    },
+    "audit_rendered_movies.py": {
+      "sha256": "5566afb860e3c442e324280cdab45e9164bcfe0bfd41417f14cad536adeec88c",
+      "bytes": 2755
+    },
+    "prior_output_pin.json": {
+      "sha256": "76fe8a320176a3ebf9425db1be90e790c209954e50ababab03f22fda46496a6e",
+      "bytes": 702
+    },
+    "render_scenario_movies.py": {
+      "sha256": "3645ba659c2dd527603b89c1c24202c9be2e5b70c6295b5d17ea120ca2826dd1",
+      "bytes": 57861
+    },
+    "root_code_acceptance.json": {
+      "sha256": "1dacbba70be6e5e967a776ad56b29cea47c6e8ccbee08260181026650d4d98fb",
+      "bytes": 1835
+    },
+    "terrain_runner.py": {
+      "sha256": "3de03322eeb0c633592c57eee7315942c146b9ff42c80627da06b122dc9c9b8c",
+      "bytes": 26855
+    }
+  },
+  "prompt_sha256": "13a5345236c392378034aabcec2ae5a7a03e24921d705eb2de53bd01687fcb58",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

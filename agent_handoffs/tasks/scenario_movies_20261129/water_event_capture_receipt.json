@@ -1,0 +1,9 @@
+{
+  "native_water_complete": true,
+  "native_time_s": 174001.04999999987,
+  "native_accepted_steps": 24386,
+  "prior_timing_and_steps_exact": true,
+  "full_run_complete": false,
+  "physical_event_duration_s": 1200.549999999872,
+  "actual_payloads_local": true
+}

@@ -1,0 +1,21 @@
+{
+  "prior_run": "/home/okin/MASY/agent_handoffs/tasks/poststorm_daily_cfl_20261128/runtime_01/physical_01",
+  "files": {
+    "model/result.json": {
+      "sha256": "6a3c29eba85014adbc2db3e8d8a9ddb1e20151d94a5d4929848b345c79c96db4",
+      "bytes": 71369
+    },
+    "model/diagnostic_arrays_LOCAL_ONLY.npz": {
+      "sha256": "5458a2604fb051f636cd2403409e7f314751bbcd7660343fed84929044c3f2cb",
+      "bytes": 15025340
+    },
+    "independent_audit.json": {
+      "sha256": "f9e3416e797b1f0bc58b88002bc2d3d065a3cf58fdeb95fd93b46da90dd31d00",
+      "bytes": 2079
+    },
+    "exit.json": {
+      "sha256": "37111395881ba348de56d48a72926bb578c0dc7c6fbacab55b83b5d3f9081410",
+      "bytes": 2864
+    }
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "script": "audit_movie_run.py",
+    "optimization_refused": true
+  },
+  {
+    "script": "audit_native_run.py",
+    "optimization_refused": true
+  },
+  {
+    "script": "audit_rendered_movies.py",
+    "optimization_refused": true
+  }
+]

@@ -1,0 +1,67 @@
+{
+  "arrays": {
+    "W": {
+      "exact": false,
+      "changed": 494,
+      "size": 49152,
+      "max_abs_difference": 5.204170427930421e-18,
+      "max_value": 0.009999014549347186,
+      "max_ulps": 6
+    },
+    "J": {
+      "exact": false,
+      "changed": 8,
+      "size": 16384,
+      "max_abs_difference": 3.469446951953614e-18,
+      "max_value": 0.5195352355046107,
+      "max_ulps": 2
+    },
+    "I": {
+      "exact": false,
+      "changed": 9,
+      "size": 16384,
+      "max_abs_difference": 1.734723475976807e-18,
+      "max_value": 0.15759112175207052,
+      "max_ulps": 2
+    },
+    "surface": {
+      "exact": true,
+      "changed": 0,
+      "size": 16384,
+      "max_abs_difference": 0.0,
+      "max_value": 0.0
+    },
+    "active": {
+      "exact": true,
+      "changed": 0,
+      "size": 16384,
+      "max_abs_difference": 0.0,
+      "max_value": 0.15625000000073533
+    },
+    "voxels": {
+      "exact": true,
+      "changed": 0,
+      "size": 1736704,
+      "max_abs_difference": 0.0,
+      "max_value": 7.8125
+    },
+    "routing_source": {
+      "exact": true,
+      "changed": 0,
+      "size": 16384,
+      "max_abs_difference": 0.0,
+      "max_value": 1404.195434737754
+    },
+    "biomass": {
+      "exact": true,
+      "changed": 0,
+      "size": 10146,
+      "max_abs_difference": 0.0,
+      "max_value": 1.67663608299034
+    }
+  },
+  "ledger_differences": {},
+  "plant_counters_exact": true,
+  "biomass_totals_exact": true,
+  "native_audits_passed": true
+}

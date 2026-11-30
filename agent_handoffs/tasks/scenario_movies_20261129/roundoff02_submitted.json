@@ -1,0 +1,33 @@
+{
+  "utc": "2026-11-30T00:23:27.819620+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/scenario_movies_20261129/roundoff02_review",
+  "files": {
+    "audit_movie_run.py": {
+      "sha256": "6a0d2883936f35766e76cd09fa12223f783f43df15a73afcbd900ed906828cf5",
+      "bytes": 13198
+    },
+    "audit_native_run.py": {
+      "sha256": "c6eb835000d64a7f418c43ca348bad8a9402e86ce983e7de6961a28bb2967a1f",
+      "bytes": 7924
+    },
+    "native_conservation.py": {
+      "sha256": "1072cdade368a76290c8a41162dfeb7a5b60ffaf970a7ede4707635bb3cf1bb1",
+      "bytes": 1904
+    },
+    "native_layer_policy_excerpt.txt": {
+      "sha256": "9a05033687747de467e58b0c4a17206ce2d806e46d4b49a463dc2adae8d8f759",
+      "bytes": 1476
+    },
+    "root_roundoff_findings.json": {
+      "sha256": "60ee47d24513e7eefa5f8ea80c72fc79c37138b3c6feabadf584445171db6677",
+      "bytes": 1486
+    }
+  },
+  "prompt_sha256": "8d6fc0f7424033a3e78f968b603feae07ee8da50b27b1036b3aca703867455ae",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

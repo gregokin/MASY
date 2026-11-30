@@ -1,0 +1,17 @@
+{
+  "utc": "2026-11-29T22:43:21.610550+00:00",
+  "code_only": true,
+  "remaining_blocking_findings": 0,
+  "independent_review": "audit03",
+  "bundle_source_module_membership_confirmed": [
+    "source/src/maple/__init__.py",
+    "source/src/maple/surface/__init__.py",
+    "source/src/maple/surface/voxels/__init__.py",
+    "source/src/maple/surface/voxels/_numerics.py"
+  ],
+  "native_audit_sha256": "c6eb835000d64a7f418c43ca348bad8a9402e86ce983e7de6961a28bb2967a1f",
+  "movie_audit_sha256": "4d289015996c824640dca95ff3e066b90629aa70553a816be49cc3826d89e442",
+  "media_audit_sha256": "5566afb860e3c442e324280cdab45e9164bcfe0bfd41417f14cad536adeec88c",
+  "scope": "offline task-specific checks; actual model/media execution pending",
+  "elevation_limitation": "live owning native diagnostic; no independently saved final elevation field in original native output"
+}

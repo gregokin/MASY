@@ -1,0 +1,29 @@
+{
+  "utc": "2026-11-30T00:26:43.636272+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/scenario_movies_20261129/publication_review",
+  "files": {
+    "root_roundoff_findings.json": {
+      "sha256": "60ee47d24513e7eefa5f8ea80c72fc79c37138b3c6feabadf584445171db6677",
+      "bytes": 1486
+    },
+    "root_verified_findings.json": {
+      "sha256": "c8c56e7d6d97237058c8a5204c80b5602c290bff85971f9c8544045640ed2ccc",
+      "bytes": 2291
+    },
+    "scenario_movies.md": {
+      "sha256": "c8b3596198d4354e9208826faf4847ef2847dba8084a454365f6ad8a8257d53d",
+      "bytes": 4188
+    },
+    "scenario_movies_20261129.md": {
+      "sha256": "47a515ab44da8476932540387a5a1e7c9fc8a557663c816c2afdb6eb124079ba",
+      "bytes": 6613
+    }
+  },
+  "prompt_sha256": "6f603e10f248911346c967349f5077647e14a0b29eb93a74ee5940b488485767",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

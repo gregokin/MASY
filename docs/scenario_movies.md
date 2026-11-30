@@ -7,7 +7,7 @@ adds diagnostics; it does not change forcing, solver timesteps, event completion
 or plant update timing. A previous run with only final arrays cannot supply
 storm history retrospectively.
 
-The initial profile records the requested small Dense case with three native
+The initial profile records the requested small Dense Moab–Jornada crop with three native
 soil layers. It writes `movie_history_LOCAL_ONLY` inside the model output:
 
 - Wind: actual states immediately before and after native wind execution.

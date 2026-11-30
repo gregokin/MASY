@@ -1,0 +1,33 @@
+{
+  "utc": "2026-11-29T22:26:39.160970+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/scenario_movies_20261129/audit_review",
+  "files": {
+    "audit_integrated_240s.py": {
+      "sha256": "8ffda2c2b22c72a760e9c3f5d5382ec04dabe7e9f8cdf4bc42fb20fa774bfde2",
+      "bytes": 5803
+    },
+    "audit_movie_run.py": {
+      "sha256": "83240f8937cb02a0841728b96075b72e1e24885ee429442134a2fedbfc67c62a",
+      "bytes": 4602
+    },
+    "render_scenario_movies.py": {
+      "sha256": "3645ba659c2dd527603b89c1c24202c9be2e5b70c6295b5d17ea120ca2826dd1",
+      "bytes": 57861
+    },
+    "run_movie_capture.py": {
+      "sha256": "e3ca35236121b19a7154320a959ec913878b51286c0ed275bbc7fdd0cd6703d2",
+      "bytes": 5929
+    },
+    "scenario_movies.md": {
+      "sha256": "c8b3596198d4354e9208826faf4847ef2847dba8084a454365f6ad8a8257d53d",
+      "bytes": 4188
+    }
+  },
+  "prompt_sha256": "4563e5f4530a6a276e7b7f2d3f628bb648fe65db04931ac0421361ca5def92d8",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

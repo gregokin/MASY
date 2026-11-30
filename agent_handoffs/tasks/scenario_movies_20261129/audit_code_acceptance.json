@@ -1,0 +1,15 @@
+{
+  "utc": "2026-11-30T00:27:47.941155+00:00",
+  "remaining_blocking_findings": 0,
+  "source_reviews": [
+    "audit03",
+    "roundoff02"
+  ],
+  "actual_native_history_media_audits_passed": true,
+  "numerical_scope": "exact sediment/surface/routing/biomass/water ledger/counters/clocks; WJI native FP64 coefficient agreement, maximum6ULPs and cause unidentified",
+  "scripts": {
+    "audit_native_run.py": "c6eb835000d64a7f418c43ca348bad8a9402e86ce983e7de6961a28bb2967a1f",
+    "audit_movie_run.py": "6a0d2883936f35766e76cd09fa12223f783f43df15a73afcbd900ed906828cf5",
+    "audit_rendered_movies.py": "5566afb860e3c442e324280cdab45e9164bcfe0bfd41417f14cad536adeec88c"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "code_only": true,
+  "remaining_blocking_findings": 0,
+  "physical_integrated_qualification_pending": true,
+  "sources": {
+    "maple": {
+      "commit": "c4b9343706240d3f98e9abb9c7274958a45438cc",
+      "package_sha256": "f4e4dc694dff1bbf126ddbb69a8cd0bc089d8006ebb5f4ed2ce1ac30e8e5b8bc"
+    },
+    "syrup": {
+      "commit": "241c14fb8cb04bb74bce7775c090aeb04844424f",
+      "package_sha256": "d20889144c5955ca6ad3b6eb064baedcf66d3958eadea1169266c3be6bdb06b8"
+    },
+    "leaf": {
+      "commit": "7b744951c42518e0f09bbf30304faa64a0ec5cd3",
+      "package_sha256": "069f711aade205c4db3a2b044020361dfb289613bad9434e97140037be1daf25"
+    },
+    "masy": {
+      "commit": "01ffe95e923654a6af20b719f0d80bd237de982f",
+      "package_sha256": "dcb82e6043ec5a71109ae25560a451d4f92bb522ee4a9ba97599f77865e9c5df"
+    }
+  },
+  "decision": "Root source-only acceptance after independent Claude f1cfe2c3 and native/renderer verification; same previously accepted three upstream packages; new MASY opt-in diagnostic hooks",
+  "prior_physical_acceptance_manifest_sha256": "c0d5dd2db4051a50fbfdd69b7e64bf6bc3842d9f0d161cd03b3c8261f5abb665",
+  "root_movie_code_acceptance_sha256": "1dacbba70be6e5e967a776ad56b29cea47c6e8ccbee08260181026650d4d98fb"
+}

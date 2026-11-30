@@ -1,0 +1,23 @@
+{
+  "utc": "2026-11-30T00:29:07.459666+00:00",
+  "task": "scenario_movies_20261129",
+  "accepted": true,
+  "remaining_blocking_findings": 0,
+  "outputs_local": "/home/okin/MASY/outputs/scenario_movies_20261129",
+  "model_result_sha256": "f8f14496d9927c18520516c4cf9eead581aa1f64372e1751811ec787b2e91219",
+  "movie_audit_sha256": "3cb5f2e9b1d095b93d97c57c721b12be351625e9804ebafc6d3d3db88e1b0b8a",
+  "media_audit_sha256": "d84c0a6006f502c4aadf4dc78fab482c3b07086277fc56e83b5570021c2e0b1b",
+  "review_sessions": {
+    "capture03": "f1cfe2c3-555e-4244-a60d-1af2f7dfce00",
+    "audit03": "64d36bad-9ca0-4781-b58f-7b823548930b",
+    "roundoff02": "992e2922-0897-4493-b045-ae922a8e712b",
+    "publication": "60745ff1-0d4b-49fc-85e5-1000fc70759a"
+  },
+  "no_physical_source_changes": true,
+  "no_runtime_or_dataset_payloads_for_git": true,
+  "preserved_unrelated": {
+    "agent_handoffs/orchestration_state.md": "ac21153658c4b4a415ce237992cdfc9f697fb39a4285bc4d36bee3e0320b3b70",
+    "Source_audit_result_01.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "agent_handoffs/ready_review_queue_20261027.json": "90204d5ec1f21e778959fab135208668b2d22225cc6abb2ec7ceba81c13940e9"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "full_model_complete": true,
+  "model_exit_code": 0,
+  "model_reaped": true,
+  "pid_gone": true,
+  "wall_s": 7138.091841649031,
+  "peak_rss_bytes": 1090551808,
+  "peak_driver_device_bytes": 967835648,
+  "gpu_released": true,
+  "accepted_days": 8,
+  "winds": 2,
+  "growth_updates": 1,
+  "frame_count": 233,
+  "frame_bytes": 58746561,
+  "rain_s": 240.0,
+  "recession_s": 960.549999999872,
+  "water_event_steps": 24386,
+  "water_residual_m3": 8.171241461241152e-14,
+  "water_bound_m3": 0.0005665670641681837,
+  "max_class_residual_kg": 1.6765577814936705e-10,
+  "class_bound_kg": 0.0405194142349499,
+  "initial_biomass_kg": 158.6466300590841,
+  "final_biomass_kg": 158.84973844545925,
+  "evaporation_m3": 1.4997999538426292,
+  "transpiration_m3": 6.18943695120419,
+  "result_sha256": "f8f14496d9927c18520516c4cf9eead581aa1f64372e1751811ec787b2e91219",
+  "input_manifest_sha256": "225a0ba22876b78ec5375b3a4ca35d7be54e15a9794b6611088b53bf63488cc8",
+  "lock_sha256": "e214ef8226ca000abf73a461a2b5e0e74e54baaa2c863a6bff29de9b060ad076",
+  "native_audit_sha256": "cc59aa03fe46a4cb95eebbc5c13b12f281007c1a46d488a5579847b5274a95ce",
+  "media_audit_passed": true,
+  "rendered_movies": {
+    "storm_water.mp4": {
+      "bytes": 393706,
+      "sha256": "81c3f90307b6aa97bc9ac3e035b0f1976bb9c373ec3481712f3d7c86266a1908",
+      "duration_s": "18.250000"
+    },
+    "storm_bed_change.mp4": {
+      "bytes": 154887,
+      "sha256": "ddfea148ae61386e5d304daf25bdea646dd03f378453b991b71a58ab498f9325",
+      "duration_s": "18.250000"
+    },
+    "storm_soil_water.mp4": {
+      "bytes": 1300592,
+      "sha256": "f3bf5c96f6f34ba7ff2d0735f932eaa559ad4c8ab4c2d8e947a9c2fa03730ad3",
+      "duration_s": "18.250000"
+    },
+    "combined_wind_water_growth.mp4": {
+      "bytes": 613418,
+      "sha256": "05840798eeacea73a395c7320ead9c4f503cdd95534eb2198192f3eb6191f953",
+      "duration_s": "31.083333"
+    }
+  },
+  "source_sharing": "relevant code and scalar findings only; actual datasets/NPZ/media remain local",
+  "tool_frontend_exit_code": 143,
+  "tool_frontend_exit_note": "session polling returned143 despite supervisor stdout/exit record model0 reaped and full result; actual controlled model exit authenticated by own exit record, audits, host PID gone and released GPU; no frontend success invented"
+}

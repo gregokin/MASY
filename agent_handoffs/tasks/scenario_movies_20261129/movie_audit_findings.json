@@ -1,0 +1,122 @@
+{
+  "passed": true,
+  "frame_count": 233,
+  "phase_counts": {
+    "initial": 1,
+    "wind_start": 2,
+    "wind_end": 2,
+    "day_end": 8,
+    "water_start": 1,
+    "rain": 120,
+    "recession": 97,
+    "water_end": 1,
+    "final": 1
+  },
+  "movie_manifest_sha256": "c59574369371a08f90e951b381d7b6a3b772615dc3cec3d9f23a801d22be972d",
+  "final_native_array_comparison": {
+    "W": {
+      "exactly_equal": false,
+      "changed_values": 494,
+      "max_abs_difference": 5.204170427930421e-18,
+      "native_roundoff_bound_passed": true,
+      "max_ulps": 6,
+      "max_roundoff_agreement_bound_m": 7.104727152798195e-17
+    },
+    "J": {
+      "exactly_equal": false,
+      "changed_values": 8,
+      "max_abs_difference": 3.469446951953614e-18,
+      "native_roundoff_bound_passed": true,
+      "max_ulps": 2,
+      "max_roundoff_agreement_bound_m": 3.69151987559214e-15
+    },
+    "I": {
+      "exactly_equal": false,
+      "changed_values": 9,
+      "max_abs_difference": 1.734723475976807e-18,
+      "native_roundoff_bound_passed": true,
+      "max_ulps": 2,
+      "max_roundoff_agreement_bound_m": 1.1197522678121922e-15
+    },
+    "surface": {
+      "exactly_equal": true,
+      "changed_values": 0,
+      "max_abs_difference": 0.0
+    },
+    "active": {
+      "exactly_equal": true,
+      "changed_values": 0,
+      "max_abs_difference": 0.0
+    },
+    "voxels": {
+      "exactly_equal": true,
+      "changed_values": 0,
+      "max_abs_difference": 0.0
+    },
+    "routing_source": {
+      "exactly_equal": true,
+      "changed_values": 0,
+      "max_abs_difference": 0.0
+    },
+    "biomass": {
+      "exactly_equal": true,
+      "changed_values": 0,
+      "max_abs_difference": 0.0
+    }
+  },
+  "water_comparison_roundoff_policy": {
+    "module": "maple_syrup.conservation.volume_roundoff_bound_m3",
+    "module_sha256": "1072cdade368a76290c8a41162dfeb7a5b60ffaf970a7ede4707635bb3cf1bb1",
+    "producing_native_numerics_sha256": "b1635932f23bfa6ff8c74aa52c072f796b448bd7a6454fab1e68a95ee2e40682",
+    "layer_operation_terms": 8,
+    "coefficient": 7.105427357601002e-15,
+    "per_element_scale_m": "max(abs(new),abs(prior))",
+    "applies_only_to": [
+      "W",
+      "J",
+      "I"
+    ],
+    "interpretation": "borrowed native single-step FP64 coefficient as agreement criterion; not a multi-step error prediction"
+  },
+  "bitwise_identical_to_prior": false,
+  "water_low_bit_difference_cause": "not identified",
+  "criterion_adopted_after_strict_comparison_failed": true,
+  "retained_strict_attempt_sha256": "597c3b84237b5985839853bcc68d46474b603beee5f5b9d4c2c5768b50d23214",
+  "runtime_comparison": {
+    "physical_uuid": "GPU-5c8bd3d4-2885-82c6-a0f0-ad2b7f87b871",
+    "provider_versions_equal": true,
+    "versions": {
+      "numpy": "2.5.3",
+      "cupy": "14.2.0",
+      "cuda_runtime": 12090,
+      "cuda_driver": 13000
+    },
+    "new_compiled_runtime_manifest_sha256": "c0eb5316b16454b2582cbc0004ff49a7f9525e6ca361264a7db7a28162e7d197",
+    "prior_compiled_runtime_manifest_sha256": "c0eb5316b16454b2582cbc0004ff49a7f9525e6ca361264a7db7a28162e7d197",
+    "compiled_runtime_manifests_byte_equal": true,
+    "new_masy": {
+      "commit": "01ffe95e923654a6af20b719f0d80bd237de982f",
+      "tree": "588fdfb79e40b890ea2c0b54a2fa2d6e78b9fdcf",
+      "package_sha256": "dcb82e6043ec5a71109ae25560a451d4f92bb522ee4a9ba97599f77865e9c5df"
+    },
+    "prior_masy": {
+      "commit": "3062000d61af11b9e2f5038614bb15feeccb9f44",
+      "tree": "18054f66297c8a366eb480ebafd19836e81f499c",
+      "package_sha256": "a5ae5600dfa8288406a5a72281ad96079c0c2daf359235897bb93d9adeddd9ed"
+    }
+  },
+  "exact_prior_native_water_ledger_and_plant_counters": true,
+  "exact_prior_physical_chronology": true,
+  "final_water_soil_and_total_biomass_bound_to_native_output": true,
+  "elevation_source": "live native current_routing_surface_m; source reviewed and native observer CPU probe verified; no independent final elevation array in original native diagnostics",
+  "biomass_inventory_per_frame_checked": true,
+  "masked_inventories_zero_every_frame": true,
+  "rain_duration_s": 240.0,
+  "water_event_total_s": 1200.549999999872,
+  "growth_updates": 1,
+  "renderer_script_sha256": "3645ba659c2dd527603b89c1c24202c9be2e5b70c6295b5d17ea120ca2826dd1",
+  "selected_event_id": 1,
+  "storm_recorded_frames": 219,
+  "result_sha256": "f8f14496d9927c18520516c4cf9eead581aa1f64372e1751811ec787b2e91219",
+  "prior_result_sha256": "6a3c29eba85014adbc2db3e8d8a9ddb1e20151d94a5d4929848b345c79c96db4"
+}

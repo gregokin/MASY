@@ -1,0 +1,54 @@
+{
+  "command": [
+    "/home/okin/MAPLE/.venv/bin/python",
+    "-I",
+    "-B",
+    "/home/okin/MASY/agent_handoffs/tasks/scenario_movies_20261129/runtime_01/code/objects/e5239d09ee4058dff8259e0f6a921eb682d250a951e4f82b79ccf07b2f324c6e/source/tools/masy_triplet.py",
+    "run-terrain",
+    "--lock",
+    "/home/okin/MASY/agent_handoffs/tasks/scenario_movies_20261129/runtime_01/code/triplet_lock.json",
+    "--lock-sha256",
+    "e214ef8226ca000abf73a461a2b5e0e74e54baaa2c863a6bff29de9b060ad076",
+    "--inputs",
+    "/home/okin/MASY/agent_handoffs/tasks/poststorm_daily_cfl_20261128/hybrid_case_wet_budget_LOCAL_ONLY",
+    "--inputs-sha256",
+    "225a0ba22876b78ec5375b3a4ca35d7be54e15a9794b6611088b53bf63488cc8",
+    "--output",
+    "/home/okin/MASY/agent_handoffs/tasks/scenario_movies_20261129/runtime_01/physical_01/model",
+    "--run-dir",
+    "/home/okin/MASY/agent_handoffs/tasks/scenario_movies_20261129/runtime_01/physical_01",
+    "--record-movies"
+  ],
+  "environment": {
+    "PATH": "/home/okin/MAPLE/.venv/bin:/usr/bin:/bin",
+    "LC_ALL": "C.UTF-8",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "lock": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/scenario_movies_20261129/runtime_01/code/triplet_lock.json",
+    "sha256": "e214ef8226ca000abf73a461a2b5e0e74e54baaa2c863a6bff29de9b060ad076",
+    "size": 231221
+  },
+  "utc_start": "2026-11-29T22:17:12.328718+00:00",
+  "physical_uuid": "GPU-5c8bd3d4-2885-82c6-a0f0-ad2b7f87b871",
+  "authorization": "User requests genuine 240-second storm movies and a combined wind-water-growth movie. Rerun exact accepted eight-day Moab/Jornada/10percentgrass+10percentshrub case with bounded read-only diagnostics. Prior forcing, numerical controls and completion guards unchanged. Standing permission covers free GPUs: select freshly idle physicalGPU0 UUID from sealed qualification; preserve all unrelated jobs. Rendering remains separate CPU postprocessing",
+  "source_code_only_qualified": true,
+  "model_qualification_pending": true,
+  "cache_origin": "/home/okin/MASY/agent_handoffs/tasks/poststorm_daily_cfl_20261128/runtime_01/physical_01/cache",
+  "limits": {
+    "wall_s": 7320,
+    "cpu_s": [
+      7200,
+      7220
+    ],
+    "rss_bytes": 3221225472,
+    "driver_device_bytes": 5368709120,
+    "file_bytes": 67108864,
+    "address_space": "CUDA virtual reservation unbounded; actual RSS supervised"
+  },
+  "input_manifest_sha256": "225a0ba22876b78ec5375b3a4ca35d7be54e15a9794b6611088b53bf63488cc8",
+  "tool_sha256": "bcbbf7bbb7ecc2eb9714757ede67e31c4eba2092a0cee818bd91821df6fe9209",
+  "controller_sha256": "e3ca35236121b19a7154320a959ec913878b51286c0ed275bbc7fdd0cd6703d2",
+  "pid": 1612828,
+  "start_ticks": "84992299"
+}
