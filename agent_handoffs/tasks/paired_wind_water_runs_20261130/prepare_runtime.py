@@ -1,5 +1,6 @@
 """Seal the independently accepted committed source frontier; launches no model."""
 from pathlib import Path
+import argparse
 import hashlib
 import json
 import sys
@@ -9,7 +10,12 @@ sys.path.insert(0, '/home/okin/MASY/src')
 from masy import triplet_terrain_runtime as runtime
 from masy import triplet_lock as lock_tools
 
-receipt = json.loads((T/'code_qualification_receipt.json').read_text())
+parser=argparse.ArgumentParser()
+parser.add_argument('--version',default='01',choices=('01','02'))
+parser.add_argument('--receipt',default='code_qualification_receipt.json',choices=(
+    'code_qualification_receipt.json','code_qualification_receipt_02.json'))
+args=parser.parse_args()
+receipt = json.loads((T/args.receipt).read_text())
 for rel, sha in receipt['masy_source_files'].items():
     assert hashlib.sha256((Path('/home/okin/MASY')/rel).read_bytes()).hexdigest() == sha
 old = json.loads((T.parent/'current_triplet_irregular_20261123/runtime_07/qualification.json').read_text())
@@ -28,7 +34,7 @@ assert q['sources']['syrup']['package_sha256'] == receipt['syrup']['package_sha2
 rows = {r[0]: r[2] for r in q['sources']['masy']['files']}
 for rel, sha in receipt['masy_source_files'].items():
     assert rows[rel] == sha, 'the accepted implementation must be committed before sealing'
-base = T/'runtime_01'
+base = T/('runtime_'+args.version)
 base.mkdir()
 (base/'excluded_active_work.json').write_bytes(lock_tools.canonical(draft['excluded_active_work']))
 # Root authority follows the separately recorded independent review and actual

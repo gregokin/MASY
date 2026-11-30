@@ -8,12 +8,15 @@ import sys
 T = Path(__file__).resolve().parent
 R = Path(sys.argv[1]).resolve(strict=True)
 kind = sys.argv[2]
+version=sys.argv[3] if len(sys.argv)>3 else '01'
+if version not in ('01','02'):
+    raise ValueError('an explicit existing runtime version is required')
 if kind not in ('wind', 'null'):
     raise ValueError('one explicit paired scenario kind required')
 sys.path.insert(0, '/home/okin/MASY/src')
 from masy import triplet_terrain_runtime as runtime
 
-prepared = json.loads((T/'runtime_01/prepared.json').read_text())
+prepared = json.loads((T/('runtime_'+version)/'prepared.json').read_text())
 ref = prepared['lock']
 inputs = next(x for x in json.loads((T/'pair_inputs_02.json').read_text()) if x['kind'] == kind)
 selected = Path(inputs['directory'])
