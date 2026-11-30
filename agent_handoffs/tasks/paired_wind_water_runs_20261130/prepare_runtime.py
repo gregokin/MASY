@@ -14,7 +14,7 @@ for rel, sha in receipt['masy_source_files'].items():
     assert hashlib.sha256((Path('/home/okin/MASY')/rel).read_bytes()).hexdigest() == sha
 old = json.loads((T.parent/'current_triplet_irregular_20261123/runtime_07/qualification.json').read_text())
 sources = dict(
-    maple=dict(repo='/home/okin/MAPLE', ref='refs/heads/integration/masy-irregular-20261123'),
+    maple=dict(repo='/home/okin/MAPLE', ref='refs/heads/integration/masy-persistent-terrain-20261123'),
     syrup=dict(repo='/home/okin/SYRUP', ref='refs/heads/integration/masy-paired-wind-water-20261130'),
     leaf=dict(repo='/home/okin/LEAF', ref='refs/heads/main'),
     masy=dict(repo='/home/okin/MASY', ref='refs/heads/integration/masy-irregular-20261123'))
