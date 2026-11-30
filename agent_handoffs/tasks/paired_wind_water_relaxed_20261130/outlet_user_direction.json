@@ -1,0 +1,5 @@
+{
+  "policy": "local_downhill_continuation_at_footprint_edges",
+  "authority": "User explicitly selected this option in async question. Fixed exterior elevations identical in both scenarios, close faces which become uphill at water-event boundaries. Missing/inward/flat local gradients do not receive invented minimum drop.",
+  "native_interface_extension_pending": true
+}

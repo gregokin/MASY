@@ -1,0 +1,1729 @@
+{
+  "utc": "2026-11-30T21:55:08.075373+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/paired_wind_water_relaxed_20261130/gpu_review_packet",
+  "files": {
+    "candidate/avalanche_initialization.py": {
+      "sha256": "01885b55b1dd21d638f8a0ffb3f6b5a40bb7686d5e46fb07f6d2be4e35e98135",
+      "bytes": 51811
+    },
+    "candidate/export_relaxed.py": {
+      "sha256": "fc683ed41707ee06922be0ecd8523baafb20d758de5f36972b6f3702694cd7a1",
+      "bytes": 4420
+    },
+    "candidate/relax_cuda_worker.py": {
+      "sha256": "6e73301a1c1fb4207a6a9bb81fd80b474e2585e55d73903b8f7091d23dd9b673",
+      "bytes": 7499
+    },
+    "candidate/relaxation_cuda.py": {
+      "sha256": "47732f644d7ffba231a28eeadb8edda57408b3241b3f97af9485ad104b912fd8",
+      "bytes": 8989
+    },
+    "candidate/run_relaxation_gpu.py": {
+      "sha256": "517cddc73656c0107427c807587c31d53199a63649ba6e9fcb94b3c46ba7978a",
+      "bytes": 5721
+    },
+    "reference/maple/__init__.py": {
+      "sha256": "d38906e1df4a338c49184b00e8a676a224097c371e5a56eff2c057651002b0a6",
+      "bytes": 226
+    },
+    "reference/maple/aeolian/__init__.py": {
+      "sha256": "03a2bf14b95f8842b9ca05c1c575d55d057429bfb3aa184c9bfd0a4c4c5f6a85",
+      "bytes": 689
+    },
+    "reference/maple/aeolian/cohorts/__init__.py": {
+      "sha256": "44586e56bca945146a0b6dd173ad24db911119807f70d5f5a46b57c959c69af4",
+      "bytes": 73
+    },
+    "reference/maple/aeolian/cohorts/calendar_migration.py": {
+      "sha256": "ba21fd00dfaa764d3fe358a37fbd94540539c7cb9bab0a5db3c36498d0d19a37",
+      "bytes": 32306
+    },
+    "reference/maple/aeolian/cohorts/calendar_routing.py": {
+      "sha256": "3f00a4c25b328603b1d20c55c16da0c259b5a887c5e42cf1a33f37b6ef92b90e",
+      "bytes": 60432
+    },
+    "reference/maple/aeolian/cohorts/calendar_seed.py": {
+      "sha256": "0a3fb12f9d9de34647fe88f91d3028cd7bc6368ecea0756020ac202419875a9c",
+      "bytes": 9993
+    },
+    "reference/maple/aeolian/cohorts/capacity.py": {
+      "sha256": "3ceb6fbec8f65dac8987a1d88a28a52c6e79f340e5e537e36ff0c90e5e7aae41",
+      "bytes": 97069
+    },
+    "reference/maple/aeolian/cohorts/dispatch.py": {
+      "sha256": "4a450906ec209efe011463732230f39e9b7cd78939fc779e84b2c627567905e8",
+      "bytes": 56470
+    },
+    "reference/maple/aeolian/cohorts/domain_routing.py": {
+      "sha256": "670e1f80087772aee58624172e69fdf02c3f4f58f22dbfe2053c3099732c69f9",
+      "bytes": 44338
+    },
+    "reference/maple/aeolian/cohorts/memory_budget.py": {
+      "sha256": "8f5aeee919ab41ca795d1a787b3e8d6f3adf185130e5132071e5d1eaef91a8c8",
+      "bytes": 116970
+    },
+    "reference/maple/aeolian/cohorts/routing.py": {
+      "sha256": "12e566420b9ee0b3b59db0ab4c469c1e2b295bf7053498e74f818e9e69511ba1",
+      "bytes": 69056
+    },
+    "reference/maple/aeolian/cohorts/seed_realization.py": {
+      "sha256": "3eddbc2b8adf47c8bfddca57429fa4182836a15c9de0e2b23bfeb175e016cba4",
+      "bytes": 8971
+    },
+    "reference/maple/aeolian/detachment/__init__.py": {
+      "sha256": "3d52de67498dc8f5a777a3fa29893923ed7acf5e6aa68ade357ea43a57e7c59e",
+      "bytes": 261
+    },
+    "reference/maple/aeolian/detachment/aerodynamic.py": {
+      "sha256": "3e7aca431a2edcb8ab25872f062e3878401416d9ba990a5bb4ee611e62aa6787",
+      "bytes": 10765
+    },
+    "reference/maple/aeolian/detachment/apply.py": {
+      "sha256": "03bc13f7db7e35c498b12599ce2f426abfb23489bbdc849245662624927730df",
+      "bytes": 7826
+    },
+    "reference/maple/aeolian/detachment/prescribed.py": {
+      "sha256": "8faf19e7a482efcaa538c9c093efb9ab8c5a11c8504a5cf8e299e2089e73990f",
+      "bytes": 7294
+    },
+    "reference/maple/aeolian/detachment/reduced.py": {
+      "sha256": "8a3a8769e57a0d72c99a827374b3113a612d9bebb6a4169c80aef8892c0144e0",
+      "bytes": 33177
+    },
+    "reference/maple/aeolian/detachment/threshold.py": {
+      "sha256": "0d5a68788b81b0873e630371d6c6d6ff6bd553e6fa39ff26247ac54bc672b4c9",
+      "bytes": 37552
+    },
+    "reference/maple/aeolian/directional_sampling.py": {
+      "sha256": "a2126dbf3388a9b668a1541aadd557f75aceb35c4721289f5963b6f9a2d90df0",
+      "bytes": 18555
+    },
+    "reference/maple/aeolian/external_shear/__init__.py": {
+      "sha256": "59278ff1b075d7526074ca462ca7726faf93a2cb2e794ce5b9410c574974fd2e",
+      "bytes": 1162
+    },
+    "reference/maple/aeolian/external_shear/apply.py": {
+      "sha256": "0ab68a66209a4bab6cb906c10009b23bd8ae7387c97158c69b132b0f938b4bc6",
+      "bytes": 15522
+    },
+    "reference/maple/aeolian/feedback/__init__.py": {
+      "sha256": "a3a9093c580a64704ec9d822c84882ba3670e4daf621d002cec55960ecbd3889",
+      "bytes": 1028
+    },
+    "reference/maple/aeolian/feedback/equilibrium.py": {
+      "sha256": "dd0247853a33aa9028d110a3ed838a80ff8a8306e4332dbc5118ea3416ebbb06",
+      "bytes": 80705
+    },
+    "reference/maple/aeolian/feedback/interval_overlap.py": {
+      "sha256": "21d30975ca478beccd4441ebdaf2d2d10809bfe449a706d170acba2a81257bbe",
+      "bytes": 12016
+    },
+    "reference/maple/aeolian/feedback/momentum.py": {
+      "sha256": "3a57db35b852112990066b71a0a9ac76f2fafeef2bde65bb9cde1354749c2750",
+      "bytes": 96284
+    },
+    "reference/maple/aeolian/feedback/same_step_solver.py": {
+      "sha256": "dbe0ddbca73dcbfcfb52c943193aecbeced1af2bb4153fb1cae93f7c0f3a11e6",
+      "bytes": 14979
+    },
+    "reference/maple/aeolian/feedback/stopping.py": {
+      "sha256": "fd65cc759ff7ad512d59215c3a1089de731db5894f91ce73c57d40c9fdd0af26",
+      "bytes": 12481
+    },
+    "reference/maple/aeolian/feedback/trajectory.py": {
+      "sha256": "d3398e7e2c19eaae309ffcf3c0693cdedabe521e756f4fae6ade92b5ad293379",
+      "bytes": 15693
+    },
+    "reference/maple/aeolian/feedback/transient.py": {
+      "sha256": "86f92fe3ac40379bd1fed8f5f14fd6b59ed7a1b6f67bcc75cc953151ebdec792",
+      "bytes": 13152
+    },
+    "reference/maple/aeolian/feedback/validation.py": {
+      "sha256": "b66ef98a9fea1e35737d7628460b7b11696f7da929a9c5533ef2721364b4bbe2",
+      "bytes": 40509
+    },
+    "reference/maple/aeolian/feedback/warm_start.py": {
+      "sha256": "d2754a69c4f78d832274b509ada1a79e1d0dc63de4a3bac0bc99f7e57a2c4f53",
+      "bytes": 20320
+    },
+    "reference/maple/aeolian/feedback/wind.py": {
+      "sha256": "2042f791b3c1e67b266a5f08afd151df1e4197df9e82adf47f6bf0838397b449",
+      "bytes": 22156
+    },
+    "reference/maple/aeolian/flux/__init__.py": {
+      "sha256": "1746c47c514e06c099b31e348c7bd335a1d388c76f1c63f37dfcd6e056daa497",
+      "bytes": 130
+    },
+    "reference/maple/aeolian/flux/boundary_inflow.py": {
+      "sha256": "6b5bcbc4ad0e57a28d5c22546ca4cb85d4b4b481a60c90aa683fa13096c77cdc",
+      "bytes": 10900
+    },
+    "reference/maple/aeolian/flux/deposition.py": {
+      "sha256": "0e65f2baea5da3987abcd2adaefaf434ba0239cb6b5b873e2932b6d383a5f072",
+      "bytes": 28852
+    },
+    "reference/maple/aeolian/flux/domain_corners.py": {
+      "sha256": "65627c04a66c7755cd90dcef9e2942568eb5a7fe3294173ea6ae304e351c4a93",
+      "bytes": 21110
+    },
+    "reference/maple/aeolian/flux/face_flux.py": {
+      "sha256": "8d6454b115d4b1998fe9acf904ffc0b8b57dd562a3fafc48bfdf12a1ef8889fb",
+      "bytes": 45246
+    },
+    "reference/maple/aeolian/flux/routing_envelope.py": {
+      "sha256": "1441f733694ab72ec016a0c2c8f6dd095b041b96b763c06fbd794af93048734a",
+      "bytes": 4233
+    },
+    "reference/maple/aeolian/flux/same_step.py": {
+      "sha256": "4edd3b05b8c1c44d7283aa7550506f8eb65e0aad702f6ca55d0ddb450a75cee5",
+      "bytes": 15616
+    },
+    "reference/maple/aeolian/flux/step.py": {
+      "sha256": "4148901f3b0af6fd160acaffb30626f65b17b98dc9299515d7b32deee9eaed3c",
+      "bytes": 209275
+    },
+    "reference/maple/aeolian/flux/validation.py": {
+      "sha256": "3e13c57c22411c30dcc7727f31c6e1bbc0b5cc2355f7953807e3aa2927b5d9b3",
+      "bytes": 47267
+    },
+    "reference/maple/aeolian/flux/windowed_step.py": {
+      "sha256": "1ff1b08365dc0d283eecba1c0abd184453865cde0e1546b49e5036d4bb1fffe0",
+      "bytes": 46439
+    },
+    "reference/maple/aeolian/flux/windowed_step_admission.py": {
+      "sha256": "c31578234e3867c0bfcc7f9f0e3d6ab30becee8a9caea8d2ba76eaacda04a029",
+      "bytes": 171036
+    },
+    "reference/maple/aeolian/flux/windowed_step_device.py": {
+      "sha256": "9630c91f8abed5f2e682f18fdb6c55b1d79b1ee4b4bb694a72cede749e6cf7bf",
+      "bytes": 102248
+    },
+    "reference/maple/aeolian/flux/windowed_step_evidence.py": {
+      "sha256": "7cacb0b87bbfcf4c70961cf111483167e7309c76f11514a57aa1905495fbd8da",
+      "bytes": 20832
+    },
+    "reference/maple/aeolian/impacts/__init__.py": {
+      "sha256": "55cbcdd16b98fa6f5528d613a1067d734cb4fe26bd8a31f2a5edcd9c4dcd770e",
+      "bytes": 704
+    },
+    "reference/maple/aeolian/impacts/aggregation.py": {
+      "sha256": "ea87d2afc4dc1728789234384f6d7ae562c4ea92bde97e85c5789200cfd99a4f",
+      "bytes": 24264
+    },
+    "reference/maple/aeolian/impacts/calendar_launch_bins.py": {
+      "sha256": "6191a2ee72f96993191adf8d52b1ccea0ca15236a9368b0e74fe0221c92ae444",
+      "bytes": 8584
+    },
+    "reference/maple/aeolian/impacts/comsalt_rebound.py": {
+      "sha256": "412e2c42b77e79fc38f14fd7c0f8317973699ed69be21f45be807bc1401a4a43",
+      "bytes": 50693
+    },
+    "reference/maple/aeolian/impacts/ejecta_angle.py": {
+      "sha256": "fe7c2ed83aa91f7007381661becc50aee405911ea6051c68326c2fc9b1833ddc",
+      "bytes": 15738
+    },
+    "reference/maple/aeolian/impacts/ejecta_launch.py": {
+      "sha256": "e92fc873a0036c835c9011133f6242a4b54d4abc5af07b0bb8faa69e0f91c110",
+      "bytes": 12003
+    },
+    "reference/maple/aeolian/impacts/ejecta_speed.py": {
+      "sha256": "2413025918eb5d98a58a5a4464edba024151502bb0826d5c5a58654754d93d15",
+      "bytes": 32026
+    },
+    "reference/maple/aeolian/impacts/launch_bins.py": {
+      "sha256": "1ad3147852045e1d53fcb4b52b098ec1d532947045513869ad837d1d957b229c",
+      "bytes": 66056
+    },
+    "reference/maple/aeolian/impacts/rebound.py": {
+      "sha256": "5c7fd258e2ec9c8777f7d5d992b6c5b5b1e3371e02b8f0bece955cbc55921b4f",
+      "bytes": 16212
+    },
+    "reference/maple/aeolian/impacts/remap.py": {
+      "sha256": "7941b225e0304e2d9344efddc85ae24dd755a5c00de3083953bedf92594d148f",
+      "bytes": 23655
+    },
+    "reference/maple/aeolian/impacts/response.py": {
+      "sha256": "0e7819bd787115b30ebbb3fdc4a772e3c3db19d49fb0d2544f8330f1bf9ec73f",
+      "bytes": 54453
+    },
+    "reference/maple/aeolian/impacts/splash.py": {
+      "sha256": "8f7b7004b555fef5a4764e5b1fe5862f4f866e71c0bbe51ec17750ad8f51017e",
+      "bytes": 26764
+    },
+    "reference/maple/aeolian/impacts/validation.py": {
+      "sha256": "1883e4513bcd2d2c863b84b485da9598c39e709410558b7eb58970026477ce20",
+      "bytes": 23184
+    },
+    "reference/maple/aeolian/launch_direction.py": {
+      "sha256": "22bc2417b1bc7aa1bb1564756e1a20d17aa21dadcd12f257f20df9b6aec0fcf5",
+      "bytes": 30285
+    },
+    "reference/maple/aeolian/regional_slope/__init__.py": {
+      "sha256": "045a9a20e8d66d48870b4468629510c21cb4ab297ea73a6bc6fa9bdef0ea69d1",
+      "bytes": 331
+    },
+    "reference/maple/aeolian/regional_slope/escarpment.py": {
+      "sha256": "a3b834845965e74c9905d749d75b009abea6c3f0d33ab64a7582745253678c55",
+      "bytes": 39167
+    },
+    "reference/maple/aeolian/regional_slope/frozen_diagnostics.py": {
+      "sha256": "94016efea761b2dc12481ec80a8800cc3a7d65d6732214b6d893a42cbd814367",
+      "bytes": 12250
+    },
+    "reference/maple/aeolian/regional_slope/log_profile.py": {
+      "sha256": "5bed5513586236cf433dbca4905e6693e9740726413931a0b05ee056326b35bf",
+      "bytes": 11321
+    },
+    "reference/maple/aeolian/regional_slope/padded_residual.py": {
+      "sha256": "29c41c8a2525c3df7943e7c3ecb4ddbfc7117b8a5afd4f4041f48626fe148e5d",
+      "bytes": 75557
+    },
+    "reference/maple/aeolian/regional_slope/padded_residual_diagnostics.py": {
+      "sha256": "36468d98be0db43ea1771add286622fcfd8033fc8a1c2dfc77079ddd4e1654f5",
+      "bytes": 16151
+    },
+    "reference/maple/aeolian/regional_slope/plane_relative_separation.py": {
+      "sha256": "5a6c29038043ba9a6801fe48692fd11be79d8e995778a406e0a3c1367447cf91",
+      "bytes": 30456
+    },
+    "reference/maple/aeolian/regional_slope/plane_relative_separation_diagnostics.py": {
+      "sha256": "28e246ad129ad3ca582f3e4de324d08a94ba311cfcd2e5fb019cc0b2c133ff70",
+      "bytes": 21698
+    },
+    "reference/maple/aeolian/regional_slope/runtime_admission.py": {
+      "sha256": "f59b0e96739d81fce0dea9163701e3200804131df1785ec50382d8d13736aebf",
+      "bytes": 48288
+    },
+    "reference/maple/aeolian/regional_slope/runtime_modifier.py": {
+      "sha256": "79109db6e5a1de5928830f42fcb3afb626feabb1ece8b9b85a06291df4f163a1",
+      "bytes": 60909
+    },
+    "reference/maple/aeolian/regional_slope/status.py": {
+      "sha256": "7a1661c72a7f198e08e936297486bf03ef786f532987a6261c7fa6c54656a12e",
+      "bytes": 7892
+    },
+    "reference/maple/aeolian/regional_slope/world_frame_separation.py": {
+      "sha256": "3cc3c22347e6d08c242c412c4304e83177bbd4729a97cbab6217568619db95dd",
+      "bytes": 18328
+    },
+    "reference/maple/aeolian/regional_slope/world_frame_separation_diagnostics.py": {
+      "sha256": "6fd7e7207f2feb4a8047542203a4f549b280fc438148a4a60658e23474c30447",
+      "bytes": 17729
+    },
+    "reference/maple/aeolian/scheduler/__init__.py": {
+      "sha256": "847470fa33f05306731b6cd732927b2283aa8ad294dff702865e81ea9bcc8548",
+      "bytes": 2702
+    },
+    "reference/maple/aeolian/scheduler/accounting.py": {
+      "sha256": "ed56fa36b4b6dbd3d7fd11aac52328cd56e82ffa6214a601d16f69518fac8fa7",
+      "bytes": 125355
+    },
+    "reference/maple/aeolian/scheduler/accuracy_selection.py": {
+      "sha256": "229123b511d5be2503b92192773ab6e4ba30b28268b1ae2f8a9d74114f05b0ef",
+      "bytes": 15317
+    },
+    "reference/maple/aeolian/scheduler/accuracy_timestep.py": {
+      "sha256": "fba0cd1c3047e2fc440aa51f3c851bd25f527fbd69cb448b7e15dd573ce1b4ff",
+      "bytes": 15438
+    },
+    "reference/maple/aeolian/scheduler/active_layer_composition_cache.py": {
+      "sha256": "6d3a1f50e4a8cdacb02803403180c9d85367410f3d3f9115c1aaa5fcc22cfdff",
+      "bytes": 59470
+    },
+    "reference/maple/aeolian/scheduler/baseline.py": {
+      "sha256": "c5677345862770c3d529d191979ace067c66ff3c62ba5183da89c4f950541493",
+      "bytes": 48141
+    },
+    "reference/maple/aeolian/scheduler/baseline_continuation.py": {
+      "sha256": "7c6315239d159420d210b6156870dfddb4d7b0dca230627c7006bad54c1eb090",
+      "bytes": 58999
+    },
+    "reference/maple/aeolian/scheduler/baseline_continuation_codec.py": {
+      "sha256": "e5c48dea317649929c7fd192cd03ce73e93059b2ea55dd88417a8d102079c67d",
+      "bytes": 35415
+    },
+    "reference/maple/aeolian/scheduler/block.py": {
+      "sha256": "cd694b02caa1cf8b4b21df983909d937785596daae9b3c988b1939a4881ab156",
+      "bytes": 40428
+    },
+    "reference/maple/aeolian/scheduler/cadence_envelope.py": {
+      "sha256": "0af20bd77f351dda006f0d8bf31f01eef450984d4659934f050d1260bb49716a",
+      "bytes": 18705
+    },
+    "reference/maple/aeolian/scheduler/calendar_construction.py": {
+      "sha256": "f1d6bbdde96d0c5944ab80a24eda98d2527b98c17539358ed5d8a5dcc2cd77cc",
+      "bytes": 29846
+    },
+    "reference/maple/aeolian/scheduler/commit.py": {
+      "sha256": "623519170a60be7ef97686614b447052a99ea3f445fee4e492204bf8b6caf073",
+      "bytes": 47477
+    },
+    "reference/maple/aeolian/scheduler/coupled.py": {
+      "sha256": "8112817031f8481ae500890fb2fb6dbe2d8f55ae182445d8baa149fad72661ea",
+      "bytes": 123898
+    },
+    "reference/maple/aeolian/scheduler/domain_runtime.py": {
+      "sha256": "c88c710985563c539b052547db93887457a7ad6345cf9c982981be390e1a2368",
+      "bytes": 37074
+    },
+    "reference/maple/aeolian/scheduler/dormancy.py": {
+      "sha256": "4dfafe7e265e414b27547bfd616f52acae8e037546ed9145ea1b947df68ba8cd",
+      "bytes": 62023
+    },
+    "reference/maple/aeolian/scheduler/finalization.py": {
+      "sha256": "3aaef37a09e930ca36c8198841fbb49212fbf1641375a10bca28eb6bdb76508e",
+      "bytes": 76020
+    },
+    "reference/maple/aeolian/scheduler/flight_support.py": {
+      "sha256": "c4398cee020e7d000651e538f3474afe40213786f4d4013c8d9cdc16866219bc",
+      "bytes": 29096
+    },
+    "reference/maple/aeolian/scheduler/fluvial.py": {
+      "sha256": "a8090232f88f2275f7600f39b6f939a0ff431f7579377cb555ba1b527f173c6d",
+      "bytes": 12979
+    },
+    "reference/maple/aeolian/scheduler/invalidation.py": {
+      "sha256": "630d6ef919c73d0d28e01ecb72af5822d10d5f73daa3a66db16fb66815cc1033",
+      "bytes": 7080
+    },
+    "reference/maple/aeolian/scheduler/physical_checkpoint.py": {
+      "sha256": "531b81a314f9d33eb09f5548682e5d30d12033c81a789829e697d2ef109666a5",
+      "bytes": 58696
+    },
+    "reference/maple/aeolian/scheduler/record.py": {
+      "sha256": "dbd6ec267e20004a5346ffdd868fdc406c0df85ff548a548978d3450e86b7b8a",
+      "bytes": 15178
+    },
+    "reference/maple/aeolian/scheduler/regional_slope_wind_cache.py": {
+      "sha256": "098a5b62dfe0aee12ca21d4e6366cb5d841a120afb551d6ac126d5cf6a687a42",
+      "bytes": 39397
+    },
+    "reference/maple/aeolian/scheduler/restart_accuracy.py": {
+      "sha256": "1dc8ed12ab0b478645a82db3cde325947f2e4970766633ebbd750394ee3c035a",
+      "bytes": 8493
+    },
+    "reference/maple/aeolian/scheduler/slice_trace.py": {
+      "sha256": "d46ba0506e6b628ef56b66943d4ee2a7e645cc7b57c1a60fe643ce1b240003af",
+      "bytes": 14598
+    },
+    "reference/maple/aeolian/scheduler/snapshot.py": {
+      "sha256": "ae46df3f8416d4a482007e64bb3a8089fe7e9111eee8f80ffa31baa1f31ed5e0",
+      "bytes": 95582
+    },
+    "reference/maple/aeolian/scheduler/state.py": {
+      "sha256": "a36faeb242ae58ef1ae05a5088ec17aed77ec60274531f669179585fb72eebd7",
+      "bytes": 76011
+    },
+    "reference/maple/aeolian/scheduler/state_validation.py": {
+      "sha256": "698f9a29268b1487b4eaa718f8a8ba3fd2abce53c49bed299b0bc8de71103501",
+      "bytes": 73685
+    },
+    "reference/maple/aeolian/scheduler/stationary_continuation.py": {
+      "sha256": "c14f78d4efc1a8204f42042b517e18e366bbe7d6dec3d8aff15ba2d06a7ad220",
+      "bytes": 89321
+    },
+    "reference/maple/aeolian/scheduler/topographic_wind_cache.py": {
+      "sha256": "15beba925d1abca57448f609f6f1d6e14d260b7ecd0cda3fb6e044e373125068",
+      "bytes": 73292
+    },
+    "reference/maple/aeolian/scheduler/validation.py": {
+      "sha256": "0a91fb83ef68ad4a14816fa4c74a4eb2007bc61d7636e60abd42b5bef62ee007",
+      "bytes": 48529
+    },
+    "reference/maple/aeolian/scheduler/vegetation_cache.py": {
+      "sha256": "9f1ef6a0100a5bfa29753376a5b538f783a40d0bb142678182dd5281870c0117",
+      "bytes": 18265
+    },
+    "reference/maple/aeolian/scheduler/wind_change.py": {
+      "sha256": "82976383f81987b7a431b06e23aa592b5c6ac13edde05ba9aaf57861234c0e64",
+      "bytes": 3391
+    },
+    "reference/maple/aeolian/scheduler/wind_modifiers.py": {
+      "sha256": "88c7b825c268a868c59b6075fb4fc2de25e8ad5ff85c5e8731ce6b01c740f800",
+      "bytes": 11141
+    },
+    "reference/maple/aeolian/scheduler/window_admission.py": {
+      "sha256": "6923907cc0d7772412f9b4838c91a3411029043cfe9308900f7d957e249bf4fa",
+      "bytes": 26533
+    },
+    "reference/maple/aeolian/scheduler/window_evidence.py": {
+      "sha256": "f9654e30d886a3bc06c2386c0c96b2b3bcae4ce10f49c0c660966abd00e5d5bc",
+      "bytes": 61343
+    },
+    "reference/maple/aeolian/scheduler/windowed_baseline.py": {
+      "sha256": "e809e45a7f9a7c1c3df7ed63e6400cb979799e4166f9e40a5087ef1f5026759b",
+      "bytes": 55601
+    },
+    "reference/maple/aeolian/scheduler/windowed_device.py": {
+      "sha256": "3ff277088f9d888e6cb4c3bb8ce673d049f42f2cb6112005af49ee418ec0a133",
+      "bytes": 115117
+    },
+    "reference/maple/aeolian/scheduler/windowed_finalization.py": {
+      "sha256": "82a688e8c2b61ecc8a22ecfbb89653ba35bf011ec7da8b64167076e648eff43c",
+      "bytes": 24239
+    },
+    "reference/maple/aeolian/scheduler/windowed_record.py": {
+      "sha256": "15cd819d38297c9dd8d643d681d592d6cf5ac32836d6df1ca2d7ac42d82c8a53",
+      "bytes": 88118
+    },
+    "reference/maple/aeolian/topographic_wind/__init__.py": {
+      "sha256": "0b9a019faed0564f912d5790cefbb3740578f76bdb70a58a47425af93966e131",
+      "bytes": 3764
+    },
+    "reference/maple/aeolian/topographic_wind/apply.py": {
+      "sha256": "8f8d3f9635d375669551bb20520b5d5baf72da0ed43bdc9458ef08cd22e8cc5b",
+      "bytes": 23285
+    },
+    "reference/maple/aeolian/topographic_wind/continuation.py": {
+      "sha256": "7bc423b24ea86ce0f707a39c578f42fbc93af465b694d48fab812a12dc5d529d",
+      "bytes": 25883
+    },
+    "reference/maple/aeolian/topographic_wind/diagnostics.py": {
+      "sha256": "6c67d717926a795a93a43c8b85f5164b56c10cdb5aa00a8811d05d5b1ab39178",
+      "bytes": 27367
+    },
+    "reference/maple/aeolian/topographic_wind/footprint_separation_workspace.py": {
+      "sha256": "053e9ace99ef303f965545fd7011d9c9773cc40ee96a8e1ed5f43496c38df69b",
+      "bytes": 11404
+    },
+    "reference/maple/aeolian/topographic_wind/harmonic_completion.py": {
+      "sha256": "4c7b11914a686ea18ce6b37be5d68577b063b73beaf0d1847d36932d9334bd2d",
+      "bytes": 28663
+    },
+    "reference/maple/aeolian/topographic_wind/separation.py": {
+      "sha256": "a9b137d8577e3a944bc4e727f7ae41383cacb3c995b08da9e533f84539b0a319",
+      "bytes": 334429
+    },
+    "reference/maple/aeolian/topographic_wind/separation_frame.py": {
+      "sha256": "484f2b3dda9862654b0f60515e0b8504ae848e00ef86a3bc605868bfed49da7f",
+      "bytes": 12372
+    },
+    "reference/maple/aeolian/topographic_wind/transfer.py": {
+      "sha256": "c2ea6bbcf1272c037d1b02e55203bc168ad712956c0b4100eff90d7273005ef5",
+      "bytes": 80735
+    },
+    "reference/maple/aeolian/trajectories/__init__.py": {
+      "sha256": "75beb25ef21db870ad33d45f03015105724259341f96ab1826c07366f4307211",
+      "bytes": 188
+    },
+    "reference/maple/aeolian/trajectories/drag.py": {
+      "sha256": "96ed5a79c00b162d7ac5653d55f89add5ac4a9d4c6fb317bfd002e1cb04c3801",
+      "bytes": 45708
+    },
+    "reference/maple/aeolian/trajectories/live_wind_advance.py": {
+      "sha256": "0e8faa6c2b2d852e17aab66d0c7cbbcabe5de041f4fbfe3213b846558482ce2c",
+      "bytes": 15728
+    },
+    "reference/maple/aeolian/trajectories/quantile_bins.py": {
+      "sha256": "f4b0d97f4cfd1c1454552630aa1e314b54573a7a6e64ab4195fc092080058264",
+      "bytes": 12938
+    },
+    "reference/maple/aeolian/vegetation/__init__.py": {
+      "sha256": "dea42324fb6c4ed8cc7c0dd89c99d92788f6a870e836fda29a97f1678524fe98",
+      "bytes": 4254
+    },
+    "reference/maple/aeolian/vegetation/apply.py": {
+      "sha256": "a84f3b1b6592dc87c8595d37041e79cf37e7ee58dd6d222ec593c3427bed0b98",
+      "bytes": 18416
+    },
+    "reference/maple/aeolian/vegetation/diagnostics.py": {
+      "sha256": "d1553ce3ca93c93dbe37b4b237a47ab358a83a1c4cd5d1a49374608496daeff9",
+      "bytes": 11083
+    },
+    "reference/maple/aeolian/vegetation/geometry.py": {
+      "sha256": "fdaa06c993ecd9c385a0b5a56a81c71e35f7218fd268e3d396f3859fbf801364",
+      "bytes": 11220
+    },
+    "reference/maple/aeolian/vegetation/validation.py": {
+      "sha256": "ed39bc1b22545ed0c3bcf2d4e46fe6fbcb2174a53ec58bf5b1acec78726d2f4b",
+      "bytes": 16789
+    },
+    "reference/maple/aeolian/vegetation/wake.py": {
+      "sha256": "160a66cb0da26a9c12556173870166d35a6f056520e4b1f413afc49f6e794d87",
+      "bytes": 11812
+    },
+    "reference/maple/aeolian/vegetation/windward.py": {
+      "sha256": "42932d9c5ad6f7903af5b41d2530900358190593fde0e0b998a1b6136f0914ef",
+      "bytes": 10184
+    },
+    "reference/maple/case_tools/__init__.py": {
+      "sha256": "6b913ebc2586440b41d8e0baa4516ce869041b485d7418bdc014adc82a20c9d1",
+      "bytes": 3899
+    },
+    "reference/maple/case_tools/analyzers/__init__.py": {
+      "sha256": "ef0d9a6b208fcb83a0dd8a3c8bf169db0e244e69369b497bbb344a5ffa8affbd",
+      "bytes": 2120
+    },
+    "reference/maple/case_tools/analyzers/conservation.py": {
+      "sha256": "373ffcdfc09c5f7ddfb13a745f1ad2ed45885653aceca107b2b30844d612be5e",
+      "bytes": 2954
+    },
+    "reference/maple/case_tools/analyzers/emergent.py": {
+      "sha256": "bf85969b284af8e77f3734f3f9a746e6d9903dd9592e2f63300f44fd692167f2",
+      "bytes": 70350
+    },
+    "reference/maple/case_tools/analyzers/fitting.py": {
+      "sha256": "8900e528a0464021e1d87867d45473293618d9ef3a8c14baba113c65319cfb08",
+      "bytes": 36695
+    },
+    "reference/maple/case_tools/analyzers/flux_profiles.py": {
+      "sha256": "0ffc55ae88ad262cd55a6bb1a271602b437da812010e54ccbbc1a2b43ac74e0e",
+      "bytes": 13577
+    },
+    "reference/maple/case_tools/analyzers/geometry.py": {
+      "sha256": "343f18e255bded9d71e7df55a0b56c2ae7b1fae213a714569af30c49012ef930",
+      "bytes": 4888
+    },
+    "reference/maple/case_tools/analyzers/mode_comparison.py": {
+      "sha256": "ecae98b355946cd159e511b5ff2dd39eb4d97192a0b5a61480346f8b655b56fb",
+      "bytes": 14633
+    },
+    "reference/maple/case_tools/analyzers/results.py": {
+      "sha256": "bf0d4bc3762faf90d8fb717cc25f60ca758162c22c8abe5e9638e43e74484fbf",
+      "bytes": 16874
+    },
+    "reference/maple/case_tools/analyzers/splash_yield.py": {
+      "sha256": "288e25ee5ccc500605d2f15e9f50b988c10bc81fa8182d3f5641425382e01bbb",
+      "bytes": 16471
+    },
+    "reference/maple/case_tools/analyzers/threshold_sweep.py": {
+      "sha256": "1d1806f9b6e5949083034f9a51ba04e175f9d53aae3d4a4f5e2088c1aedabb04",
+      "bytes": 21867
+    },
+    "reference/maple/case_tools/compilers/__init__.py": {
+      "sha256": "a2a9f277808ec19bcf402a21e46fd3adab82666eaaf507d0957c239eacf87c83",
+      "bytes": 473
+    },
+    "reference/maple/case_tools/compilers/case_compiler.py": {
+      "sha256": "1edfbadc616dfef44db9ea7eabb12bb6927ef46c8ab576f055b11835cfadb5c4",
+      "bytes": 209632
+    },
+    "reference/maple/case_tools/compilers/voxel_allocation_preflight.py": {
+      "sha256": "2d76402265555760ff62e9bb764346d02c79b04203333807f87c5e850184ace5",
+      "bytes": 8319
+    },
+    "reference/maple/case_tools/generators/__init__.py": {
+      "sha256": "03a3c20e6d5ba9167eabe41881e930df1a4623bb639bc843075168f834777b39",
+      "bytes": 324
+    },
+    "reference/maple/case_tools/generators/analytic_surfaces.py": {
+      "sha256": "d6962b52451310fc9228b3a0c86695b442065ed2a3c37fab96ecdfe7caade93d",
+      "bytes": 6869
+    },
+    "reference/maple/case_tools/generators/availability.py": {
+      "sha256": "faf93e09b11f96a2a1679a7186da7f9b095da5f5b4b530b75fd2ff42d6b2f8cb",
+      "bytes": 4762
+    },
+    "reference/maple/case_tools/generators/coordinates.py": {
+      "sha256": "e7128bb94ec5018218b045a28c7da810bc27d81fe3124d586112463d471f243c",
+      "bytes": 1615
+    },
+    "reference/maple/case_tools/generators/domain.py": {
+      "sha256": "cb7906a07d1b7e5061ce481b05b1ea72c07b8ac01318233156682b4867598ac7",
+      "bytes": 18420
+    },
+    "reference/maple/case_tools/generators/dune.py": {
+      "sha256": "da8bd534a6e23df13601ad6e1b9c75a0c72a196180cff0c4863d9cf9d1d0b483",
+      "bytes": 5703
+    },
+    "reference/maple/case_tools/generators/dune_forms.py": {
+      "sha256": "ae0507e0f62ceda5523eb9781643d54b54fd34f3d1b309fe3a58af8d24442229",
+      "bytes": 14180
+    },
+    "reference/maple/case_tools/generators/fields.py": {
+      "sha256": "d0196a861900dacd7787ee26300b895c180734e055b63b074a31081533c8278f",
+      "bytes": 11953
+    },
+    "reference/maple/case_tools/generators/fixed_base.py": {
+      "sha256": "c449ca3a44fb47ace18f668a05b6e2b4f4eeaf8746a1d40687bfc928496a5903",
+      "bytes": 35536
+    },
+    "reference/maple/case_tools/generators/fractal_field.py": {
+      "sha256": "c2f482528dfc70583871c15ace19f1fdf48e0244be822beba95d97d3a4d5f065",
+      "bytes": 5222
+    },
+    "reference/maple/case_tools/generators/grain_mixture.py": {
+      "sha256": "f397d3a18daa96d7e1e66e07c23bc6b92af5bd3f76d530f8c86eb821f1692610",
+      "bytes": 5717
+    },
+    "reference/maple/case_tools/generators/mobile_seed.py": {
+      "sha256": "ee988050d3fee4b309634efc1a6d39cd46f22e04dcf2c1f504369f350cb45f7c",
+      "bytes": 13951
+    },
+    "reference/maple/case_tools/generators/point_processes.py": {
+      "sha256": "d0185dbf1f45875a54357270cf3c89125b8494bf45e5737a3fa630a43f5fb4d0",
+      "bytes": 7074
+    },
+    "reference/maple/case_tools/generators/random_field.py": {
+      "sha256": "a87dda5a3b17da91ba0a91c7efd35ed12095e5d399be49ca1af588dbaf377c80",
+      "bytes": 7699
+    },
+    "reference/maple/case_tools/generators/regional_plane.py": {
+      "sha256": "006a323a68518ae79be5f573da85b76d2cfafd036c01afa3c2c5933a794b78f8",
+      "bytes": 36562
+    },
+    "reference/maple/case_tools/generators/seeds.py": {
+      "sha256": "160009795f1f2931ee0865a409766296cd97e8a7f29f638df74083c2cd64582f",
+      "bytes": 3611
+    },
+    "reference/maple/case_tools/generators/stratigraphy.py": {
+      "sha256": "ae686d06c80a84a94fca1d2979ae255de5f100c26e425375c9bfd45470a9f4ce",
+      "bytes": 20339
+    },
+    "reference/maple/case_tools/generators/synthetic_bases.py": {
+      "sha256": "c0a7bb477b4a8e2b6f6d2866f40ef40b776a439f85f1ceaaac7508ca27f607e0",
+      "bytes": 8220
+    },
+    "reference/maple/case_tools/generators/threshold_modifiers.py": {
+      "sha256": "a82db22931e582110ccdae54e6184253968ed5f0f4da12b48b1a03341240272b",
+      "bytes": 6599
+    },
+    "reference/maple/case_tools/generators/topography.py": {
+      "sha256": "0eec3ca59760556eb7323bc7394ffc72e895ee37d12ff837000f3f0ee2eeb3d6",
+      "bytes": 18819
+    },
+    "reference/maple/case_tools/generators/vegetation.py": {
+      "sha256": "703a5e310a7d724dfda23f7377468db6b45522c6afd56ec50fd13f2a2c2efd28",
+      "bytes": 24186
+    },
+    "reference/maple/case_tools/importers/__init__.py": {
+      "sha256": "bf9b92871f3ce46b52fec5fa97464eda9da05412c290d30e548b96cbf590fdc9",
+      "bytes": 2324
+    },
+    "reference/maple/case_tools/importers/field.py": {
+      "sha256": "93f627e0fbe0a17f3c83a1fb40e02597266b4525451957af76de4cf1be03f67c",
+      "bytes": 12348
+    },
+    "reference/maple/case_tools/importers/forcing.py": {
+      "sha256": "2dd60005f3eb99369ad6833767d71990eeeb3fb9bbd6ecc31c063b1a61ae4bbe",
+      "bytes": 12493
+    },
+    "reference/maple/case_tools/importers/leaf_vegetation.py": {
+      "sha256": "6eb3b45bae7f0ac3ee07d9b7c7268ac4ea6d2a3ae8bf768c80f5eb2ad3ef6ca3",
+      "bytes": 72767
+    },
+    "reference/maple/case_tools/importers/raster_types.py": {
+      "sha256": "06d3d97aaa8ac6a59d9d8a09ea28bb280955571a435812ed5458603d421f3c0c",
+      "bytes": 6801
+    },
+    "reference/maple/case_tools/importers/readers.py": {
+      "sha256": "4cf74976ccf44fddd08553a1942f672f6251ea5424b9c9132f7e7c0221df11a7",
+      "bytes": 34883
+    },
+    "reference/maple/case_tools/importers/resolve.py": {
+      "sha256": "06426723bda97bae56c4c99e9de3897dfa370b44fcf8fc31ef2c787f93d67859",
+      "bytes": 13646
+    },
+    "reference/maple/case_tools/importers/resource_census.py": {
+      "sha256": "9d31f4a85664934aa892eff3cebe6f55f4e22664a0af0f401e4a02583d10ba3e",
+      "bytes": 25029
+    },
+    "reference/maple/case_tools/importers/sediment.py": {
+      "sha256": "1a0a968ef79c28d1586294d96a1e0efe70fb140a53da8932be1bd852f756194b",
+      "bytes": 25059
+    },
+    "reference/maple/case_tools/importers/vegetation.py": {
+      "sha256": "3aa0b1afd815ae2ee114740464ac94a7c13bc001dd7caec47667d1f35f419166",
+      "bytes": 15802
+    },
+    "reference/maple/case_tools/observation_operators/__init__.py": {
+      "sha256": "36e14e004a5af770cfe054e336e1d0c03c0fcbbbf4870113c9ab0dbdc76fc0f3",
+      "bytes": 1713
+    },
+    "reference/maple/case_tools/observation_operators/support.py": {
+      "sha256": "cb8383f8b9a3c039a7aada5313f84a2e176187f86a3faead4cc935b6e09fff12",
+      "bytes": 26607
+    },
+    "reference/maple/case_tools/provenance.py": {
+      "sha256": "ca7794a00b5a2db37811a3df033c08b942d73fa6a90a0b5cbe8875aa04a5335d",
+      "bytes": 58853
+    },
+    "reference/maple/case_tools/regression/__init__.py": {
+      "sha256": "8860838216ce97908d187c1c5caaa9bc8a39069a80da135f165924b3a8adc8c7",
+      "bytes": 1107
+    },
+    "reference/maple/case_tools/regression/reference_cases.py": {
+      "sha256": "305bec8b259633a90137eea9b9529927d4ac79caf4b2489b3f40f4517613d6ef",
+      "bytes": 2969
+    },
+    "reference/maple/case_tools/report.py": {
+      "sha256": "a5887129dbdd64e10dfd04719e4b5382170306e91b99879d64224701de86b691",
+      "bytes": 17737
+    },
+    "reference/maple/case_tools/scenarios/__init__.py": {
+      "sha256": "e382e2ac3d361a09b510f0f2138358052e62a134841d7640085277db39f249f9",
+      "bytes": 1667
+    },
+    "reference/maple/case_tools/scenarios/definition.py": {
+      "sha256": "1f2ab91b5a098931577d1ab28c8c8cb0a1b4a216b857694ada2cc881700e7d9a",
+      "bytes": 3439
+    },
+    "reference/maple/case_tools/scenarios/diagnostic_runs.py": {
+      "sha256": "deac881b5998b38b3bb9d27f170cd2b620232c4f683b7f78891bc7b0ebd29780",
+      "bytes": 34544
+    },
+    "reference/maple/case_tools/scenarios/diagnostics.py": {
+      "sha256": "674e4664d0ddc8b8042bbbfba383dc622674f1aa9504dc706f37c4749ec36409",
+      "bytes": 34345
+    },
+    "reference/maple/case_tools/scenarios/runner.py": {
+      "sha256": "c8de6d5f000eb79e160142bdc8596d0e21c19272ffcb24acf23b51d4d8ac078c",
+      "bytes": 1511
+    },
+    "reference/maple/case_tools/sweeps/__init__.py": {
+      "sha256": "458f9674f9ad495a12a050d488134ac93cbb00b554a66da89a47e44e86120ce2",
+      "bytes": 738
+    },
+    "reference/maple/case_tools/sweeps/run.py": {
+      "sha256": "5ffc164801c2c2a2f81c462613430f6a2d96de655e244f5b15d49db4058cc768",
+      "bytes": 32899
+    },
+    "reference/maple/case_tools/sweeps/spec.py": {
+      "sha256": "61e79b261070bb2251882f6a26e6bf2a5518f4f5545741f3223991dd2b28fcad",
+      "bytes": 13114
+    },
+    "reference/maple/case_tools/transforms/__init__.py": {
+      "sha256": "37390e8feff6a5f293327eecd8e14643b25f59bbd00ce9786885f8214ea610ee",
+      "bytes": 1814
+    },
+    "reference/maple/case_tools/transforms/combine.py": {
+      "sha256": "0bb3d909734b59e7a2e023197598c8ba4710e2c4563c9ffa0da8bf1f37f00ae9",
+      "bytes": 2935
+    },
+    "reference/maple/case_tools/transforms/empirical.py": {
+      "sha256": "a59608f29bda182d332d8f0eea313b52c47de1d8ba738e36fc13ff2300d452a8",
+      "bytes": 64162
+    },
+    "reference/maple/case_tools/transforms/log.py": {
+      "sha256": "45bdf15736cce004fb3bfd8eaa98401c3c26456188626b8bc9df8a595883bd19",
+      "bytes": 7097
+    },
+    "reference/maple/case_tools/validators/__init__.py": {
+      "sha256": "0816ec7804b309b6bac51b31ac0f7a472369725a8488fc9b83963cfcbcc7f300",
+      "bytes": 330
+    },
+    "reference/maple/case_tools/validators/compiled_case.py": {
+      "sha256": "d33d14bde93c2c27eaf553fc683e8a72c94e22bd1d33c5e6d8ba366fe170569f",
+      "bytes": 45496
+    },
+    "reference/maple/case_tools/validators/domain_footprint.py": {
+      "sha256": "b9c87694462388e116d06ddc286ee4a5433ccabb52d7fb4f4273f07f5da095e1",
+      "bytes": 3007
+    },
+    "reference/maple/case_tools/validators/imported_case.py": {
+      "sha256": "6c3cd36f9420c5da06d0bd5bbefe6e0d9a3020d04b6ec55900643a58c34f1086",
+      "bytes": 11547
+    },
+    "reference/maple/cli.py": {
+      "sha256": "26b0e495d392b5fc3f16578c8e73315261c8e3000e0f5d2069d4de47bc860fd0",
+      "bytes": 1164
+    },
+    "reference/maple/config.py": {
+      "sha256": "3c8477925f8ab2ec710fc8d4434a298516f83327c134bfa46d9bb5ca1d59aabe",
+      "bytes": 1503
+    },
+    "reference/maple/core/__init__.py": {
+      "sha256": "8fbf67082d2dfa651ede095338abb9eb9b840fb8ac3c3698755de44e3acf0e88",
+      "bytes": 84
+    },
+    "reference/maple/core/backend/__init__.py": {
+      "sha256": "541bbae44a1656a7dbc138cf72bbce229bd668cbd6afdc7972ee992be0e5ccf4",
+      "bytes": 3949
+    },
+    "reference/maple/core/backend/arrays.py": {
+      "sha256": "475a210ced97c01ab5e7d5f661886e858f3e65f8c20d11503d7675bb1e8ca26e",
+      "bytes": 19975
+    },
+    "reference/maple/core/backend/cell_reductions.py": {
+      "sha256": "f7816374c1848274b43be41a3d090745d1b75e268303b18c40b0bc1fbfb5d65c",
+      "bytes": 6487
+    },
+    "reference/maple/core/backend/deferred_checks.py": {
+      "sha256": "6f64a03776a4856d668f72d9f94e168f62fdd18055080344099f09dcfa843c7d",
+      "bytes": 4481
+    },
+    "reference/maple/core/backend/depth_class_reductions.py": {
+      "sha256": "d3b5bc7754b1d8fe8563309441b725ccbc231747381f2d839e2a154b54396520",
+      "bytes": 63489
+    },
+    "reference/maple/core/backend/leaves.py": {
+      "sha256": "9ff0b743bcfad53daf8ab45480e43b1fd7dba14885322c093affa57dab0ff623",
+      "bytes": 8103
+    },
+    "reference/maple/core/backend/namespace.py": {
+      "sha256": "9420904454d5d203e2e115d7051012c01a1639c69b90402b79c490301d38c787",
+      "bytes": 10657
+    },
+    "reference/maple/core/backend/numpy_pairwise_order.py": {
+      "sha256": "a52ad515b1076309e67468a00e4ae6ae0d5bf193d6b23f786ecf4ae26b0927e4",
+      "bytes": 4446
+    },
+    "reference/maple/core/backend/prefix_cell_reductions.py": {
+      "sha256": "80a0c943e5456cff530a438685adf1340d29736a974718c471c2439fe8bed00b",
+      "bytes": 68616
+    },
+    "reference/maple/core/backend/reductions.py": {
+      "sha256": "16892f0c779768b4d21610fc5163132fac55c58357eeaef933bfaf961a880218",
+      "bytes": 5621
+    },
+    "reference/maple/core/backend/scatter.py": {
+      "sha256": "a8590c4e4c5d6e53b168ca2ff7bb3b18c27ea94901a2adf571e16fbee7e9615a",
+      "bytes": 40239
+    },
+    "reference/maple/core/backend/selection.py": {
+      "sha256": "af2e3b01ec50a1ef52f6fb1eac5043ce0b0c259c68872e0058355f407694cb98",
+      "bytes": 16633
+    },
+    "reference/maple/core/backend/transforms.py": {
+      "sha256": "8ce2cf5cd61f196bc1e38de4f0dcc059075bbede626ddf51015c8321e570e76c",
+      "bytes": 9048
+    },
+    "reference/maple/core/backend/windowed_domain_reductions.py": {
+      "sha256": "c87794c6e32c6a92d57c395451a267560a0653c87a78daca74887b5f28069619",
+      "bytes": 39659
+    },
+    "reference/maple/core/boundaries/__init__.py": {
+      "sha256": "b7b45cb5be9a18fa84a7bd60f86965f347bd495cff2daec2bc16d7b73c24d6d7",
+      "bytes": 2961
+    },
+    "reference/maple/core/closure.py": {
+      "sha256": "5d448db02500cfa32bd1f79c078c97d420d52d83d0264f559ad206278f931baf",
+      "bytes": 10288
+    },
+    "reference/maple/core/optimization_switches.py": {
+      "sha256": "22943033eb2d913b8edb7f3a5340128d84119f233de4fa87ab703ab483aea6d1",
+      "bytes": 5065
+    },
+    "reference/maple/core/parameters/__init__.py": {
+      "sha256": "dc58091ec5ff3bde152afb83c17fca00a99e226f25778a3efedb22ed66df4626",
+      "bytes": 79501
+    },
+    "reference/maple/core/parameters/aeolian_process_mode.py": {
+      "sha256": "339b50202cf31f01369d1113938b1fc45205ca0755ce8b1d23526ffa9031001e",
+      "bytes": 4964
+    },
+    "reference/maple/core/parameters/aerodynamic_detachment.py": {
+      "sha256": "8a79a6e1f2e267343f4301b5555f9879a0e6ab013b23eb10ce6801eb585c1ec1",
+      "bytes": 4502
+    },
+    "reference/maple/core/parameters/avalanching.py": {
+      "sha256": "992e92353039983e5dd892a39a532afaa3478928c29ce84828f79a8a2a209dc2",
+      "bytes": 9962
+    },
+    "reference/maple/core/parameters/case_import.py": {
+      "sha256": "0d8a039ef5ef79210d38dd9cc4b4f424a5b881393a2e1c3179e79045e3c50ff1",
+      "bytes": 73090
+    },
+    "reference/maple/core/parameters/case_initialization.py": {
+      "sha256": "59cb40c2f93ff726d3c9d26d3fbfa4d976b7769c97d4c876cf0f2834bffed1af",
+      "bytes": 153189
+    },
+    "reference/maple/core/parameters/detachment_source.py": {
+      "sha256": "89f160e9e951bcdc060457e2dc53bd400764e1bac8942a346eb3a9f082e571d9",
+      "bytes": 2826
+    },
+    "reference/maple/core/parameters/domain.py": {
+      "sha256": "99886a155e4ec96f75030a181ea81a39dfdc175c6c1204676fdb298c6b9d4288",
+      "bytes": 16922
+    },
+    "reference/maple/core/parameters/dormancy.py": {
+      "sha256": "497d9850452ad4303bf2bed9f0f9fa432fb1ba627e4e9cc24fa6b90c6772f5fa",
+      "bytes": 2137
+    },
+    "reference/maple/core/parameters/execution.py": {
+      "sha256": "509e411cfe22d7c9a470ee96ec3850f52b01e671e0882a32322d81858118047a",
+      "bytes": 5547
+    },
+    "reference/maple/core/parameters/fixed_base.py": {
+      "sha256": "463acb03a721692c4003b9bf04c14b5413320f3288c4e3688665a88c63d7ba34",
+      "bytes": 18095
+    },
+    "reference/maple/core/parameters/flow_separation.py": {
+      "sha256": "025e18721070edefdac338f5bb83e649bcd0da485868c47c2b23c2d91fb33e5e",
+      "bytes": 41471
+    },
+    "reference/maple/core/parameters/fluid_threshold.py": {
+      "sha256": "aff1120ac986161377e48b39a03e9e54bc94d6d97775afacf88ce6d705500d6c",
+      "bytes": 11305
+    },
+    "reference/maple/core/parameters/geometry.py": {
+      "sha256": "a10eb09298d74041a2373b7242a88f948df7222fd33bd07e8ea473577da2c91b",
+      "bytes": 11576
+    },
+    "reference/maple/core/parameters/grain_classes.py": {
+      "sha256": "f8b4642cbcfe3220f9d28a17ceb986fb13d7ad801690f3d3e9ee2522e0e506e8",
+      "bytes": 7250
+    },
+    "reference/maple/core/parameters/impact_rebound_splash.py": {
+      "sha256": "0956a32eed776206a1f342f6c2e881373b6c83b683e5ca5972ee4de782bed9f7",
+      "bytes": 76514
+    },
+    "reference/maple/core/parameters/leaf_vegetation.py": {
+      "sha256": "1b44d4301780dcc84ba0bd84d6f3074b382b12580996ad03cfb18bd893bf031a",
+      "bytes": 13388
+    },
+    "reference/maple/core/parameters/location.py": {
+      "sha256": "6e92747ea3c634e3eb43116ed9747cfc51fc0e40c38bbf5ccc38983fa943cd2e",
+      "bytes": 7508
+    },
+    "reference/maple/core/parameters/numerics.py": {
+      "sha256": "131d7914f7884085cc1c6323d409d99c26b1d42e65cf064d6a7020c9b8e9b3e6",
+      "bytes": 7995
+    },
+    "reference/maple/core/parameters/outputs_and_diagnostics.py": {
+      "sha256": "09496828da949558898c379efcc78b88a825a152faf6dd7ba7465b250240c537",
+      "bytes": 22310
+    },
+    "reference/maple/core/parameters/particle_transport.py": {
+      "sha256": "3d8310bdbec086a84e1629a69873fdc9fc8b0202eae0dc62a635a7583f86d521",
+      "bytes": 17821
+    },
+    "reference/maple/core/parameters/physical_window_admission.py": {
+      "sha256": "e35ed04c3c3fca96f2f791c03dd9ceee577cb3304fbc89baadddc7bb7aac946a",
+      "bytes": 5774
+    },
+    "reference/maple/core/parameters/polygon_geometry.py": {
+      "sha256": "e59150c673e191ef683a98c595cbfa59d8519223e8e80c3f863f3c649194de7e",
+      "bytes": 17723
+    },
+    "reference/maple/core/parameters/prescribed_detachment.py": {
+      "sha256": "65c5df3657bd5f8688ad41f30380df641b955e9f133dc3fd0b96fd8259edbc52",
+      "bytes": 14943
+    },
+    "reference/maple/core/parameters/prescribed_external_shear.py": {
+      "sha256": "93e204d778bf62be19c2d67a27d4fdd4e7c8f209acc53180e651835da767433f",
+      "bytes": 10243
+    },
+    "reference/maple/core/parameters/process_scheduler.py": {
+      "sha256": "41e0bcb37ed3a79d8e5e99497acdb98ae12867050ff82381d7c980ba0b92545a",
+      "bytes": 8367
+    },
+    "reference/maple/core/parameters/reduced_detachment.py": {
+      "sha256": "6db75ade09cfc1a87a5559a0118eb16ffa19e2a9184e2dee85b775058c526478",
+      "bytes": 35499
+    },
+    "reference/maple/core/parameters/regional_slope.py": {
+      "sha256": "2dc2d835a275ef48a03218f32c1104ff365df71d65ee552126c79175d6a13df2",
+      "bytes": 47102
+    },
+    "reference/maple/core/parameters/restart_qualification.py": {
+      "sha256": "eb78bdb3d666594f441b8c1f1d812e043f305e11554560a3e162f3705c4f8a97",
+      "bytes": 6726
+    },
+    "reference/maple/core/parameters/scalar_fields.py": {
+      "sha256": "c7357de1e9b9d70e7283397fa9abd500445f0879d4dc635230155922a0e3efb1",
+      "bytes": 28211
+    },
+    "reference/maple/core/parameters/stationary_continuation.py": {
+      "sha256": "bcdec4cc887606b9a637450f7616fef642f88c66b1f99497706c8ed0572ec960",
+      "bytes": 15471
+    },
+    "reference/maple/core/parameters/surface_creep.py": {
+      "sha256": "da2ba702c929e164bc1197f957f0b225f2edd87deafc346f21b279718bb1db7f",
+      "bytes": 25312
+    },
+    "reference/maple/core/parameters/time_and_forcing.py": {
+      "sha256": "f5e03a2a23444eb76a7ed4323bbfa3edcf8db3580084fb3e04c9f51be2d9c5d8",
+      "bytes": 1988
+    },
+    "reference/maple/core/parameters/topographic_commit.py": {
+      "sha256": "23312bbf468adfa53f40f0e5f383e5435566b783ceb946b410a53d4e3ee9064d",
+      "bytes": 9874
+    },
+    "reference/maple/core/parameters/topographic_wind.py": {
+      "sha256": "07a6e148ac369b891e9e4351b0d19af89f82018cab7dd9c8b7057f6cac91ebf9",
+      "bytes": 14222
+    },
+    "reference/maple/core/parameters/transport_accuracy.py": {
+      "sha256": "9d7f9c1f3487fc3a385c2d8feeb97ea54a6cc6a50df8b03ac94cec70c52de000",
+      "bytes": 15367
+    },
+    "reference/maple/core/parameters/vegetation_wake.py": {
+      "sha256": "f4ebbe31320e99b704b4a26ca2619a063bb4dc68225d0a3c0f4cc1362531696b",
+      "bytes": 21186
+    },
+    "reference/maple/core/parameters/voxel_growth.py": {
+      "sha256": "19ee75a697495185d0d1182deb9578a88fd0682d8f8004d19309de449a2c438c",
+      "bytes": 5002
+    },
+    "reference/maple/core/parameters/water_coupling.py": {
+      "sha256": "c785a7e043cb767784aa40661217d50b90f1f0d2f1c08cbf615ae2b5465c404e",
+      "bytes": 31911
+    },
+    "reference/maple/core/parameters/wind_forcing.py": {
+      "sha256": "37f156a15052756976c6dd3206edcba7518a827aa1cc3dcb1b99a331e8c8f5dd",
+      "bytes": 13438
+    },
+    "reference/maple/core/parameters/wind_grain_feedback.py": {
+      "sha256": "b3be5b2efd15415fba4afdc069034de3f8da46ab02ae120951b573b546c5226c",
+      "bytes": 41355
+    },
+    "reference/maple/core/parameters/wind_record_extension.py": {
+      "sha256": "1df10387855951cc9792b2a0ab16cdb965fbb81947f68c91a79d63abfe71f8ca",
+      "bytes": 15054
+    },
+    "reference/maple/core/profiling.py": {
+      "sha256": "b68720bf5e235454c501dd99663106e67cc4dae8cf1a4fe261e17d58e7ddb4a3",
+      "bytes": 15116
+    },
+    "reference/maple/core/regional_slope_geometry.py": {
+      "sha256": "5b473b37d0c31d1c7e4f866b06ffa4d78dad1b06dfb7330df3cb5b566544e747",
+      "bytes": 9029
+    },
+    "reference/maple/core/types/__init__.py": {
+      "sha256": "c63b5c0ca21a72225a92d8ef9f0cdf192a07e9d992a4764f40150c729022d453",
+      "bytes": 2384
+    },
+    "reference/maple/core/types/active_layer.py": {
+      "sha256": "07b1a81d54a7f6117ccb3ce26bee9bb9e43cd41ea571f405e5c2f0249c260522",
+      "bytes": 4102
+    },
+    "reference/maple/core/types/cohort.py": {
+      "sha256": "ba68b4d88cd920a67452bd92f7faf68137d696c47b35e4cf9d6ed84b7ec1e278",
+      "bytes": 13962
+    },
+    "reference/maple/core/types/cohort_calendar.py": {
+      "sha256": "8330b98ac4df1d4e3361669ee8adc284957722be88f1ab1720c130add767ab35",
+      "bytes": 19809
+    },
+    "reference/maple/core/types/domain.py": {
+      "sha256": "9c176a77dbc51b46c791110bcbd9371cdd1299f4f9b30f521e1ef8ed248f3cc8",
+      "bytes": 32172
+    },
+    "reference/maple/core/types/fixed_base.py": {
+      "sha256": "b7a7c675bc0bc5cbd3045b5f9c038bdc5ac35798e6372e0ad4f418159b921b7e",
+      "bytes": 17978
+    },
+    "reference/maple/core/types/impact.py": {
+      "sha256": "28e5ab0fd1076b34b9e35d684356138af880b237205758d54ae44619bfb57c46",
+      "bytes": 2305
+    },
+    "reference/maple/core/types/ledger_reconciliation.py": {
+      "sha256": "5a309aff3d8f77c47e0bb6ac79ef9bd17d1216bbef907ef98626344035c1d202",
+      "bytes": 17373
+    },
+    "reference/maple/core/types/regional_wind.py": {
+      "sha256": "228d04814288ad4d4079840da919ac4e09cc53a51e79dde63bd6c20f9dc4c73f",
+      "bytes": 5126
+    },
+    "reference/maple/core/types/sediment_availability.py": {
+      "sha256": "c9b713265809c0d1df9db58ee1ebc8f12ac27c4874edc190c609be19f9d067a3",
+      "bytes": 6885
+    },
+    "reference/maple/core/types/sediment_ledger.py": {
+      "sha256": "4e4bd1d2ca8f126ac3224d3233366af8c3d5dee5afeb4b85fd883e3cc8725003",
+      "bytes": 56532
+    },
+    "reference/maple/core/types/surface.py": {
+      "sha256": "9739411b081f496631ebc5eb46ad5dcefec3a6dd4fa49e24cba1b15265620d49",
+      "bytes": 2363
+    },
+    "reference/maple/core/types/threshold_modifiers.py": {
+      "sha256": "13989d899fa1be450f371be17cbf8f7231897d62ac74cccbbd18dc54ca057cd2",
+      "bytes": 5980
+    },
+    "reference/maple/core/types/topographic_commit.py": {
+      "sha256": "1d2ddc4ca0f1b3c39abf855f97862f73dd451ee6a562f2a0280a69de40b52cb1",
+      "bytes": 20369
+    },
+    "reference/maple/core/types/vegetation.py": {
+      "sha256": "f223a820f4ddda94943a086c630acb5a699af76fe193d6c9080f22d385781163",
+      "bytes": 39475
+    },
+    "reference/maple/core/types/voxel.py": {
+      "sha256": "571ddb4d913e3db35eafedab2a70c2f1f8342f002b80252911e15eb339c804f4",
+      "bytes": 17598
+    },
+    "reference/maple/core/types/water.py": {
+      "sha256": "a75d9a9db30b066358447be619924a8286e3330602a0d863d412bd1123dafe87",
+      "bytes": 7314
+    },
+    "reference/maple/core/types/wind.py": {
+      "sha256": "4d1a0215eca766ee5d36765b077ec60bd731534152335248fed7dc4033a576c6",
+      "bytes": 3764
+    },
+    "reference/maple/core/units/__init__.py": {
+      "sha256": "6164e4c1a3cb322c59d65b928dec5ffd2f2db4fdfed0cac05f53f5a5c5176b41",
+      "bytes": 4857
+    },
+    "reference/maple/core/yaml_safe.py": {
+      "sha256": "c3cd43d6f768737672ac51b132cc18e667474bbd5f6d8fa05282851cbbee5e3f",
+      "bytes": 1321
+    },
+    "reference/maple/coupling/__init__.py": {
+      "sha256": "8c8fb04bf2be41acc5a21a6b348b03a76cfebdbf10ac7884fc82b3da5e87f01b",
+      "bytes": 384
+    },
+    "reference/maple/coupling/sediment_ledger/__init__.py": {
+      "sha256": "27efea02d24ccc61268cc6325b562de14001b6eca6f0065ccdc04f1141766d19",
+      "bytes": 2446
+    },
+    "reference/maple/coupling/sediment_ledger/accumulate.py": {
+      "sha256": "a1d99fdbdeeae07c486fc8be398398763d13aa2f73348e2a37d2ec38ccbf484b",
+      "bytes": 74961
+    },
+    "reference/maple/coupling/sediment_ledger/diagnostics.py": {
+      "sha256": "2f69f1c53cc61075b172c6e026c770460330a6f12102d9db828009d5efa51e59",
+      "bytes": 29317
+    },
+    "reference/maple/coupling/sediment_ledger/equivalence.py": {
+      "sha256": "06cde14b7d643ecbd97918f3a498761a2357ccc66aa8047fe5c32942d22a22cb",
+      "bytes": 23508
+    },
+    "reference/maple/coupling/sediment_ledger/validation.py": {
+      "sha256": "454fcd372fe59f14cad10350f23315686569e43ef534909505c41b38c09aabf9",
+      "bytes": 24657
+    },
+    "reference/maple/coupling/water_event.py": {
+      "sha256": "0cfaf6cee45e1cfecddeb944583d1291a4c581bd1e875000b15cd9a4cc7bf6cb",
+      "bytes": 5521
+    },
+    "reference/maple/experiment/__init__.py": {
+      "sha256": "cc94e0e455a0060562c3697f268c3a3d2a7f00ece7b997ea1aedef1af3477efb",
+      "bytes": 2908
+    },
+    "reference/maple/experiment/_perf.py": {
+      "sha256": "710cc245efe53c94e5c52e4de09f1605fce5a9022c582eb6da5526d4498b0f11",
+      "bytes": 9087
+    },
+    "reference/maple/experiment/_subprocess_wait.py": {
+      "sha256": "829022dad4f7d1bb83a9752f5952bb50324d6b929263e6746ee524ee2151fb45",
+      "bytes": 7010
+    },
+    "reference/maple/experiment/apply_calibration.py": {
+      "sha256": "5e5affe1d58a596170f19acf3def2505ac972112fc4550cd98fc2ff2e2860db3",
+      "bytes": 89206
+    },
+    "reference/maple/experiment/benchmark.py": {
+      "sha256": "ea9fa5420aa4ea9b19347333a6c4a6d2c8f370750f3fd6e3ddeab2d4ef5ad5de",
+      "bytes": 27663
+    },
+    "reference/maple/experiment/calibrate_detachment.py": {
+      "sha256": "51bc0df602ecb5926faf5a420d91afc6e66e5c7fc0963650b67938d8559a6fda",
+      "bytes": 177125
+    },
+    "reference/maple/experiment/calibration_case.py": {
+      "sha256": "eb885c9b7ac164707d2edb73078b8f4d48301ee68aea0b8b97f8e39d0cd652a0",
+      "bytes": 119701
+    },
+    "reference/maple/experiment/calibration_preset.py": {
+      "sha256": "1558f8422f68233faa7f557aa727a91ae2036f491afc1f0b0ec23f17f3b3ec88",
+      "bytes": 31606
+    },
+    "reference/maple/experiment/cli.py": {
+      "sha256": "f699e0f498dbf5781dc3b05007d46380156d53c5de7b6a81fefb8028bf7972d4",
+      "bytes": 97407
+    },
+    "reference/maple/experiment/identity.py": {
+      "sha256": "1d5c10b03ad3de1a196fdef10de01f7d81b5666d3a5306ad31c73dee04eb7603",
+      "bytes": 8654
+    },
+    "reference/maple/experiment/manifest.py": {
+      "sha256": "64cb4a9f0040ad99464fa548bf799a0ede0b6ad67d779d80424785561bc263c4",
+      "bytes": 49193
+    },
+    "reference/maple/experiment/measurement.py": {
+      "sha256": "30206fbfabceaab9ab1d23b5c8f07f2a771a44489d9208d41c34bc0ad2a3ae14",
+      "bytes": 13337
+    },
+    "reference/maple/experiment/orchestrator.py": {
+      "sha256": "995d9b224350ffeb0531d545391edfb689fa38622200e0908b8c3f523b610a98",
+      "bytes": 251386
+    },
+    "reference/maple/experiment/phase22a_probe.py": {
+      "sha256": "213cb968b3d1677dc246b1d8c26a63d6d9a823ecb18ae3b2c4b1ab69c23e7831",
+      "bytes": 17652
+    },
+    "reference/maple/experiment/phase22a_qsat_wind.py": {
+      "sha256": "ba916df2112674f9e33111e0d05ef27509c8b53e92a75fca8b17482b6c1cd9ca",
+      "bytes": 47496
+    },
+    "reference/maple/experiment/provenance_report.py": {
+      "sha256": "fa2c7834a2c08281c5e0a6f1067c38b2f2779ee588789fd5509d355a2e4c1657",
+      "bytes": 9770
+    },
+    "reference/maple/experiment/publish.py": {
+      "sha256": "c86c1f5a85258abc44a7b53ec800664923825ca1f050ea13abcd8a3229c4340e",
+      "bytes": 9442
+    },
+    "reference/maple/experiment/scheduler_adapter.py": {
+      "sha256": "50f76e566bc1085ae8735879597a94cb8fbad2983633bfa9a9679cbfece83695",
+      "bytes": 12847
+    },
+    "reference/maple/experiment/schema.py": {
+      "sha256": "b35c95aaac93cde47c10d125aec703110853d11ea61a00bbf7bde302d49a53d1",
+      "bytes": 47726
+    },
+    "reference/maple/experiment/stage_a.py": {
+      "sha256": "9574f70249457acc73e8b309a64087913712168075f2247ddbfcb1b29f38886f",
+      "bytes": 22304
+    },
+    "reference/maple/experiment/stage_a_benchmarks.py": {
+      "sha256": "42cc31a9caa9cf3846b8ce305c7716d1d37aafaffd15b3f8d4c9d48ce86f06db",
+      "bytes": 23703
+    },
+    "reference/maple/experiment/stage_b_compare.py": {
+      "sha256": "8c6f4158cb2fd27f627383c0b46aca622a9c8fa4a76be7c61922810ed0a4197c",
+      "bytes": 316801
+    },
+    "reference/maple/experiment/stage_b_run.py": {
+      "sha256": "8b28f5f4e4cd23428ef38fcea0fc30709f1fde1323c00130eb7534aa843f5075",
+      "bytes": 8445
+    },
+    "reference/maple/experiment/stage_b_scenarios.py": {
+      "sha256": "82beef54d7f21645e9f5d42adf15db868da045df14fba2657b0567d3b1a13ad0",
+      "bytes": 19791
+    },
+    "reference/maple/experiment/stage_b_verification.py": {
+      "sha256": "8203a9567cb396fb71f248c823ffba87d66f2c507138133b963a421475919888",
+      "bytes": 117026
+    },
+    "reference/maple/experiment/wind_record_extension.py": {
+      "sha256": "ec8f0ea7933a8984330a68b9ac2a71ff125b9369137c5157df906d3ee89ccf41",
+      "bytes": 19541
+    },
+    "reference/maple/io/__init__.py": {
+      "sha256": "6309659be6f27ef21ebd5216230f21303598340686f052afeae0b494b66a8d4e",
+      "bytes": 1209
+    },
+    "reference/maple/io/outputs/__init__.py": {
+      "sha256": "0e5fe3a21460bcb0b98f8eeff94147cc9ba781f5e37f6c089e436af6319fea15",
+      "bytes": 845
+    },
+    "reference/maple/io/outputs/_atomic_publish.py": {
+      "sha256": "35d9c83c8d77caed66de65d80f0e31f6f2d4dc66b206a4897970c83b23198aa9",
+      "bytes": 8028
+    },
+    "reference/maple/io/outputs/_optional_deps.py": {
+      "sha256": "e640588e21ad400350a2e7966571a8af133adeff4b6398b9c62242ff815c7838",
+      "bytes": 3906
+    },
+    "reference/maple/io/outputs/_rollback_utils.py": {
+      "sha256": "f67f6dc46d512c985b033f18c6dd1eb000f2fffa6a07a3ba5e2aec4feaa53a0f",
+      "bytes": 2080
+    },
+    "reference/maple/io/outputs/conservation.py": {
+      "sha256": "1eb77fcc762c4b9b1326642e3e47fc9ee76f488e8c63f36968d47ee5d46bea7a",
+      "bytes": 14182
+    },
+    "reference/maple/io/outputs/diagnostics_writer.py": {
+      "sha256": "93732bdd5c15f73c6c7964cf3735381fd5337be66690e096990a455f3cfa40e8",
+      "bytes": 19881
+    },
+    "reference/maple/io/outputs/exact_validation.py": {
+      "sha256": "4f0282e06b28772747e706f10efa7e899a34771a022c9f427ffa364f88e9db93",
+      "bytes": 29224
+    },
+    "reference/maple/io/outputs/history_recorder.py": {
+      "sha256": "7d2b06dc7141bda902091d9ea01d4626fffc533d01f91af5d9b2ed0b0136f7a7",
+      "bytes": 61093
+    },
+    "reference/maple/io/outputs/phase5_lifecycle.py": {
+      "sha256": "79169870701292b47a664ce0774f007f68476ccf7d8e873dbbaec47f2f238469",
+      "bytes": 48554
+    },
+    "reference/maple/io/outputs/reconstruction.py": {
+      "sha256": "1b400d4d61ddfc7ebe9307192ab0791556a09b4a749fd825f7fde8125cd8717b",
+      "bytes": 19455
+    },
+    "reference/maple/io/outputs/snapshot.py": {
+      "sha256": "8848776408d48e5716f58e31b3c748a2d3fd7e6e11c72d8adcee6db44c2438b2",
+      "bytes": 111008
+    },
+    "reference/maple/io/outputs/spatial_diagnostics_writer.py": {
+      "sha256": "ee66b0fabe0d5a335875bcd778784690f7f102cc049bb853baa1022baf77e134",
+      "bytes": 67491
+    },
+    "reference/maple/io/outputs/validation.py": {
+      "sha256": "a85c8fd198b602fc7b6d5369c3af8b145c722ec95acb1ed838a5f1a7b11c8994",
+      "bytes": 3607
+    },
+    "reference/maple/io/outputs/visualization_schema.py": {
+      "sha256": "10cf91969c0a4c65863c73fdd43f2da51093ba64545e08aa48c0b46b27ca2a50",
+      "bytes": 37412
+    },
+    "reference/maple/io/outputs/visualization_writer.py": {
+      "sha256": "c2d45af700ae165b3d62ce348814a56ccf608b872d4a30720194639e65a7ba6c",
+      "bytes": 58466
+    },
+    "reference/maple/io/outputs/voxel_delta_log.py": {
+      "sha256": "574fe4a510b55b48a201cedbfb0910579b7ed3f519cfb4e0dc2b4482c608b98a",
+      "bytes": 41853
+    },
+    "reference/maple/surface/__init__.py": {
+      "sha256": "1fbec9e81b3d8494782f50dbabb715fd39656d6d16eb2719964bbad3c1eeb7a8",
+      "bytes": 396
+    },
+    "reference/maple/surface/active_layer/__init__.py": {
+      "sha256": "49e55b83104648f618a7b41a0855429995e998be89b57d1b1580d71131a0734f",
+      "bytes": 2658
+    },
+    "reference/maple/surface/active_layer/_request.py": {
+      "sha256": "c787afa235cbfce3c4af7118f2a32dbfb0ae06f40a08cb3daadc76d60b77934e",
+      "bytes": 2993
+    },
+    "reference/maple/surface/active_layer/bed_exchange.py": {
+      "sha256": "172b1e3c539d21addda89b7b73eecba50e924aec3557668b7259930a9aa76390",
+      "bytes": 42080
+    },
+    "reference/maple/surface/active_layer/bed_exchange_device.py": {
+      "sha256": "5f49d26c67ebb152a4fa5edb37519e6949f247e884c06246921a0dab28e2e702",
+      "bytes": 38955
+    },
+    "reference/maple/surface/active_layer/capacity.py": {
+      "sha256": "f06c5e0b8a850044f8f2eeb957d4a99e68cf4d9cfc4a70b0d5288e88a476b62a",
+      "bytes": 2618
+    },
+    "reference/maple/surface/active_layer/composition.py": {
+      "sha256": "14db2fd7baef042ed316b1a8838d95ad2538e925986816d6856348b38ecb8539",
+      "bytes": 9936
+    },
+    "reference/maple/surface/active_layer/diagnostics.py": {
+      "sha256": "6b2d1b9e8d5add21c0e4f9a6a6443d85d779a3fd2a78faf7ba3658d5293ea9c1",
+      "bytes": 11022
+    },
+    "reference/maple/surface/active_layer/exchange.py": {
+      "sha256": "2d58cdcdcbb67bf9f45d1e652a8f09b29b230edad3c812554ce243cfeb01ea07",
+      "bytes": 40162
+    },
+    "reference/maple/surface/active_layer/initialization.py": {
+      "sha256": "2c30213cb3284e7f9c4607c9322a6f00ab1a55cb117abae5b40b3dbf211dcbbf",
+      "bytes": 9373
+    },
+    "reference/maple/surface/active_layer/validation.py": {
+      "sha256": "099322293ceb6fa755599f0f0574cd3bf66f8518c10ea1a61744f251f9904a5e",
+      "bytes": 16391
+    },
+    "reference/maple/surface/active_layer/windowed_exchange.py": {
+      "sha256": "89cd8ce3d155af50bc0ef6ba0280728d3dc8bacac8a537756f04983185a0d5f3",
+      "bytes": 10283
+    },
+    "reference/maple/surface/active_layer/windowed_partition.py": {
+      "sha256": "7cad7f995abccfab09d32040de9eea8744970d46dbff2372550facd87da35f02",
+      "bytes": 7163
+    },
+    "reference/maple/surface/active_layer/windowed_session.py": {
+      "sha256": "66673a42a8f4046d39416f46c9fed3171e91f3b3476e1c0ce090dfa53ad65fac",
+      "bytes": 18136
+    },
+    "reference/maple/surface/availability/__init__.py": {
+      "sha256": "4939ca554c78ce1f7288e6aedbd544d19c433f1fff5fc40d6ec3cd9b589269b9",
+      "bytes": 936
+    },
+    "reference/maple/surface/availability/exchange.py": {
+      "sha256": "6c1d9e4be664f7ba601e6097fbbfb28c5e706e74be4640eec4378cc9df62ff1f",
+      "bytes": 26979
+    },
+    "reference/maple/surface/availability/validation.py": {
+      "sha256": "157591c9a730251fa0ce8877b23ef4b0875d59e6356d2c62a4e75ddc6a80d81b",
+      "bytes": 9077
+    },
+    "reference/maple/surface/avalanche/__init__.py": {
+      "sha256": "3c2af70b64f5efedc29af3b16d19785c3667835d59aa667cb70bb60896b448e6",
+      "bytes": 445
+    },
+    "reference/maple/surface/avalanche/callback.py": {
+      "sha256": "dcb84109ce31e921985be9ed3b9b0e99c9c01fbc243e46418b3c64f670b35f75",
+      "bytes": 15719
+    },
+    "reference/maple/surface/avalanche/slope.py": {
+      "sha256": "fb916f7e8344526a72d4894eb274e0f5c6005de3d09619a3822e7434620c05ac",
+      "bytes": 23595
+    },
+    "reference/maple/surface/avalanche/solver.py": {
+      "sha256": "0b241bc9b69079c44625ea3cfea4f53f3db69e656f36995a355596b15728be18",
+      "bytes": 33252
+    },
+    "reference/maple/surface/avalanche/transfer.py": {
+      "sha256": "738352620b4d6c0ce679936c6fb8efecbfc3570f0dbf8c8eff912dab24d04e24",
+      "bytes": 45767
+    },
+    "reference/maple/surface/avalanche/validation.py": {
+      "sha256": "ebf14dbd43879ea4d0923af249b3bbc9c490981fe133d6d86a3bb65131c0cd6c",
+      "bytes": 20006
+    },
+    "reference/maple/surface/avalanche/windowed.py": {
+      "sha256": "7aac08a41855b766df67d55701f20455ac5291296d9f21e0a2d2fe8c29acc3ab",
+      "bytes": 31042
+    },
+    "reference/maple/surface/avalanche/windowed_device.py": {
+      "sha256": "2a7bbd7962566338aa7850bbbd3c6d91de4be05d2dac863b37b36b0c9ba8bd17",
+      "bytes": 66088
+    },
+    "reference/maple/surface/avalanche/windowed_device_publication.py": {
+      "sha256": "dd6b6a107d2ca7d9528fc682347ddca14dc93fffd68e265295b88e21bce284bd",
+      "bytes": 33234
+    },
+    "reference/maple/surface/avalanche/windowed_publication.py": {
+      "sha256": "c53cc54edee6691113166664529122068a29edf3f336e93b2f7d10ae81cdb943",
+      "bytes": 64681
+    },
+    "reference/maple/surface/avalanche/windowed_solver.py": {
+      "sha256": "80d74bfe698ca24df9ccfbc1ec2cb4dc3142ce8266e1131cd64cb467c5e4d200",
+      "bytes": 39894
+    },
+    "reference/maple/surface/avalanche/windowed_validation.py": {
+      "sha256": "00c6b2a7859092b0a3f2feee9b413f57426082edc7776e2050e028e139e899f0",
+      "bytes": 30272
+    },
+    "reference/maple/surface/bed_access.py": {
+      "sha256": "e06a98613091626379b1ad9519f33a9b9a141c51d45f031d4e0e1fad270e74cf",
+      "bytes": 7637
+    },
+    "reference/maple/surface/creep/__init__.py": {
+      "sha256": "f7a04b573536f9a41a4aa736fd22a8658e795e4afad7b5eb4d8a4c1ec75a4aba",
+      "bytes": 1468
+    },
+    "reference/maple/surface/creep/apply.py": {
+      "sha256": "971d1f36d8663cc03da2eed8416e27ff7c2f1f1deb67feb005e488ba6ab89325",
+      "bytes": 23171
+    },
+    "reference/maple/surface/creep/continuation.py": {
+      "sha256": "cab127aa353663f3ad3960a36207c547982ab6ce31196e759f2ab1e7b5e673fb",
+      "bytes": 8691
+    },
+    "reference/maple/surface/creep/law.py": {
+      "sha256": "56f5451394018958f7c039f7eb41b1ec3807c9a3519b9238913adecece9110b2",
+      "bytes": 30155
+    },
+    "reference/maple/surface/edge_policy.py": {
+      "sha256": "62cc7eed14fe6c9f20f497f33f64017ee01eb4e3eb7c9f5309d8cb6b60a389e7",
+      "bytes": 5184
+    },
+    "reference/maple/surface/topographic_commit/__init__.py": {
+      "sha256": "a7b3cbe24e1871c374e8929ea2f17030f1fca9305adc4a229a1695df9247f9e6",
+      "bytes": 2245
+    },
+    "reference/maple/surface/topographic_commit/accounting_reconciliation.py": {
+      "sha256": "889185241a3789d7845ae80e5b7639eaa75282cd95d47a68533bb3e57676077b",
+      "bytes": 15406
+    },
+    "reference/maple/surface/topographic_commit/closed_windowed_commit.py": {
+      "sha256": "62ceb8ab4b05a18bbc49069c135a2cf12e82867ee17ad10112a203220a77d383",
+      "bytes": 286373
+    },
+    "reference/maple/surface/topographic_commit/commit.py": {
+      "sha256": "10fe33994e8f64767ea9db2e6cd2161b537c6709504a2b41ee7759ee31f1524d",
+      "bytes": 103469
+    },
+    "reference/maple/surface/topographic_commit/height.py": {
+      "sha256": "c499e6367bbca14ea6fc541fb8a92c584e828125d083b54df8daa2f8ea903634",
+      "bytes": 37078
+    },
+    "reference/maple/surface/topographic_commit/initialization.py": {
+      "sha256": "1c367dba6517fbe70b5a42c6080fc571eb84fad0e96474bab3a46f638a73e6d4",
+      "bytes": 8041
+    },
+    "reference/maple/surface/topographic_commit/triggers.py": {
+      "sha256": "01992a25c505e56e51fedcfc3aec93a2b2f7c08880fee62193e42e6cb5449c94",
+      "bytes": 15804
+    },
+    "reference/maple/surface/topographic_commit/windowed_commit.py": {
+      "sha256": "a1f7c0ac1039459e2706d1d162a16386c961f39497e9e350acb643d4567bbf6b",
+      "bytes": 80063
+    },
+    "reference/maple/surface/topographic_commit/windowed_device.py": {
+      "sha256": "d4166b8e597a62276f242fe0333d357a874a522669258a93af8bf1eedf2e540d",
+      "bytes": 56979
+    },
+    "reference/maple/surface/voxels/__init__.py": {
+      "sha256": "d869865ad93fd173656ddc1df9ababe683bbfa63b1d52e669a2b27b8d77d498f",
+      "bytes": 1558
+    },
+    "reference/maple/surface/voxels/_numerics.py": {
+      "sha256": "b1635932f23bfa6ff8c74aa52c072f796b448bd7a6454fab1e68a95ee2e40682",
+      "bytes": 22952
+    },
+    "reference/maple/surface/voxels/_small_owner_envelopes.py": {
+      "sha256": "aa63d9ef19f898e187357bccff3e7c998e72762c046d9162b83854f27ac8f3aa",
+      "bytes": 1267
+    },
+    "reference/maple/surface/voxels/capacity.py": {
+      "sha256": "f889af7030308862072dd36a9814c0bbac4bd477afbb5430c8e511e1383e73dc",
+      "bytes": 1150
+    },
+    "reference/maple/surface/voxels/deep_store.py": {
+      "sha256": "b03d1503fd20331432de9e225e604e8049d6b71a69d992aff59e739b5d5b3a5a",
+      "bytes": 132861
+    },
+    "reference/maple/surface/voxels/diagnostics.py": {
+      "sha256": "4a349a960147a4c8e6cc36f9c35be00805016f5293d8dbd0b1cb7947e621b5d6",
+      "bytes": 30685
+    },
+    "reference/maple/surface/voxels/growth.py": {
+      "sha256": "c0d3dd69e69fd12b3eb988edcf286e0a7faed966759b9424f04e2388cf5c9160",
+      "bytes": 12506
+    },
+    "reference/maple/surface/voxels/serialization.py": {
+      "sha256": "1a3c37f6c9d105b0d9d99acb6affca3fcebf62946bd5ace6e1b02c77d81d8b09",
+      "bytes": 1750
+    },
+    "reference/maple/surface/voxels/transfer.py": {
+      "sha256": "6612bfa385b9ca04c768c34197536fdfd42a0ea086b585d9764c297faea77f23",
+      "bytes": 68735
+    },
+    "reference/maple/surface/voxels/windowed_admission.py": {
+      "sha256": "d2c87b863f0c62aa8809c790c36e24273f193bc78478bc3ccd59b05f55b26bc1",
+      "bytes": 59686
+    },
+    "reference/maple/surface/voxels/windowed_delta.py": {
+      "sha256": "b21eda0988b27066976590e01f6c344f042e8c1f9088aa2e0628f7b863e89e68",
+      "bytes": 25024
+    },
+    "reference/maple/surface/voxels/windowed_depth_class.py": {
+      "sha256": "ce3906f9127afc848a49deb9d570b5fc756d446bb7b1084044fc1dfc09cf0313",
+      "bytes": 44979
+    },
+    "reference/maple/surface/voxels/windowed_device_partition.py": {
+      "sha256": "6aaed5ebe8e0d754a56187d3383d5b1e8452cf8e21693ef3781a74ae0d8eae25",
+      "bytes": 41435
+    },
+    "reference/maple/surface/voxels/windowed_endpoints.py": {
+      "sha256": "c0d7867ba2c5d44582a2058a22cfc2dd105acd6dac3e09caefc40c7fe31b9fee",
+      "bytes": 31582
+    },
+    "reference/maple/surface/voxels/windowed_evidence.py": {
+      "sha256": "22dd2125968f5cd908fa357e31c69eb9a3efd5d008b72b908efea610605c0c50",
+      "bytes": 33104
+    },
+    "reference/maple/surface/voxels/windowed_inventory.py": {
+      "sha256": "4041c2df2f8a906702b1ff994559399bcd78584c7bbbed7c738ac2e2665052e1",
+      "bytes": 48760
+    },
+    "reference/maple/surface/voxels/windowed_metadata_numba.py": {
+      "sha256": "34a61589a2f79dd6cc2ce079d9ce45f4a4d4315df8e16a011507972d5e2840dc",
+      "bytes": 1826
+    },
+    "reference/maple/surface/voxels/windowed_native_validation.py": {
+      "sha256": "a13cb8618c99beed274bc47b6671d3c1fc954e4a103cdeb74ea5e63a5f59873e",
+      "bytes": 118673
+    },
+    "reference/maple/surface/voxels/windowed_pending.py": {
+      "sha256": "106bb99d1fc8936e496b22acb1a331a6f5ca76e1c204755c6363776702b09b3c",
+      "bytes": 6828
+    },
+    "reference/maple/surface/voxels/windowed_prefix.py": {
+      "sha256": "8c3465b7433f824e37e5cfba519d9f2eff78d8371db66ec8ccb6e9bdfb0133ff",
+      "bytes": 15001
+    },
+    "reference/maple/surface/voxels/windowed_publication_check.py": {
+      "sha256": "80f2a612d7d9678b38fd7f668071c64b595b56e7ee6ac8ac1115ff69e6368706",
+      "bytes": 33334
+    },
+    "reference/maple/surface/voxels/windowed_snapshot.py": {
+      "sha256": "fb15be4b468be2e01e448637225e233f41ef0bf7c10c36b87b6bad029ee5b34f",
+      "bytes": 12106
+    },
+    "reference/maple/surface/voxels/windowed_transfer.py": {
+      "sha256": "947f4c477713c3af6c699c91dc6a058ce664d0933f576c1e63ce3e9bd671ccae",
+      "bytes": 42403
+    },
+    "reference/maple/visualization/__init__.py": {
+      "sha256": "23531df377a31f325d2e7ad4d29873faabcd1c0ef2401d8de5e09e87e068a92f",
+      "bytes": 924
+    },
+    "reference/maple/visualization/app.py": {
+      "sha256": "0dcbacffd600409af9bdafe71097113c90aa3349680098bbf3af5de0ca0e6849",
+      "bytes": 26161
+    },
+    "reference/maple/visualization/cell_inspector.py": {
+      "sha256": "60ddf1564d65fdbad4f2e306f74f1cd4fb5ea773f6c96f16616057b575fdb928",
+      "bytes": 3414
+    },
+    "reference/maple/visualization/cli.py": {
+      "sha256": "aecf7f59277c591be07222c85f05a2b552b33a87f3a4e495dfee1ab62775ce8c",
+      "bytes": 5588
+    },
+    "reference/maple/visualization/comparison.py": {
+      "sha256": "79d5861645d0b4168693b0afe78ce4e5dd43dc28bc8724b52c812cbb2747e10b",
+      "bytes": 13405
+    },
+    "reference/maple/visualization/conservation.py": {
+      "sha256": "1639989be4597f7fa56072c30e449ba9ae664411042915aad27106206626625e",
+      "bytes": 6186
+    },
+    "reference/maple/visualization/domain_animation.py": {
+      "sha256": "729ac6fd856e1d62ba061d091001517945783d82f225a057c3352d7f781032d1",
+      "bytes": 20684
+    },
+    "reference/maple/visualization/domain_maps.py": {
+      "sha256": "96e5a93348c5330bede0f433a4ff2fe06ef3fc4ae58ce25cbf5f71e21fefc397",
+      "bytes": 10598
+    },
+    "reference/maple/visualization/explorer_controller.py": {
+      "sha256": "dfe5015ff9501aef9ac222200b356c394d87aaa414e6510e54007b9d36fddce3",
+      "bytes": 14929
+    },
+    "reference/maple/visualization/open_history.py": {
+      "sha256": "3318748c9a8f3e02a4e5cec5a50662d4c509ea27b54ddac7723be04f0421bfd7",
+      "bytes": 33871
+    },
+    "reference/maple/visualization/reports.py": {
+      "sha256": "127762ef2ecbd0be71c587d1eaabfa9711a9b2d7217ecb9f9cd25bc57ae6d331",
+      "bytes": 4904
+    },
+    "reference/maple/visualization/topographic_wind_maps.py": {
+      "sha256": "42dae479e976d8837d6aa8d86a14db64e406f4ef5b3b2006c86c5e0b9ce7ba28",
+      "bytes": 11907
+    },
+    "reference/maple/visualization/transects.py": {
+      "sha256": "8f06ef5aee28e407a6f1c8032fc0d2fca9cd46695a7f54d47cdf8b8d77d34be7",
+      "bytes": 3380
+    },
+    "reference/maple/visualization/vegetation_maps.py": {
+      "sha256": "dbab20fc40e4cb764ca173970dc2831dfb94741e00c02a2dc69fcb5570571657",
+      "bytes": 3944
+    },
+    "reference/maple/water/__init__.py": {
+      "sha256": "e97e721766dd641a20559a6f69b616f2186a1c6ff5363cec72881b2e4f53182c",
+      "bytes": 2652
+    },
+    "reference/maple/water/commit_callback.py": {
+      "sha256": "cd038a0b597f0d05212963a1712fb70929026e14fcd295f927a83a3f6420390a",
+      "bytes": 20078
+    },
+    "reference/maple/water/depth.py": {
+      "sha256": "cc32ad019d76a92dd2fba14d5072921eb489b83550ee187deff008cdd4bb2f97",
+      "bytes": 7122
+    },
+    "reference/maple/water/interfaces.py": {
+      "sha256": "06cecc59b6642b5507f61a36d4f708e080e116a2c5a3577bfe01c2da2cdcc932",
+      "bytes": 11329
+    },
+    "reference/maple/water/mahleran_compat.py": {
+      "sha256": "a420e4fd674f9c6758ba1b5ef2cb9c40e190e91ae3ffed88d4c3d648077245c3",
+      "bytes": 22900
+    },
+    "reference/maple/water/prescribed.py": {
+      "sha256": "3259cb49026a7db96586062a517a871e6bd638af7587ea23188b09edc284a88a",
+      "bytes": 7755
+    },
+    "reference/maple/water/step.py": {
+      "sha256": "766bedc884e2b17b1f5fc56bf9e5ae33ae6b8e5c536347f85776e392e1a600cb",
+      "bytes": 18555
+    },
+    "reference/maple/water/validation.py": {
+      "sha256": "fbf26412043d05e2e635b06eabe9fdbc1f34eaeb3276bf4c808e2da9f949aea8",
+      "bytes": 22112
+    },
+    "reference/maple/water/windowed_commit_callback.py": {
+      "sha256": "cd4dd2a4a52e947972ca7842eb2c19506389c506f412f7ec276909c0545b9ca4",
+      "bytes": 2846
+    },
+    "reference/maple/water/windowed_step.py": {
+      "sha256": "f4e26427c6fdd1af3958ba287680e48e229d778785645babe7d728648a7adac5",
+      "bytes": 33340
+    },
+    "reference/maple/water/windowed_transaction.py": {
+      "sha256": "7ddc72a5e58cada4655a0900e31e04ed461b3f5d58401b89680fdc0087f05c01",
+      "bytes": 23149
+    }
+  },
+  "prompt_sha256": "43078ff62c2463910f592e35897a219a063a09f15249d13598a3c2edead7f419",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

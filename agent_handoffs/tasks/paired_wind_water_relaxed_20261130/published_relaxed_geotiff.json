@@ -1,0 +1,39 @@
+{
+  "path": "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxed.tif",
+  "sha256": "866b51d8bb5a9ac8d0c530f797645306018a35565063fba094985e12eac4c6c9",
+  "shape": [
+    357,
+    267
+  ],
+  "dtype": "float64",
+  "row_order": "north_to_south",
+  "gdal_nodata": "-32767",
+  "n_active": 65982,
+  "preserved_tags": [
+    "ModelPixelScaleTag",
+    "ModelTiepointTag",
+    "GeoKeyDirectoryTag",
+    "GeoAsciiParamsTag",
+    "GDAL_NODATA"
+  ],
+  "verified": [
+    "georeferencing tags identical to the original",
+    "nodata mask equals the active mask",
+    "all pixels (valid elevations included) bitwise equal to the request"
+  ],
+  "original": "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled.tif",
+  "genesis_manifest": "/home/okin/MASY/agent_handoffs/tasks/paired_wind_water_relaxed_20261130/gpu_relaxation_full_01_LOCAL_ONLY/genesis/manifest_v2.json",
+  "genesis_manifest_sha256": "330ac5c3df7b04bbed12628013930a799650b11d8198e1eb2ad72e936d3aa82e",
+  "complete_native_roundtrip_digest": "c0d299f5a3950c868802ff34a5cb50a99760a87bcf29ecbc8f2b2043c449c8b4",
+  "original_dem_unchanged": true,
+  "preprocessing_backend": "cupy",
+  "coupled_scenarios_launched": false,
+  "delta_min_m": -2.050294884380037,
+  "delta_max_m": 0.5770759290949172,
+  "post_commit_genesis": {
+    "commit_count": 1,
+    "native_clock_s": 0.0,
+    "complete_bed_archive": true,
+    "combined_model_restart": false
+  }
+}

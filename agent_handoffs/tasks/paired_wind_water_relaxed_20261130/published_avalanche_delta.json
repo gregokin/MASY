@@ -1,0 +1,41 @@
+{
+  "delta_geotiff": {
+    "path": "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxation_delta.tif",
+    "sha256": "77864e3ca1da60592c4ba14392411998e7c89c49bf8284b912bd65e8ef0a120f",
+    "shape": [
+      357,
+      267
+    ],
+    "dtype": "float64",
+    "row_order": "north_to_south",
+    "gdal_nodata": "-32767",
+    "n_active": 65982,
+    "preserved_tags": [
+      "ModelPixelScaleTag",
+      "ModelTiepointTag",
+      "GeoKeyDirectoryTag",
+      "GeoAsciiParamsTag",
+      "GDAL_NODATA"
+    ],
+    "verified": [
+      "georeferencing tags identical to the original",
+      "nodata mask equals the active mask",
+      "all pixels (valid elevations included) bitwise equal to the request"
+    ],
+    "original": "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled.tif"
+  },
+  "png": {
+    "path": "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/avalanche_relaxation_comparison.png",
+    "sha256": "c5a3fb4acfbf154f8aeb406a35fc6ba9fc694652046b8872c54dd51f6c119adb",
+    "bytes": 348986
+  },
+  "definition": "post-avalanche minus pre-avalanche elevation in metres; positive deposition, negative erosion",
+  "original_dem_unchanged": true,
+  "relaxed_dem_unchanged": true,
+  "min_delta_m": -2.050294884380037,
+  "max_delta_m": 0.5770759290949172,
+  "final_surface_cut_m3": 10.585569784484093,
+  "final_surface_fill_m3": 10.585569784483937,
+  "active_area_m2": 4123.875,
+  "source_geotiff_sha256": "866b51d8bb5a9ac8d0c530f797645306018a35565063fba094985e12eac4c6c9"
+}

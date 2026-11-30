@@ -1,0 +1,8 @@
+{
+  "helper_sha256": "01885b55b1dd21d638f8a0ffb3f6b5a40bb7686d5e46fb07f6d2be4e35e98135",
+  "claude_session": "30fdde4a-2f0a-4ece-9986-f80bf1815d5c",
+  "independent_root_native_small_fixture_pass": true,
+  "native_nonconvergence_hard_failure_verified": true,
+  "geotiff_exact_orientation_and_mask_and_tags_verified": true,
+  "full_grid_acceptance_pending": true
+}

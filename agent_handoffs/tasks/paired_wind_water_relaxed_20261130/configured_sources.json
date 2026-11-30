@@ -1,0 +1,14 @@
+{
+  "maple": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/current_triplet_irregular_20261123/maple_candidate",
+    "head": "c4b9343706240d3f98e9abb9c7274958a45438cc",
+    "dirty_runtime": ""
+  },
+  "syrup": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/current_triplet_irregular_20261123/syrup_candidate",
+    "head": "241c14fb8cb04bb74bce7775c090aeb04844424f",
+    "dirty_runtime": ""
+  },
+  "decision": "Initial source-choice question superseded by discovery of clean configured integration worktrees. MAPLE c4b9343 is a direct child of requested79e22a8, adds the previously reviewed required passive-water bridge; SYRUP241c14f is the committed prior integration with approved outlet closure. Neither is the unrelated dirty feature/subsurface-hydrology root checkout. No water or wind physics changes; no implicit omission of dirty configured runtime.",
+  "current_MAPLE_main_included": "79e22a80e0f8b77973fc8e1d7ab3ad7bee7c1806"
+}

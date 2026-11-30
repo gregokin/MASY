@@ -1,0 +1,31 @@
+{
+  "MASY": {
+    "head": "06b8f5a0ce29f43d82d26bf05382159f6bfa5fbb",
+    "branch": "integration/masy-irregular-20261123",
+    "tracked_dirty": "M agent_handoffs/orchestration_state.md"
+  },
+  "MAPLE": {
+    "head": "79e22a80e0f8b77973fc8e1d7ab3ad7bee7c1806",
+    "branch": "main",
+    "tracked_dirty": ""
+  },
+  "SYRUP": {
+    "head": "c76c603dde4e8f79ec48b18d954a386580d8bc89",
+    "branch": "feature/subsurface-hydrology",
+    "tracked_dirty": "M .gitignore\n M AGENTS.md\n M claude.md\n M docs/subsurface_hydrology/design.md\n M docs/subsurface_hydrology/development_phases_20261109.md\n M docs/subsurface_hydrology/implementation.md\n M pyproject.toml\n M src/maple_syrup/case_import.py\n M src/maple_syrup/legacy_case.py\n M src/maple_syrup/legacy_driver.py\n M src/maple_syrup/legacy_gpu_driver.py\n M src/maple_syrup/rfid_case.py\n M src/maple_syrup/routing.py\n M src/maple_syrup/sediment_experiment.py"
+  },
+  "preserved_masy": {
+    "agent_handoffs/orchestration_state.md": "ac21153658c4b4a415ce237992cdfc9f697fb39a4285bc4d36bee3e0320b3b70",
+    "Source_audit_result_01.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "agent_handoffs/ready_review_queue_20261027.json": "90204d5ec1f21e778959fab135208668b2d22225cc6abb2ec7ceba81c13940e9"
+  },
+  "utc": "2026-11-30T21:21:21.855165+00:00",
+  "input_tif": {
+    "path": "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled.tif",
+    "sha256": "f30957074267c5df1df2dc2b73ab2d95def3d77113f1a13d240bc8bbc6a992e0",
+    "shape": [
+      357,
+      267
+    ]
+  }
+}
