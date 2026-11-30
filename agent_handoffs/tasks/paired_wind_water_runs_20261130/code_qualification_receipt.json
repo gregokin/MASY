@@ -1,0 +1,111 @@
+{
+  "schema": "masy.paired_bare.code_qualification.v1",
+  "utc": "2026-11-30T23:49:39.347272+00:00",
+  "accepted_scope": "Native interface, exact cold full-case admission, separate sequential source frontier and two actual short synthetic CUDA sequences. Full Moab durations/performance remain pending.",
+  "maple": {
+    "commit": "c4b9343706240d3f98e9abb9c7274958a45438cc",
+    "includes_requested_boundary_commit": "79e22a80e0f8b77973fc8e1d7ab3ad7bee7c1806"
+  },
+  "syrup": {
+    "commit": "4cb9573c1d62260351f847bb9bcc001cab53113c",
+    "main_parent": "96df0cfb63bf13794d5d06608a4ffe6a5b52bd3b",
+    "package_sha256": "c9b234b776d6a25749d054fdab9bdbd1b1b3aafaae2f5c0ec0672998f04f34e4",
+    "pushed_exact_verified": true
+  },
+  "masy_source_files": {
+    "src/masy/paired_terrain_runner.py": "815c82e7e6322b911b16e118b91bf74be2123cf08779125df806739e519bf384",
+    "src/masy/sequential_terrain_cuda.py": "3c9a5e9aaf250824b54776c22156de72861779af8d54b66062f2abe19fce63fe",
+    "src/masy/sequential_movies.py": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a",
+    "src/masy/daily_wind_cuda.py": "aa7f529e204fa6d0c34a4e5bc6d1ce10e4fe933d5aa09f1e8276b6e43d9bb421"
+  },
+  "cpu_checks": {
+    "merged_baseline": {
+      "passed": 57,
+      "skipped_device": 5
+    },
+    "footprint_regressions": {
+      "passed": 66,
+      "skipped_device": 6
+    },
+    "native_pond_event_cpu": true,
+    "masy_metadata": {
+      "passed": 16
+    }
+  },
+  "cuda_outlet_checks": {
+    "tests_passed": 4,
+    "skipped": 0,
+    "elapsed_s": 144.67,
+    "source_snapshot_manifest_sha256": "2835ad71d9fb2e0476ab840be726c6cc4956a2bda8721398b577474ccd0b61b8",
+    "physical_uuid": "GPU-5c8bd3d4-2885-82c6-a0f0-ad2b7f87b871"
+  },
+  "short_sequences": {
+    "actual_cuda": true,
+    "synthetic": true,
+    "full_user_forcing": false,
+    "accepted_events_each": 4,
+    "initial_digest_equal": true,
+    "initial_digest": "fccb6494d2e80fd359fff23cf5e33d2d29f52090070c201a9bf9b676eaa61419",
+    "physical_uuid": "GPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75",
+    "elapsed_s": 277.7433860480087,
+    "exit_code": 0,
+    "reaped": true,
+    "peak_rss_bytes": 1151655936,
+    "peak_driver_device_bytes": 189792256,
+    "raw_result_sha256": "4ffc6ba03c90993e037fab8c5d8acc8e3b0217b5f37c74a7919a4e523c618872",
+    "production_bootstrap_qualified": false
+  },
+  "full_case_admission": {
+    "n_active": 65982,
+    "shape": [
+      357,
+      267,
+      106,
+      1
+    ],
+    "regional_plane_fields_bitwise_equal": 30,
+    "original_reference_matches_genesis": true,
+    "transport_executed": false
+  },
+  "claude_author_sessions": [
+    {
+      "role": "boundary",
+      "session_id": "8a5ff84e-fae3-426f-9c58-758a5cf4b92d",
+      "exit_code": 0,
+      "reaped": true,
+      "submitted_manifest_sha256": "40e3b453712c18b4a01ffaa108b5fc9458c35037e81718348dd15fcd0ad88a58",
+      "saved_model_payloads_shared": false
+    },
+    {
+      "role": "runner",
+      "session_id": "73ab3065-09f7-4426-8eda-dcbff39a63db",
+      "exit_code": 0,
+      "reaped": true,
+      "submitted_manifest_sha256": "c4a4f45faf4521de0f0ceefc8dd87abede3b352ff075cfab2bef23cc1f0d2cf1",
+      "saved_model_payloads_shared": false
+    }
+  ],
+  "independent_codex_review": {
+    "confirmed_high_or_medium": 0,
+    "scope": "actual source/API review; no tests/data viewed by reviewer"
+  },
+  "additional_claude_review": {
+    "role": "integration_review",
+    "session_id": "424b87fc-375a-4399-b7a4-f668296714c6",
+    "exit_code": 1,
+    "reaped": true,
+    "actual_message": "You've hit your 5-hour limit \u00b7 resets 6:20pm (America/Los_Angeles)",
+    "reset_local": "2026-11-30 18:20 America/Los_Angeles",
+    "reset_utc": "2026-12-01T02:20:00Z",
+    "review_complete": false,
+    "automatic_retry_launched": false
+  },
+  "no_physics_copied": true,
+  "old_profiles_unchanged": true,
+  "combined_restart_qualified": false,
+  "scientific_validation": false,
+  "preserved_user_approximations": [
+    "dry-assumed wind with actual water preserved",
+    "fixed local downhill continuation at irregular footprint edges; close only at water boundaries"
+  ]
+}

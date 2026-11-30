@@ -1,0 +1,7 @@
+{
+  "physical_uuid": "GPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75",
+  "logical_ordinal": 0,
+  "reason": "GPU0 newly occupied by an unrelated job after first qualification; no worker launched by failed idle guard, GPU1 newly idle",
+  "authorization": "User requested GPU scenarios in series on one device; Root selects idle physicalGPU1 and preserves all existing jobs",
+  "single_gpu_series": true
+}

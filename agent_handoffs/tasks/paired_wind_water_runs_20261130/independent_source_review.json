@@ -1,0 +1,11 @@
+{
+  "review": "Independent Codex source review, Claude authored runner; additional Claude review hitusage limit and remains unfinished",
+  "confirmed_high_or_medium": 0,
+  "scope": "source only; no data/tests/physics executed by reviewer",
+  "hashes": {
+    "paired_terrain_runner.py": "815c82e7e6322b911b16e118b91bf74be2123cf08779125df806739e519bf384",
+    "sequential_terrain_cuda.py": "3c9a5e9aaf250824b54776c22156de72861779af8d54b66062f2abe19fce63fe",
+    "sequential_movies.py": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a",
+    "daily_wind_cuda.py": "aa7f529e204fa6d0c34a4e5bc6d1ce10e4fe933d5aa09f1e8276b6e43d9bb421"
+  }
+}

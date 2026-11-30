@@ -122,6 +122,14 @@ class CudaWindExecutor:
     def _validate_terrain(self, config, physical):
         return None
 
+    def _check_occurrence(self, occurrence):
+        if type(occurrence) is not WindOccurrence:
+            raise dw.DailyWindError('occurrence', 'one parsed daily wind occurrence required')
+
+    def _observe_block(self, state, index):
+        """Optional diagnostic hook after a complete native block; never retains state."""
+        return None
+
     def _publish_boundary(self, n, config, bed, final, end, *, work, external_reserve_bytes):
         """Identity boundary: the native finalized state is published as is, with no record.
 
@@ -139,7 +147,8 @@ class CudaWindExecutor:
         n = dw._native()
         n.np = cp
         g, lim = self._context.geometry, self._limits
-        if type(occurrence) is not WindOccurrence or not occurrence.blocks or len(occurrence.blocks) > lim.max_blocks:
+        self._check_occurrence(occurrence)
+        if not occurrence.blocks or len(occurrence.blocks) > lim.max_blocks:
             raise dw.DailyWindError('occurrence', 'one bounded parsed wind occurrence required')
         start_s = _native_clock(start_s, 'wind start')
         if type(start_s) is not float or type(external_reserve_bytes) is not int or external_reserve_bytes < 0:
@@ -219,6 +228,7 @@ class CudaWindExecutor:
             blocks.append(dict(index=i, start_s=encode_time(t0), end_s=encode_time(t1), native_bound_kg=bound))
             state = dataclasses.replace(result.state, block_index=i + 1, block_offset_s=0.0)
             del result
+            self._observe_block(state, i)
         total, end = accumulator.total, float(state.physical.time_s)
         final = dw._finalize_wind_event(state, config, record, record_origin_s=start_s)
         if (type(final) is not n.WindEventFinalizationResult or not final.completed or not final.water_handoff_ready

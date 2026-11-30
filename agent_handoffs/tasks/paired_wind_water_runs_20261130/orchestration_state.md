@@ -1,0 +1,5 @@
+User resumed both scenarios after SYRUP commit96df0cf. Fresh baseline recorded; no new model/GPU process launched. Isolated SYRUP merge and boundary interface pending. Shared relaxed genesis is existing330ac5c3... manifest_v2, not reconstructed from DEM. NativeC4 includesrequested79e pluspassivewaterbridge.
+
+Additional source review hit Claude five-hour usage limit, exact reset6:20pmAmerica/Los_Angeles (2026-12-01T02:20UTC). Session424b87fc-375a-4399-b7a4-f668296714c6 exit1reaped, no code findings returned and review remains unfinished. No review retry/live resumption process scheduled. Root continues native tests.
+
+Short synthetic GPU sequences pass. Native SYRUP integration4cb9573 published exactly. Full production current-source lock preparation and full runs next on freshly idle GPU1, serial. Extra Claude review remains unfinished due documented usage reset. Independent Codex review found no confirmedhigh/medium; primary Claude author + independent verification complete for codefrontier, notfullproductionrun.
