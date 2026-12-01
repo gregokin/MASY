@@ -1,0 +1,13 @@
+{
+  "source_sha256": "b52d03777adaf2e6a5db61c8b03ebbeb7c35b9ef1b145b142e772b3e662cc5e7",
+  "exact_reviewed_copy": true,
+  "independent_review": "cpu_admin_followup_stdout.json",
+  "verdict": "ACCEPT",
+  "dry_run": "passed twice, exact PID/start/parent and old kernel limit",
+  "model_signalled": false,
+  "administrator_adjustment": "pending user terminal authentication",
+  "threaded_CPU_disposition": "actual process aggregate CPU read; approximately one CPU second per wall second; live guard will preempt before ANY remaining soft CPU margin <=600s, including aggregate ceiling",
+  "compute_children_disposition": "direct native process children list empty at authenticated read; no compute subprocesses observed",
+  "receipt_repeat_disposition": "all invocations retain unique exclusive immutable JSON history",
+  "low_pid_race": "start/parent/cmdline/owner and launch authentication before and after prlimit; OS has no pidfd prlimit form"
+}

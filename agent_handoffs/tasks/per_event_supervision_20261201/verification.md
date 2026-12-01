@@ -1,0 +1,10 @@
+Accepted checks:
+-10 real harmless CPU dummy-process fixtures PASS29.739s; raw separate cpu_fixtures_02.stdout.log/stderr.log retained locally.
+-9 independent guard regressions PASS0.276s, including actual timed-out helper reaping, simulated uninterruptible helper with forbidden untimed wait/duplicate spawn, source change with positive final control, completed/final budgets and unresolved final prefix.
+-6 queue checks PASS5.739s; held A cannot launch B, exact native/guard result joins, wrong start-tick type rejected, old queue absence required, delayed handler readiness plus failed publication still yields genuine child reaping.
+- Source acceptance source_acceptance.json; exact test/source hashes cpu_fixture_verification_02.json; final raw review receipt followup_stdout.json ACCEPT.
+- Actual readonly shadow accepted original launch/cmdline/UUID/limits/source hashes and native history schema. wind_2 start22:48:32.980464UTC equals water_1 boundary-frame mtime, not takeover time. Current index30465bytes under8MiB cap.
+- Live handoff live_handoff_receipt.json; no model signal/restart. Original model PID1808960/start96312035, parent1808957/start96312010 retained T. New guard1926444/start102704718 owns effective policy. Actual model CPU advanced5613ticks during first posthandoff check; original model remains R, same PPID/group/session. Only signal in guard journal targets old_parent SIGSTOP.
+- Empty obsolete queue1811540/start96323727 deliberately retired/reaped, expected exit1 coordinator_SIGTERM; no model child owned. New queue1926551/start102708988 live waiting_for_wind_scenario; B has not started.
+- Actual kernel CPU soft/hard144000/144010 pending user's administrator helper. Protective600CPU-second margin prevents this known cap from destroying state; only that hold can auto-resume after actual raised safe limits.
+- Original helper hashes, original launch hash, fixed846 run ref and four unrelated protected paths unchanged. Terrain/forcing/native package/runtime/physical controls unchanged. Physical experiment results/comparison/movies remain pending; source/control tests do not establish completed scenarios or restart qualification.

@@ -1,0 +1,116 @@
+{
+  "utc": "2026-12-01T23:31:21.775896+00:00",
+  "guard": {
+    "config_sha256": "f2bc2502b9a6bf91ec2dd13fe17a3916710413b12cd5746c342029e2a7664ee0",
+    "pid": 1926444,
+    "source": "/home/okin/MASY/agent_handoffs/tasks/per_event_supervision_20261201/controls/supervisor.py",
+    "source_sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+    "start_ticks": "102704718"
+  },
+  "model": {
+    "expected_entry": "masy.paired_terrain_runner:main",
+    "pgid": 1808960,
+    "pid": 1808960,
+    "ppid": 1808957,
+    "sid": 1808960,
+    "start_ticks": "96312035",
+    "state": "R"
+  },
+  "old_parent": {
+    "lost": false,
+    "pid": 1808957,
+    "start_ticks": "96312010",
+    "state": "T"
+  },
+  "handoff": {
+    "accepted_prefix_at_handoff": [
+      "wind_1",
+      "water_1"
+    ],
+    "arm_sha256": "221ff1728a496d33f579c257ca422e62d241e16ec0e62c0c43991adbb21eeaa3",
+    "event_elapsed_active_s_at_handoff": 2537.477,
+    "model_pid": 1808960,
+    "model_signalled_during_handoff": false,
+    "model_start_ticks": "96312035",
+    "old_parent_pid": 1808957,
+    "old_parent_start_ticks": "96312010",
+    "parent_state": "T",
+    "parent_stop_confirmed_utc": "2026-12-01T23:30:50.457702+00:00",
+    "requested_utc": "2026-12-01T23:30:50.457629+00:00"
+  },
+  "signals": [
+    {
+      "kind": "signal",
+      "pid": 1808957,
+      "purpose": "armed_handoff_stop_original_parent_only",
+      "signal": "SIGSTOP",
+      "target": "old_parent",
+      "utc": "2026-12-01T23:30:50.457508+00:00"
+    }
+  ],
+  "event_clock": {
+    "accepted_prefix": [
+      "wind_1",
+      "water_1"
+    ],
+    "accepted_prefix_known": true,
+    "completed": [
+      {
+        "active_wall_s": 25564.217,
+        "boundary_frame_mtime_utc": "2026-12-01T12:49:53.905071+00:00",
+        "event_id": "wind_1",
+        "paused_excluded_s": 0,
+        "start_source": "launch_utc_start",
+        "start_utc": "2026-12-01T05:43:49.687804+00:00",
+        "wall_interval_s": 25564.217
+      },
+      {
+        "active_wall_s": 35919.075,
+        "boundary_frame_mtime_utc": "2026-12-01T22:48:32.980464+00:00",
+        "event_id": "water_1",
+        "paused_excluded_s": 0,
+        "start_source": "prior_accepted_boundary_frame_mtime",
+        "start_utc": "2026-12-01T12:49:53.905071+00:00",
+        "wall_interval_s": 35919.075
+      }
+    ],
+    "current_event_id": "wind_2",
+    "current_index": 2,
+    "current_start_epoch": 1796165312.980464,
+    "current_start_observed_live": false,
+    "current_start_source": "prior_accepted_boundary_frame_mtime",
+    "current_start_utc": "2026-12-01T22:48:32.980464+00:00",
+    "deadline_utc": "2026-12-03T14:48:32.980462+00:00",
+    "elapsed_active_s": 2568.255,
+    "event_ids": [
+      "wind_1",
+      "water_1",
+      "wind_2",
+      "water_2"
+    ],
+    "event_wall_s": 144000.0,
+    "expired": false,
+    "finalization_charged_to_last_event": false,
+    "flags": [],
+    "frozen_at_process_exit": false,
+    "observation_lag_s": 2443.796548843384,
+    "pause_count": 0,
+    "paused": false,
+    "pauses": [],
+    "remaining_s": 141431.745,
+    "resolved": true
+  },
+  "CPU_limits": [
+    144000,
+    144010
+  ],
+  "model_CPU_ticks": 6394669,
+  "model_restarted": false,
+  "model_signalled": false,
+  "old_controller_paused_only": true,
+  "future_queue_standby": {
+    "pid": 1926551,
+    "start_ticks": "102708988",
+    "tool_session_id": 61879
+  }
+}

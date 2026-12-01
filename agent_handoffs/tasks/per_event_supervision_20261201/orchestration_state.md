@@ -1,0 +1,13 @@
+As of 2026-12-01T23:34:34.617892+00:00: live per-event supervision installed and verified without native restart or native signal.
+
+ACTIVE native model1808960/start96312035 (original tool51532, UUID GPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75). Its ORIGINAL parent1808957/start96312010 is deliberately STOPPED(T), retained to genuinely reap on model exit. DO NOT kill it or continue it while model lives; accepted guard handles continuation only after certain model exit.
+
+ACTIVE guard1926444/start102704718 tool99651; controls/supervisor.py, wind_attach_config_02.json. State wind_guard_state_02_LOCAL_ONLY.json; effective completion wind_guard_exit_02_LOCAL_ONLY.json. ACTIVE serial queue1926551/start102708988 tool61879, queue.py +queue_config_02.json, state queue_state_02_LOCAL_ONLY.json. Its actual stage waiting_for_wind_scenario. It will start fresh B serially only after genuine A exit0/reaping/native4-event physical+history completion and effective guard acceptance; then native export comparison120s and common-scale whole-sequence rendering1800s. No whole-scenario40h deadline.
+
+Original queue1811540 retired/reaped; old E/pair_pipeline state is historical. First unarmed observer/standby pair was stopped/reaped to correct source; no physical process owned or signalled by them. All Claude jobs closed/reaped. Readonly wind-rate monitor1811548/start96324082/tool39045 remains original and live.
+
+Current A accepted wind_1 and water_1; wind_2 active,26total completed wind blocks, no native failure. Model package/source/input/genesis unchanged; immutable triplet lock413a15ee..., native pairc4b9343/d1fdd21, MASY runtime846c301 fixed run ref. B uses same original sealed null descriptor, source pair, initial bed and UUID.
+
+40hours EACH scheduled event; water includes rain and recession, prior accepted boundarymtime starts next event. Actual current kernel CPUlimit still40hsoft/40h+10shard pending user's administrator authentication. Reviewed raise_cpu_limit.py exact-owned-PID helper raises aggregate to160hsoft/+10shard, never signals/restarts. Guard holds in RAM600CPU-seconds before any old/effective CPU ceiling. Auto-resume only own CPU-pending hold after real safe kernel limits and all other gates pass. No password supplied/requested.
+
+Controls accepted by independent Claude followup62448bfa... ACCEPT and25CPU checks. live_verification.json binds exact process, clocks/resources, continuation and source facts. No actual model arrays/log payloads shared. Accepted scoped publication authorized; only task source/docs/curated scalar receipts may be staged. Preserve global unrelated ledger and existing dirty files. Physical completion/exports/movies pending, no active-state restart claim.

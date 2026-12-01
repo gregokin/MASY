@@ -1,0 +1,21 @@
+{
+  "utc": "2026-12-01T23:31:47.397673+00:00",
+  "old_queue_pid": 1811540,
+  "old_queue_start_ticks": "96323727",
+  "old_queue_exit_code": 1,
+  "old_queue_expected_reason": "coordinator_SIGTERM",
+  "old_queue_tool_session": 88363,
+  "old_queue_genuinely_reaped_and_absent": true,
+  "new_queue_pid": 1926551,
+  "new_queue_start_ticks": "102708988",
+  "new_queue_tool_session": 61879,
+  "queue_arm": {
+    "allow_queue": true,
+    "old_queue_pid": 1811540,
+    "old_queue_start_ticks": "96323727"
+  },
+  "model_pid": 1808960,
+  "model_start_ticks": "96312035",
+  "model_restarted": false,
+  "model_signalled": false
+}

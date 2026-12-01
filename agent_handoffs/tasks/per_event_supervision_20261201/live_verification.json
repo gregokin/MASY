@@ -1,0 +1,185 @@
+{
+  "utc": "2026-12-01T23:32:17.946575+00:00",
+  "same_native_model_pid": 1808960,
+  "same_start_ticks": "96312035",
+  "same_native_model_parent": 1808957,
+  "native_model_state": "R",
+  "native_model_CPU_ticks_after": 6400282,
+  "native_model_CPU_ticks_at_handoff": 6394669,
+  "continued_execution_proved_by_CPU_advance": true,
+  "guard": {
+    "config_sha256": "f2bc2502b9a6bf91ec2dd13fe17a3916710413b12cd5746c342029e2a7664ee0",
+    "pid": 1926444,
+    "source": "/home/okin/MASY/agent_handoffs/tasks/per_event_supervision_20261201/controls/supervisor.py",
+    "source_sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+    "start_ticks": "102704718"
+  },
+  "guard_status": "supervising",
+  "per_event_policy": {
+    "aggregate_cpu_hard_s": 576010,
+    "aggregate_cpu_soft_s": 576000,
+    "automatic_resume": "only a pause made by this supervisor's CPU-limit protection",
+    "core_limit": 0,
+    "cpu_margin_s": 600,
+    "driver_device_limit_mib": 11136,
+    "event_ids": [
+      "wind_1",
+      "water_1",
+      "wind_2",
+      "water_2"
+    ],
+    "event_wall_s": 144000,
+    "file_limit_bytes": 2147483648,
+    "fixture": false,
+    "gpu_query_timeout_s": 10,
+    "nofile_limit": 2048,
+    "on_guard": "SIGSTOP authenticated model process group and hold; never SIGTERM/SIGKILL",
+    "per_log_limit_bytes": 4194304,
+    "poll_s": 1.0,
+    "rss_limit_bytes": 6442450944
+  },
+  "event_clock": {
+    "accepted_prefix": [
+      "wind_1",
+      "water_1"
+    ],
+    "accepted_prefix_known": true,
+    "completed": [
+      {
+        "active_wall_s": 25564.217,
+        "boundary_frame_mtime_utc": "2026-12-01T12:49:53.905071+00:00",
+        "event_id": "wind_1",
+        "paused_excluded_s": 0,
+        "start_source": "launch_utc_start",
+        "start_utc": "2026-12-01T05:43:49.687804+00:00",
+        "wall_interval_s": 25564.217
+      },
+      {
+        "active_wall_s": 35919.075,
+        "boundary_frame_mtime_utc": "2026-12-01T22:48:32.980464+00:00",
+        "event_id": "water_1",
+        "paused_excluded_s": 0,
+        "start_source": "prior_accepted_boundary_frame_mtime",
+        "start_utc": "2026-12-01T12:49:53.905071+00:00",
+        "wall_interval_s": 35919.075
+      }
+    ],
+    "current_event_id": "wind_2",
+    "current_index": 2,
+    "current_start_epoch": 1796165312.980464,
+    "current_start_observed_live": false,
+    "current_start_source": "prior_accepted_boundary_frame_mtime",
+    "current_start_utc": "2026-12-01T22:48:32.980464+00:00",
+    "deadline_utc": "2026-12-03T14:48:32.980462+00:00",
+    "elapsed_active_s": 2624.783,
+    "event_ids": [
+      "wind_1",
+      "water_1",
+      "wind_2",
+      "water_2"
+    ],
+    "event_wall_s": 144000.0,
+    "expired": false,
+    "finalization_charged_to_last_event": false,
+    "flags": [],
+    "frozen_at_process_exit": false,
+    "observation_lag_s": 2443.796548843384,
+    "pause_count": 0,
+    "paused": false,
+    "pauses": [],
+    "remaining_s": 141375.217,
+    "resolved": true
+  },
+  "signals": [
+    {
+      "kind": "signal",
+      "pid": 1808957,
+      "purpose": "armed_handoff_stop_original_parent_only",
+      "signal": "SIGSTOP",
+      "target": "old_parent",
+      "utc": "2026-12-01T23:30:50.457508+00:00"
+    }
+  ],
+  "model_signalled": false,
+  "model_restarted": false,
+  "old_controller_stopped": true,
+  "old_coordinator_reaped_absent": true,
+  "new_queue": {
+    "stage": "waiting_for_wind_scenario",
+    "complete": false,
+    "outputs_ready": false,
+    "pid": 1926551,
+    "start_ticks": "102708988",
+    "utc_start": "2026-12-01T23:29:59.261315+00:00",
+    "utc": "2026-12-01T23:31:47.577832+00:00",
+    "wind_run": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/full_wind_01_LOCAL_ONLY",
+    "null_run": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/full_null_01_LOCAL_ONLY",
+    "selected_gpu": "GPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75",
+    "policy": "forty_hours_per_scheduled_event"
+  },
+  "actual_cpu_limits": [
+    144000,
+    144010
+  ],
+  "administrator_cpu_amendment_pending": true,
+  "resources": {
+    "cpu": {
+      "action": null,
+      "cpu_admin_adjustment_pending": true,
+      "effective_limit_s": 144000,
+      "kernel_hard_s": 144010,
+      "kernel_limits_meet_request": false,
+      "kernel_soft_s": 144000,
+      "margin_s": 600,
+      "remaining_s": 79997.5,
+      "requested_hard_s": 576010,
+      "requested_soft_s": 576000,
+      "used_s": 64002.5
+    },
+    "gpu": {
+      "memory_used_mib": 2291,
+      "ok": true,
+      "utc": "2026-12-01T23:32:17.763074+00:00",
+      "utilization_pct": 11,
+      "uuid": "GPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75"
+    },
+    "logs": {
+      "stderr_LOCAL_ONLY.log": 0,
+      "stdout_LOCAL_ONLY.log": 153
+    },
+    "observed_rlimits": {
+      "core": [
+        0,
+        0
+      ],
+      "fsize": [
+        2147483648,
+        2147483648
+      ],
+      "nofile": [
+        2048,
+        2048
+      ]
+    },
+    "peak_driver_device_bytes": 2402287616,
+    "peak_rss_bytes": 1399975936,
+    "rss_bytes": 1399975936
+  },
+  "native_progress": {
+    "active_event": "wind_2",
+    "complete": false,
+    "counters": {
+      "accepted_water_steps": 70334,
+      "evolve_calls": 2724,
+      "movie_frames": 127,
+      "outlet_closure_calls": 1,
+      "outlet_closure_changes": 1,
+      "outlet_faces_closed": 146,
+      "recession_occurrences": 0,
+      "water_occurrences": 1,
+      "wind_blocks": 26
+    },
+    "stage": "wind"
+  },
+  "original_launch_sha256": "3c04eaa4fee4c83e4f9c4a12d3ca13e756ef2aa467b8da872443192def65288c"
+}

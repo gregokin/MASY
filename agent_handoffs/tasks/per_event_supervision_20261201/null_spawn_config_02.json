@@ -1,0 +1,43 @@
+{
+  "schema": "masy.per_event_supervision.config.v1",
+  "event_ids": [
+    "wind_1",
+    "water_1",
+    "wind_2",
+    "water_2"
+  ],
+  "event_wall_s": 144000,
+  "aggregate_cpu_soft_s": 576000,
+  "aggregate_cpu_hard_s": 576010,
+  "rss_limit_bytes": 6442450944,
+  "driver_device_limit_mib": 11136,
+  "per_log_limit_bytes": 4194304,
+  "gpu_uuid": "GPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75",
+  "expected_sha256": {
+    "/home/okin/MASY/agent_handoffs/tasks/per_event_supervision_20261201/controls/supervisor.py": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/owned_gpu.py": "f067917b9c9d711eb77b305b4e86d27c0f8a1f4d22ca14ff689c43a976f2d462",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/launch_locked_pair.py": "2a1431c635ba10485ee3b4f399d8398596234c48cd610d88bb54fde4d54713b0",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/preprocessing_imports.py": "a987e1ebdaa7a36454842a7a7422550dc8f0d281bb91a7be67f63d7e7ce58a27",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/baseline.json": "729549cdc74ac4ca48ae2d1300dfe8d9a7a3c4d0c3c251304068d952df6f40dc",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/pair_inputs_02.json": "e5573e791f49851d460ae1a489fe20b887357c0515d8f93ace5eca384bef29bd",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/runtime_01/prepared.json": "20a44722794ace83aa7eb345a96f10db86559a49c28f0d95edfc0124a350a8d6",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/full_wind_command_01.json": "125700715431535599d92f1d13cfaca942313965ac2da83b52104cc90af785a1",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/full_null_command_02.json": "9335064066ad50999bc97a3cb902f3396be72ef47d28f64dacc5f7b455545a8e",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/runtime_01/code/triplet_lock.json": "413a15ee102717265887810bc55161c645bb1bf93029103161499f166a5ba0d8"
+  },
+  "mode": "spawn",
+  "run_dir": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/full_null_01_LOCAL_ONLY",
+  "expected_model_entry": "launch_locked_pair.py",
+  "state_path": "/home/okin/MASY/agent_handoffs/tasks/per_event_supervision_20261201/null_guard_state_02_LOCAL_ONLY.json",
+  "exit_path": "/home/okin/MASY/agent_handoffs/tasks/per_event_supervision_20261201/null_guard_exit_02_LOCAL_ONLY.json",
+  "command": [
+    "/home/okin/MAPLE/.venv/bin/python",
+    "-I",
+    "-B",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/launch_locked_pair.py",
+    "{run}",
+    "null",
+    "01"
+  ],
+  "environment": {}
+}

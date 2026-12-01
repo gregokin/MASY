@@ -1,0 +1,15 @@
+Accepted bounded live supervision amendment. Native sources/inputs/model process remain unchanged. Original authored versions, preliminary frozen source, first reviews and failed fixture attempt retained.
+
+Confirmed findings and dispositions:
+- Old parent can resume mid-loop and report obsolete wall_limit after natural child exit: retained original receipt; new effective receipt requires observed exit before parent continuation and genuine exit0/reaping. Real CPU fixture parks exactly after live-child poll, reproduces historical reason and succeeds under effective policy.
+- CPU action originally followed blocking telemetry: urgent CPU margin hold now occurs first. Auto-resume also requires actual raised kernel limits and >600s remaining.
+- Completed event overruns could be waived at acceptance/prefix jumps: every completed pause-excluded interval checked.
+- Natural exit could bypass final timing/full prefix/source checks: stable final metadata/full resolved4-event prefix, last-event-through-exit time and forced source validation precede success.
+- subprocess.run timeout could wait indefinitely on an uninterruptible driver helper: absolute verified WSL nvidia-smi path; bounded communicate10+cleanup2, retain at most1 pending helper, nonblocking poll/no repeated spawn; failure holds model. Only this telemetry helper may be killed, never native model/original controller.
+- Parent orphan/terminal continuation concern: actual original controller and accepted guard each have SID=PID and tty0; recorded before arming.
+- Native result/type concern: actual original start_ticks decimal string; exact frozen writer emits accepted_events=run.accepted listdicts. Existing shadow boundary schema/resolution checked against real frame mtime, no arrays read.
+- Queue publication could skip holder: best-effort writes cannot bypass handler-ready hold request/retention/reaping. Real harmless guard delays handler installation and publication fails; test still reaps successfully.
+- Strict PID/string-tick identities fail closed. Fresh B output refusal, selected-UUID idle gate, exclusive queue lock/atomic writes, B receipt tied to spawned guard, production receipt/schema/policy/native flags and exact event sequence retained. Cleanup kill paths restricted to comparison/movies, never model or guard. All future concrete queue keys statically verified before launch.
+- Fixture source-change assertion initially lacked a resolved clock: corrected with full positive completion control and separate negative final cases. One failed added-fixture attempt omitted diagnostic-only mock attributes; corrected fixture only, actual guards/native run unaffected.
+
+No unresolved high/medium finding. Final exact production sources match followup submitted copies. CPU-only10 process fixtures +9 regression checks +6 queue checks pass. Live handoff verified separately on same native PID, no model signal/restart, CPU work advanced, parent T, new guard supervising and serial queue waiting. Linux CPU hard-limit increase remains user-authentication pending; guard protects current state before the old ceiling. No active coupled restart/scientific validation claim.

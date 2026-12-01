@@ -1,0 +1,105 @@
+{
+  "files": {
+    "docs/paired_scenario_supervision.md": {
+      "sha256": "5d93e045a672a1c0eaf3c4eb210037268b29207222e5922dc8ba0cca57c3ef1a",
+      "bytes": 2769
+    },
+    "agent_handoffs/tasks/paired_rotated_crop_runs_20261201/orchestration_state.md": {
+      "sha256": "2388caaca430a3fee9a7668bd66fd19879b14f7f010b7c26328fdaf943eb4f07",
+      "bytes": 4105
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/current_prompt.md": {
+      "sha256": "007642a9a01665f89ec17dcc4108d09240db6f4166ef176fb4ce342feda73b29",
+      "bytes": 1202
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/claude_report.md": {
+      "sha256": "df1d43dce6fb9b32cd94c0daee4d3d09e475c8d5c3f4582b77420e5c5800b745",
+      "bytes": 1072
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/codex_review.md": {
+      "sha256": "32afbb41c976917ed028ed402094dda4b45900874ee7d440039c6f89bf3da18b",
+      "bytes": 3164
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/verification.md": {
+      "sha256": "cecaf9502287140a54d761521c6100d7c4af428827e4b77263f96e91bed8fd46",
+      "bytes": 2170
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/orchestration_state.md": {
+      "sha256": "223f5598a7f7088e98aecf2bb739f40ef98e5c6431476444db7b776dd556070e",
+      "bytes": 2716
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/baseline.json": {
+      "sha256": "ccd9c30766bf5f84aa3b2a58261c4352a1c251a2ecbc76f09eaa32b684d61dd6",
+      "bytes": 2032
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/controls/supervisor.py": {
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/controls/cpu_fixture_tests.py": {
+      "sha256": "98381526cf0ce3fc5b8a49b1b5946cf99532ac3bb1c8d37e12dc1263ab342cd7",
+      "bytes": 40823
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/controls/test_review_fixes.py": {
+      "sha256": "9b4276ed058ceaae8c7ea8f72b25cae92b8c9ac5949d7bd1e6bf3b7ebbe416bb",
+      "bytes": 8606
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/controls/POLICY.md": {
+      "sha256": "f4eb3157af807aadcfa12ca937696101652afda3003aa7a54277c564d94f5fea",
+      "bytes": 17006
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/queue.py": {
+      "sha256": "a2cb1c9cdd06a3f479ed5087f16908ca45fae1cc41811b2f2ceacbb0f2f4b07e",
+      "bytes": 15192
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/test_queue.py": {
+      "sha256": "76ea5cdbc887e5c9742c76fba86493354e81ed6a48211c4acd8d6f85d781dbb5",
+      "bytes": 8512
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/raise_cpu_limit.py": {
+      "sha256": "b52d03777adaf2e6a5db61c8b03ebbeb7c35b9ef1b145b142e772b3e662cc5e7",
+      "bytes": 3552
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/launch_claude.py": {
+      "sha256": "7dc8426a7f0bcfccc51033148ba4862b0fe894e405b92a9312c3d6562d694f8d",
+      "bytes": 3205
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/cpu_helper_acceptance.json": {
+      "sha256": "7a93697c64a5882c48c92be11fb2ddd382b8d65299b3c86314f9bdbd991cae4c",
+      "bytes": 947
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/source_acceptance.json": {
+      "sha256": "daf8d07febc423346ff88addeeea0b4f867db551328bd4c8e772505467d4dabf",
+      "bytes": 1389
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/cpu_fixture_verification_02.json": {
+      "sha256": "2b77e41a5f539c1acf04f8a37d3f2f30f028f5691d1a54d9df9059a7e80b7177",
+      "bytes": 756
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/live_handoff_receipt.json": {
+      "sha256": "0bf82453d9e705b74bfe7e61ffcc67b3dc8f1d58d1eaef7cef0da76c02b08c48",
+      "bytes": 3393
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/queue_handoff_receipt.json": {
+      "sha256": "4f173c14af2434b50642488f77e927f0b1f0c8ecb70b892253898b1d0fb50c0b",
+      "bytes": 616
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/live_verification.json": {
+      "sha256": "9de536789993df2572a0e1e98bdf71036ed3d4be883e1c01e519d3eb7be92540",
+      "bytes": 5566
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/wind_attach_config_02.json": {
+      "sha256": "f2bc2502b9a6bf91ec2dd13fe17a3916710413b12cd5746c342029e2a7664ee0",
+      "bytes": 2784
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/null_spawn_config_02.json": {
+      "sha256": "561a3005cd643391a242351c5c28af9334a13389d5314cbd32d60156060ffe9a",
+      "bytes": 2762
+    },
+    "agent_handoffs/tasks/per_event_supervision_20261201/queue_config_02.json": {
+      "sha256": "949c2758b10651c21ba11bd3bef4d8eefb596db62bdd099bb3828d4085380bff",
+      "bytes": 5853
+    }
+  },
+  "excluded": "all actual terrain/forcing datasets, simulation arrays/stores and raw model payload logs; unrelated dirty files; original active runtime/control files unchanged"
+}

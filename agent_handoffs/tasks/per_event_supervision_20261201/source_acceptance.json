@@ -1,0 +1,32 @@
+{
+  "utc": "2026-12-01T23:30:46.873751+00:00",
+  "verdict": "accepted_for_live_handoff",
+  "source_baseline_git": "d48e70abb1f2183bb5a811777ff6c6bd6e00df16",
+  "claude_author_session": "c8406a50-c2c2-4fc1-9a72-57599c2a2af1",
+  "claude_final_review_session": "d6d1be9e-322e-454d-a6ad-3edd3499ffc5",
+  "claude_followup_session": "62448bfa-10ab-4f66-a328-356d2cd28407",
+  "claude_followup_verdict": "ACCEPT",
+  "tests": {
+    "checks": {
+      "real_CPU_dummy_processes": 10,
+      "independent_regressions": 9,
+      "queue": 6
+    },
+    "all_passed": true,
+    "fixture_wall_s": 29.739,
+    "regression_wall_s": 0.276,
+    "queue_wall_s": 5.739,
+    "actual_GPU_or_native_model_used": false,
+    "sources": {
+      "controls/supervisor.py": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "controls/cpu_fixture_tests.py": "98381526cf0ce3fc5b8a49b1b5946cf99532ac3bb1c8d37e12dc1263ab342cd7",
+      "controls/test_review_fixes.py": "9b4276ed058ceaae8c7ea8f72b25cae92b8c9ac5949d7bd1e6bf3b7ebbe416bb",
+      "queue.py": "a2cb1c9cdd06a3f479ed5087f16908ca45fae1cc41811b2f2ceacbb0f2f4b07e",
+      "test_queue.py": "76ea5cdbc887e5c9742c76fba86493354e81ed6a48211c4acd8d6f85d781dbb5"
+    }
+  },
+  "original_helpers_unchanged": true,
+  "protected_unrelated_unchanged": true,
+  "actual_model_signal_or_restart_so_far": false,
+  "scientific_or_native_runtime_changes": false
+}

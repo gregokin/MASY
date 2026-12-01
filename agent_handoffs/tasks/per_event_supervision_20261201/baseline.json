@@ -1,0 +1,38 @@
+{
+  "utc": "2026-12-01T22:48:50.278993+00:00",
+  "masy_head": "d48e70abb1f2183bb5a811777ff6c6bd6e00df16",
+  "experiment_root": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201",
+  "model_pid": 1808960,
+  "model_start_ticks": "96312035",
+  "old_controller_pid": 1808957,
+  "old_controller_start_ticks": "96312010",
+  "old_coordinator_pid": 1811540,
+  "old_coordinator_start_ticks": "96323727",
+  "event_ids": [
+    "wind_1",
+    "water_1",
+    "wind_2",
+    "water_2"
+  ],
+  "wall_s_per_event": 144000,
+  "cpu_aggregate_soft_s": 576000,
+  "cpu_aggregate_hard_s": 576010,
+  "user_direction": "40hours for each scheduled wind/water event, preserve active model progress, no restart or lost work",
+  "old_model_launch_sha256": "3c04eaa4fee4c83e4f9c4a12d3ca13e756ef2aa467b8da872443192def65288c",
+  "old_helper_hashes": {
+    "owned_gpu.py": "f067917b9c9d711eb77b305b4e86d27c0f8a1f4d22ca14ff689c43a976f2d462",
+    "finish_pair.py": "1345e147df5dd31f454d1c41318f41accd63b32789f1af689665da327692338c",
+    "launch_locked_pair.py": "2a1431c635ba10485ee3b4f399d8398596234c48cd610d88bb54fde4d54713b0",
+    "preprocessing_imports.py": "a987e1ebdaa7a36454842a7a7422550dc8f0d281bb91a7be67f63d7e7ce58a27",
+    "render_pair.py": "e3ccc974e28d99a701c9d9db6dbf1ea800ed928f5dce4f73ce67194c6e38bae8",
+    "compare_pair.py": "707f8f4e844ab81ab30e787d8730f5b560e8a9c4f0914213b8819f191507ddc8"
+  },
+  "protected_unrelated": {
+    "agent_handoffs/orchestration_state.md": "ac21153658c4b4a415ce237992cdfc9f697fb39a4285bc4d36bee3e0320b3b70",
+    "Source_audit_result_01.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "agent_handoffs/ready_review_queue_20261027.json": "90204d5ec1f21e778959fab135208668b2d22225cc6abb2ec7ceba81c13940e9",
+    "agent_handoffs/tasks/paired_wind_water_runs_20261130/codex_review.md": "72fec0706176fe05f0d662745eee208c017fbdcae30db31170fa7d72c7d71a99"
+  },
+  "sudo_noninteractive": "password_required; no mutation attempted",
+  "model_physics_source_inputs_unchanged": true
+}
