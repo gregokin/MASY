@@ -1,0 +1,59 @@
+{
+  "utc": "2026-12-01T05:16:04.465084+00:00",
+  "sources": {
+    "maple": {
+      "repo": "/home/okin/MAPLE",
+      "ref": "refs/heads/integration/masy-persistent-terrain-20261123",
+      "commit": "c4b9343706240d3f98e9abb9c7274958a45438cc"
+    },
+    "syrup": {
+      "repo": "/home/okin/SYRUP",
+      "ref": "refs/heads/integration/masy-paired-wind-water-20261130",
+      "commit": "d1fdd218010c81dd4cecf1c830c6f31adff6bd8c"
+    },
+    "leaf": {
+      "repo": "/home/okin/LEAF",
+      "ref": "refs/heads/main",
+      "commit": "c4a096169136a567f0450d3cce5ba82decea8c61"
+    },
+    "masy": {
+      "repo": "/home/okin/MASY",
+      "ref": "refs/heads/run/paired-rotated-crop-20261201",
+      "commit": "846c301ad7af178ee0fd9461ce7535b59d790d2e"
+    }
+  },
+  "approved_dem": {
+    "path": "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxed_rotated_top2of3.tif",
+    "sha256": "69d8e1d7c5ecc98b7766345b7efbe506c3f33eb263aa3174558bca87715755f7"
+  },
+  "approved_full_rotated_dem": {
+    "path": "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxed_rotated.tif",
+    "sha256": "cae85427a4f97654498e0b6cff2f0a9e45d667277d8b4a1252dc67b9355026ec"
+  },
+  "rotation_metadata": {
+    "path": "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxed_rotation.json",
+    "sha256": "d98a0b2071ceca21a1c76ac82cded64294fddae7e3a12f8408d28866946f0112"
+  },
+  "prior_code_qualification_receipt": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/paired_wind_water_runs_20261130/code_qualification_receipt_02.json",
+    "sha256": "1c1bafd3c88c82bad83dda61694926fa0b565ba160c72ee6961650cbd23f2e32"
+  },
+  "physical_gpu_uuid": "GPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75",
+  "wall_s": 144000,
+  "cpu_soft_s": 144000,
+  "cpu_hard_s": 144010,
+  "user_png_approved_and_runs_requested": true,
+  "scope": "Two approved bare rotated/cropped scenarios, oneGPU in series, native identical initial bed, complete movies and native water-export comparison",
+  "protected_unrelated": {
+    "agent_handoffs/orchestration_state.md": "ac21153658c4b4a415ce237992cdfc9f697fb39a4285bc4d36bee3e0320b3b70",
+    "Source_audit_result_01.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "agent_handoffs/ready_review_queue_20261027.json": "90204d5ec1f21e778959fab135208668b2d22225cc6abb2ec7ceba81c13940e9",
+    "agent_handoffs/tasks/paired_wind_water_runs_20261130/codex_review.md": "72fec0706176fe05f0d662745eee208c017fbdcae30db31170fa7d72c7d71a99"
+  },
+  "runtime_lock": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/runtime_01/code/triplet_lock.json",
+    "size": 251739,
+    "sha256": "413a15ee102717265887810bc55161c645bb1bf93029103161499f166a5ba0d8"
+  },
+  "prior_wind_input_manifest_sha256": "bfe6a16776ece074f792913cce61fa1718b704066c74a841de224b25bae525f9"
+}

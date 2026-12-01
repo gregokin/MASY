@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "native_genesis_manifest": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/initial_bed_01_LOCAL_ONLY/genesis/manifest_v2.json",
+    "sha256": "d20d0a3dad295fb11d289f641379b915a467339d9fe96572523753311bc7bf8e"
+  },
+  "initial_case_manifest_sha256": "d823a73b7282549c5c969d27d2f01c135cda2b28d182e10a6ccc29d7f8a04629",
+  "native_case_regional_plane_sha256": "a629b4f774aa68e8b0a5e98597c99cfd528a1aaa17212f9fcd711ae1ccfa8a52",
+  "n_frozen_regional_fields_equal": 30,
+  "complete_native_roundtrip_digest": "8ea3ee1313ec7277aaf282dd8af0d0bd2e332d08b5a37fa403cd9f8dac504c06",
+  "initial_native_reference_equal": true,
+  "five_artifacts_verified_with_actual_runner_validator": true,
+  "two_actual_cuda_clones_declared_after_native_predicates": true,
+  "source_tiff_unchanged": true,
+  "wind_files_identical_except_coordinate_mapping": true,
+  "initialization_wall_s": 63.92945822200272,
+  "coupled_transport_executed": false
+}

@@ -1,0 +1,76 @@
+{
+  "utc": "2026-12-01T05:55:14.061882+00:00",
+  "state": "wind scenario running; null scenario queued by verified live coordinator",
+  "sources": {
+    "maple": {
+      "repo": "/home/okin/MAPLE",
+      "ref": "refs/heads/integration/masy-persistent-terrain-20261123",
+      "commit": "c4b9343706240d3f98e9abb9c7274958a45438cc"
+    },
+    "syrup": {
+      "repo": "/home/okin/SYRUP",
+      "ref": "refs/heads/integration/masy-paired-wind-water-20261130",
+      "commit": "d1fdd218010c81dd4cecf1c830c6f31adff6bd8c"
+    },
+    "leaf": {
+      "repo": "/home/okin/LEAF",
+      "ref": "refs/heads/main",
+      "commit": "c4a096169136a567f0450d3cce5ba82decea8c61"
+    },
+    "masy": {
+      "repo": "/home/okin/MASY",
+      "ref": "refs/heads/run/paired-rotated-crop-20261201",
+      "commit": "846c301ad7af178ee0fd9461ce7535b59d790d2e"
+    }
+  },
+  "runtime_lock": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/runtime_01/code/triplet_lock.json",
+    "size": 251739,
+    "sha256": "413a15ee102717265887810bc55161c645bb1bf93029103161499f166a5ba0d8"
+  },
+  "actual_live_processes": [
+    {
+      "role": "model",
+      "pid": 1808960,
+      "start_ticks": "96312035",
+      "state": "R",
+      "cpu_ticks": 33063
+    },
+    {
+      "role": "controller",
+      "pid": 1808957,
+      "start_ticks": "96312010",
+      "state": "S"
+    },
+    {
+      "role": "coordinator",
+      "pid": 1811540,
+      "start_ticks": "96323727",
+      "state": "S"
+    },
+    {
+      "role": "timing_monitor",
+      "pid": 1811548,
+      "start_ticks": "96324082",
+      "state": "S"
+    }
+  ],
+  "physical_gpu_uuid": "GPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75",
+  "shape": [
+    259,
+    202
+  ],
+  "active_cells": 46646,
+  "wall_s": 144000,
+  "cpu_soft_hard_s": [
+    144000,
+    144010
+  ],
+  "initial_native_holder_digest": "e95e4c2acdb5885ca6a0f04cf39b223eff51747dc5e1ca3fd0b4962ff83de552",
+  "frozen_regional_plane_all_fields_bitwise_equal": true,
+  "initial_water_outlet_faces": 457,
+  "wind_controller_session": 51532,
+  "coordinator_session": 88363,
+  "timing_monitor_session": 39045,
+  "full_scenarios_complete": false
+}

@@ -1,0 +1,18 @@
+{
+  "native_case_admission": true,
+  "approved_dem_asc_and_native_surface_bitwise_equal": true,
+  "shape": [
+    259,
+    202,
+    106,
+    1
+  ],
+  "n_active": 46646,
+  "source_wind_unit_vector_max_errors": [
+    1.1102230246251565e-16,
+    2.220446049250313e-16
+  ],
+  "full7200s_wind_and_null_records_exact": true,
+  "reviewed40h_controller_bytes_unchanged": true,
+  "transport_executed": false
+}

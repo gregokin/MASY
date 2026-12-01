@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "kind": "wind",
+      "native_case_identity": "57b5c43e89f580f523a5b03b14ff4ae527cee1360aaf8248b281b84e4ac13844",
+      "shape": [
+        259,
+        202,
+        106,
+        1
+      ],
+      "active_cells": 46646,
+      "frozen_regional_plane_all30fields_bitwise_equal": true,
+      "original_reference_matches_complete_native_genesis": true,
+      "actual_manifest_sequence_genesis_validators_passed": true,
+      "native_wind_support_padding_cells": [
+        64,
+        64
+      ],
+      "native_wind_support_padding_m": [
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "kind": "null",
+      "native_case_identity": "57b5c43e89f580f523a5b03b14ff4ae527cee1360aaf8248b281b84e4ac13844",
+      "shape": [
+        259,
+        202,
+        106,
+        1
+      ],
+      "active_cells": 46646,
+      "frozen_regional_plane_all30fields_bitwise_equal": true,
+      "original_reference_matches_complete_native_genesis": true,
+      "actual_manifest_sequence_genesis_validators_passed": true,
+      "native_wind_support_padding_cells": [
+        64,
+        64
+      ],
+      "native_wind_support_padding_m": [
+        16.0,
+        16.0
+      ]
+    }
+  ],
+  "same_native_genesis_manifest_sha256": "d20d0a3dad295fb11d289f641379b915a467339d9fe96572523753311bc7bf8e",
+  "runtime_lock": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/runtime_01/code/triplet_lock.json",
+    "size": 251739,
+    "sha256": "413a15ee102717265887810bc55161c645bb1bf93029103161499f166a5ba0d8"
+  },
+  "physical_transport_executed": false
+}

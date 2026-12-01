@@ -1,0 +1,4 @@
+{
+  "physical_uuid": "GPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75",
+  "command": ["/home/okin/MAPLE/.venv/bin/python", "-I", "-B", "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/launch_locked_pair.py", "{run}", "null", "01"]
+}

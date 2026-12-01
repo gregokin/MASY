@@ -1,0 +1,65 @@
+{
+  "utc": "2026-12-01T05:35:32.663908+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/coupled_correction_source",
+  "files": {
+    "finish_pair.py": {
+      "sha256": "1345e147df5dd31f454d1c41318f41accd63b32789f1af689665da327692338c",
+      "bytes": 7452
+    },
+    "launch_locked_pair.py": {
+      "sha256": "2a1431c635ba10485ee3b4f399d8398596234c48cd610d88bb54fde4d54713b0",
+      "bytes": 1980
+    },
+    "prepare_pair_inputs.py": {
+      "sha256": "54f3c99d312df01f92dbafdbdc249a6a5a9e1912ef9d242ff7f5638adfecc9ac",
+      "bytes": 6019
+    },
+    "preprocessing_imports.py": {
+      "sha256": "a987e1ebdaa7a36454842a7a7422550dc8f0d281bb91a7be67f63d7e7ce58a27",
+      "bytes": 1464
+    },
+    "prior_review.md": {
+      "sha256": "d6b40597031a89e588cb100efd7de44e4c305b8f8eff1aa58a1d181a88450f38",
+      "bytes": 6363
+    },
+    "reference/paired_terrain_runner.py": {
+      "sha256": "815c82e7e6322b911b16e118b91bf74be2123cf08779125df806739e519bf384",
+      "bytes": 79173
+    },
+    "reference/previous_finish_pair.py": {
+      "sha256": "b6201d1fc7b8b7e7acea9f6c2eab0b2044663b3e4240bf2a61e62015348e0cef",
+      "bytes": 7228
+    },
+    "reference/previous_launch_locked_pair.py": {
+      "sha256": "085e04e1bce1c6faa7f641beba2dd9ca3de720fc2513dd3ce6c162eac9c39166",
+      "bytes": 1941
+    },
+    "reference/previous_prepare_pair_inputs.py": {
+      "sha256": "1a66b8352596af54c23f5a383b2ad449bc2fb2f5864959d3e6cf55897b8ff009",
+      "bytes": 5334
+    },
+    "reference/previous_render_pair.py": {
+      "sha256": "3f500feceb65bb43ceb50c20d16b94f285c64d80613c7fda042ff8e5e09416c8",
+      "bytes": 5167
+    },
+    "reference/previous_watch_wind_rate.py": {
+      "sha256": "107438b8f5839e75d3bae01a49f89f524e7bcd90b60954a7dbefa5d277cf9dcb",
+      "bytes": 3406
+    },
+    "render_pair.py": {
+      "sha256": "e3ccc974e28d99a701c9d9db6dbf1ea800ed928f5dce4f73ce67194c6e38bae8",
+      "bytes": 5231
+    },
+    "watch_wind_rate.py": {
+      "sha256": "a8e098e37c37fd27df0431823b93450de20789ecea25e2ee0c75f1e0c82ecd32",
+      "bytes": 3764
+    }
+  },
+  "prompt_sha256": "39d9e0b66c13bcb0054a9957fa95b33d6fb7941672c2aa3da4acff41ec45a314",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

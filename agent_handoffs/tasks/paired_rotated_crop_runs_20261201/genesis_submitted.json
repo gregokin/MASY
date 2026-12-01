@@ -1,0 +1,45 @@
+{
+  "utc": "2026-12-01T05:22:39.593783+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/genesis_source_review",
+  "files": {
+    "owned_gpu.py": {
+      "sha256": "f067917b9c9d711eb77b305b4e86d27c0f8a1f4d22ca14ff689c43a976f2d462",
+      "bytes": 6622
+    },
+    "prepare_cropped_case.py": {
+      "sha256": "88d4686685fa19729918e4e76995fa91288032fbbe9341df2841c2d6bb245e66",
+      "bytes": 6379
+    },
+    "preprocessing_imports.py": {
+      "sha256": "8515e21a0e43b0f5c8a182507969f4ea6b6dc1089359251df6cabaef19b93d50",
+      "bytes": 1276
+    },
+    "reference/gpu_contract.py": {
+      "sha256": "4ccd8fd62e8b171cf978a68b7c8cb56200b8a48616c90c8c186817a7fd4222ab",
+      "bytes": 6882
+    },
+    "reference/paired_terrain_runner.py": {
+      "sha256": "815c82e7e6322b911b16e118b91bf74be2123cf08779125df806739e519bf384",
+      "bytes": 79173
+    },
+    "reference/previous_relax_cuda_worker.py": {
+      "sha256": "a53ca12de37b0efe185af9c145f51fe25d09cf0b6fa3dd8d4069c61c884b5390",
+      "bytes": 9095
+    },
+    "relax_cuda_worker.py": {
+      "sha256": "0ca71fa7ddfa831d80c2dc2581dd27bec5be59e8fe743658aefdeb84137bbd76",
+      "bytes": 10013
+    },
+    "relaxation_cuda.py": {
+      "sha256": "47732f644d7ffba231a28eeadb8edda57408b3241b3f97af9485ad104b912fd8",
+      "bytes": 8989
+    }
+  },
+  "prompt_sha256": "2743e5e691ce611fa278011cdc8c3f60c305cff6891ca8c475a5368cbaadd96a",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}
