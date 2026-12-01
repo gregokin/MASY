@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-01T02:47:29.952100+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/moab_rotate_crop_preview_20261201/source_review_02",
+  "files": {
+    "owned_gpu_40h.py": {
+      "sha256": "f067917b9c9d711eb77b305b4e86d27c0f8a1f4d22ca14ff689c43a976f2d462",
+      "bytes": 6622
+    },
+    "prepare_rotated_terrain.py": {
+      "sha256": "e6d0914ed74bad6b77781720a14f636afe6abbdeb466465626eeddf4552dc587",
+      "bytes": 14252
+    },
+    "previous_owned_gpu.py": {
+      "sha256": "89a210673ef4875e3025babe722463c1f516ede5d65136ebd5da617c440e94b8",
+      "bytes": 6620
+    },
+    "previous_prepare_rotated_terrain.py": {
+      "sha256": "1d284076c28c6c40fda6edc241728ae0e9faf02531f1f50d3ee3831f311ecdd2",
+      "bytes": 14034
+    },
+    "previous_review.md": {
+      "sha256": "e723bfc89cd6a61e53cd41283be3512dfae3e2454fc7299809e059be02eeb8e5",
+      "bytes": 5776
+    }
+  },
+  "prompt_sha256": "c0b04de8889538faee89295c8fe4660de63802bdd513df4d54a4c60cad945eb5",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

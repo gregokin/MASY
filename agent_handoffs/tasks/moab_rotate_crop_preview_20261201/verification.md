@@ -1,0 +1,11 @@
+All acceptance checks passed.
+
+- Existing MAPLE .venv-cupy CPU interpreter only for raster/figure preprocessing; no environment creation or installs, no model/GPU execution. Helper invoked with the source avalanche-relaxed TIFF and a fresh task-local output directory. Source and all publication bytes rehashed.
+- Independent real NumPy/SciPy/TIFF coordinate checks are in verification_01.json. Actual matrix/CRS/NoData/.25m geometry, PCA-axis alignment,65,365 interior interpolation oracle cells, analytic plane and NoData-hole mask, exact crop slice and two-literal launcher comparison pass.
+- Final changes: verification_02.json proves all actual output pixels and geo tags remain bitwise equal to the first verified data, reproduces/fixes north-arrow clipping geometry and checks a singleton GeoDoubleParams tag roundtrip. The first singleton test incorrectly expected scalar7.5 from the decoder; actual valid representation is tuple(7.5,). The assertion was corrected to check count1 and the exact single value, without changing product code or data.
+- Final PNG inspected locally with view_image; footer overlap fixed and checked. TIFF/PNG/provenance saved beside original with publication_receipt.json SHA/size evidence, no overwrites. Original source remains unchanged.
+- Claude source-only initial review123.4s and correction40.1s both exit0/reaped. Final review: no unresolved high/medium. Exact CLI/help/session/PID/start/source file manifests and raw separate output archives retained locally.
+- Original wind worker exit-15/controller_SIGTERM, reaped=true; automatic coordinator stopped/coordinator_SIGTERM; null scenario not launched. Old partial histories preserved, never labelled complete.
+- New scenario/model/GPU runs: NONE. Native genesis/source/case rebuilding and wind-direction mapping for rotated axes remain future work after user checks PNG.
+
+Final source-grid-north caption/provenance correction: third Claude review exit 0, reaped in about 20 seconds; no high/medium findings. Verification_03 proves identical actual pixels, masks, affine and geo keys. Final published files were rehashed after replacing only our prior preview artifacts. final_process_receipt.json confirms old model/controller/queue and all three reviewers exited; protected unrelated files remain unchanged.

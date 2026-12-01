@@ -1,0 +1,17 @@
+{
+  "utc": "2026-12-01T02:40:16.866893+00:00",
+  "masy_head": "5587129f52e3c88d2e4148128670b49cbe9739ae",
+  "source_tiff": "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxed.tif",
+  "source_tiff_sha256": "866b51d8bb5a9ac8d0c530f797645306018a35565063fba094985e12eac4c6c9",
+  "protected_unrelated": {
+    "agent_handoffs/orchestration_state.md": "ac21153658c4b4a415ce237992cdfc9f697fb39a4285bc4d36bee3e0320b3b70",
+    "Source_audit_result_01.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "agent_handoffs/ready_review_queue_20261027.json": "90204d5ec1f21e778959fab135208668b2d22225cc6abb2ec7ceba81c13940e9"
+  },
+  "old_run_user_stopped": true,
+  "future_cpu_soft_s": 144000,
+  "future_cpu_hard_s": 144010,
+  "future_wall_s": 144000,
+  "new_simulations_require_user_png_review": true,
+  "scope": "CPU-only terrain preprocessing and PNG, future launcher safeguard source; no native model/GPU runs, no upstream runtime edits"
+}

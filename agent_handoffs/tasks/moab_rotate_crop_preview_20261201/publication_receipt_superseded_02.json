@@ -1,0 +1,29 @@
+{
+  "utc": "2026-12-01T02:49:49.655914+00:00",
+  "source_unchanged": true,
+  "published": {
+    "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxed_rotated.tif": {
+      "sha256": "a8fe45cc674779a56b30fc88594d7645bd74bd12703999eee5ce557319483a94",
+      "bytes": 426256
+    },
+    "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxed_rotated_top2of3.tif": {
+      "sha256": "75bdf11254b9c486fc4822b97f92385cca1fc68d5deb893e6967981fc70f3112",
+      "bytes": 301948
+    },
+    "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxed_rotated_top2of3_preview.png": {
+      "sha256": "398e37262ea55b97b9207026053f3637b2302906d3742a1dfd76865457f3ce95",
+      "bytes": 933569
+    },
+    "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxed_rotation.json": {
+      "sha256": "95ab1e8d2479392cf2e873dda0dfc53a7e264b6ebd260bd690b6fb9a226ccdb5",
+      "bytes": 3611
+    }
+  },
+  "source_helper_sha256": "e6d0914ed74bad6b77781720a14f636afe6abbdeb466465626eeddf4552dc587",
+  "cpu_preprocessing_only": true,
+  "new_model_runs_started": false,
+  "awaiting_user_png_review": true,
+  "future_wall_s": 144000,
+  "future_cpu_soft_s": 144000,
+  "future_cpu_hard_s": 144010
+}

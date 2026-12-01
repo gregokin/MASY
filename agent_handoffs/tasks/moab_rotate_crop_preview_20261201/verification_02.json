@@ -1,0 +1,10 @@
+{
+  "geometry_and_all_actual_pixels_bitwise_unchanged_after_review_corrections": true,
+  "source_still_unchanged": true,
+  "helper_sha256": "e6d0914ed74bad6b77781720a14f636afe6abbdeb466465626eeddf4552dc587",
+  "north_arrow_trigger_reproduced_and_new_tip_inside": true,
+  "singleton_geo_double_tag_roundtrip": true,
+  "singleton_tag_actual_read_representation": "(7.5,)",
+  "previous_georeference_mask_analytic_checks_remain_valid": true,
+  "new_simulations_launched": false
+}

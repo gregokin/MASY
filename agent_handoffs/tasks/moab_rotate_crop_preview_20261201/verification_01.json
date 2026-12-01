@@ -1,0 +1,14 @@
+{
+  "actual_geotiff_affines_crs_nodata_resolution_validated": true,
+  "source_unchanged": true,
+  "crop_exact_float64_slice": true,
+  "actual_full_mask_matches_source_nearest_cell": true,
+  "written_affine_principal_axis_covariance_relative_offdiag": 4.3619162543933424e-17,
+  "scipy_interior_interpolation_reference_cells": 65365,
+  "maximum_actual_interpolation_difference_m": 7.053131412249058e-10,
+  "analytic_plane_error": 2.1316282072803006e-14,
+  "analytic_plane_and_hole_mask_passed": true,
+  "future_launcher_diff_exact_two_literals": true,
+  "future_wall_cpu_soft_s": 144000,
+  "new_simulations_launched": false
+}

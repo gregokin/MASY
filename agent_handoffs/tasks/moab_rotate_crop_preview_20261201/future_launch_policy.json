@@ -1,0 +1,17 @@
+{
+  "schema": "masy.reviewed_future_launch_budget.v1",
+  "wall_s": 144000,
+  "cpu_soft_s": 144000,
+  "cpu_hard_s": 144010,
+  "multiplier_of_previous_budget": 5,
+  "previous_wall_s": 28800,
+  "applies_to": [
+    "wind-water-wind-water",
+    "null-water-null-water"
+  ],
+  "controller": "owned_gpu_40h.py",
+  "controller_sha256": "f067917b9c9d711eb77b305b4e86d27c0f8a1f4d22ca14ff689c43a976f2d462",
+  "launch_not_authorized_until_png_review": true,
+  "original_controller_and_stopped_runs_unchanged": true,
+  "future_case_source_and_native_genesis_need_rebuilding_for_rotated_crop": true
+}

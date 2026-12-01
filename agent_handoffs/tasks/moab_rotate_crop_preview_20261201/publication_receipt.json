@@ -1,0 +1,32 @@
+{
+  "utc": "2026-12-01T02:56:14.789943+00:00",
+  "source_unchanged": true,
+  "published": {
+    "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxed_rotated.tif": {
+      "sha256": "cae85427a4f97654498e0b6cff2f0a9e45d667277d8b4a1252dc67b9355026ec",
+      "bytes": 426352
+    },
+    "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxed_rotated_top2of3.tif": {
+      "sha256": "69d8e1d7c5ecc98b7766345b7efbe506c3f33eb263aa3174558bca87715755f7",
+      "bytes": 302044
+    },
+    "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxed_rotated_top2of3_preview.png": {
+      "sha256": "6fd653d8055bf5ee3883450e0a140cf624b94be31814d1487f6b2adf1bc1ee36",
+      "bytes": 934147
+    },
+    "/home/okin/MAPLE/cases/moab_stream3_march2018/processed/resampled_025m_artifact_repair_v1/dem_025m_filled_avalanche_relaxed_rotation.json": {
+      "sha256": "d98a0b2071ceca21a1c76ac82cded64294fddae7e3a12f8408d28866946f0112",
+      "bytes": 3705
+    }
+  },
+  "source_helper_sha256": "e7779a9106dfccdaf2b0de5c8b1d06a787691f063033ac3015b02f4f8fc0f99a",
+  "north_caption": "source projected UTM grid north",
+  "actual_terrain_pixels_and_georeferencing_unchanged_from_prior_preview": true,
+  "cpu_preprocessing_only": true,
+  "new_model_runs_started": false,
+  "awaiting_user_png_review": true,
+  "future_wall_s": 144000,
+  "future_cpu_soft_s": 144000,
+  "future_cpu_hard_s": 144010,
+  "superseded_receipt": "publication_receipt_superseded_02.json"
+}
