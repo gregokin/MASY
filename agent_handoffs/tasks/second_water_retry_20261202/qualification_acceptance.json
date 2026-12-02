@@ -1,0 +1,20 @@
+{
+  "accepted": true,
+  "scope": "observational replay source only; original native physics preserved, current interpreter explicitly recorded; model completion unclaimed",
+  "masy_commit": "8481ecd053544cb647c09ed0dfa31e75a16c6901",
+  "masy_source_files": {
+    "src/masy/water_diagnostics.py": "66d3ac3805e863d296c1cb53db77eb451d002b50006d5716a8afa1ae3d4b90d9",
+    "src/masy/paired_terrain_runner.py": "593479aa6e54facbb7d901338ab993ffd4e0d326ba1da3462c52916fe5f31ed4"
+  },
+  "current_interpreter": {
+    "path": "/home/okin/MAPLE/.venv-cupy/bin/python",
+    "sha256": "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410",
+    "version": [
+      3,
+      12,
+      3
+    ]
+  },
+  "claude_session": "accb5b5e-0c11-478a-babf-d5089e814efe",
+  "source_review_manifest_sha256": "c154eb66ae96f7bb6ffaff8ed2351431da092104989f130dc49ab709d3d599b6"
+}

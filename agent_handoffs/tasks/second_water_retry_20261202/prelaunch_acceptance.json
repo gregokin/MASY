@@ -1,0 +1,19 @@
+{
+  "launch_authorized": true,
+  "diagnostic_not_scientific_acceptance": true,
+  "native_probe_passed": true,
+  "observer_tests_passed": 8,
+  "paired_tests_passed": 3,
+  "claude_source_acceptance_session": "accb5b5e-0c11-478a-babf-d5089e814efe",
+  "source_lock": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/second_water_retry_20261202/runtime_01/code/triplet_lock.json",
+    "size": 251979,
+    "sha256": "dbd05e9ce971fcdb0091e0f7140abe00e8c6ebaaaec27c220ebc46f87ccc41f6"
+  },
+  "per_event_wall_s": 144000,
+  "aggregate_cpu_soft_s": 576000,
+  "guard_config_sha256": "893f3e357368027b5c462e5a5de82f29b4c11c605a76a4ff5abc21a4f410d9a5",
+  "physical_uuid": "GPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75",
+  "original_run_unchanged": true,
+  "free_bytes": 116456861696
+}

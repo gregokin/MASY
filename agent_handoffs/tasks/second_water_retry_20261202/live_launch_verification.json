@@ -1,0 +1,25 @@
+{
+  "utc": "2026-12-02T17:51:56.498048+00:00",
+  "model": {
+    "expected_entry": "launch_replay.py",
+    "pgid": 2085940,
+    "pid": 2085940,
+    "ppid": 2085937,
+    "sid": 2085940,
+    "start_ticks": "109311890",
+    "state": "R"
+  },
+  "guard_status": "supervising",
+  "guard_phase": "owner",
+  "run_dir": "/home/okin/MASY/agent_handoffs/tasks/second_water_retry_20261202/diagnostic_replay_01_LOCAL_ONLY",
+  "source_lock": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/second_water_retry_20261202/runtime_01/code/triplet_lock.json",
+    "size": 251979,
+    "sha256": "dbd05e9ce971fcdb0091e0f7140abe00e8c6ebaaaec27c220ebc46f87ccc41f6"
+  },
+  "actual_environment_matches_preflight": true,
+  "tool_session_id": 23120,
+  "serial_gpu_uuid": "GPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75",
+  "original_failed_run_untouched": true,
+  "prefix_replay_not_cold_resume": true
+}
