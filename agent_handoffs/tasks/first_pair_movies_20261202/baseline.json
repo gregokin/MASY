@@ -1,0 +1,17 @@
+{
+  "utc": "2026-12-02T01:12:49.191386+00:00",
+  "git_head": "379ffc1ac3e64d7ddb6c8e6897687bb2e7cd7674",
+  "experiment": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201",
+  "source_history": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/full_wind_01_LOCAL_ONLY/model/surface_history_LOCAL_ONLY",
+  "native_model_pid": 1808960,
+  "native_model_start_ticks": "96312035",
+  "source_helpers": {
+    "preprocessing_imports.py": "a987e1ebdaa7a36454842a7a7422550dc8f0d281bb91a7be67f63d7e7ce58a27",
+    "render_pair.py": "e3ccc974e28d99a701c9d9db6dbf1ea800ed928f5dce4f73ce67194c6e38bae8",
+    "compare_pair.py": "707f8f4e844ab81ab30e787d8730f5b560e8a9c4f0914213b8819f191507ddc8",
+    "launch_locked_pair.py": "2a1431c635ba10485ee3b4f399d8398596234c48cd610d88bb54fde4d54713b0"
+  },
+  "user_request": "Render completed first wind-water pair now, preserve ongoing GPU scenario; three fields plus combined viewing convenience",
+  "scope": "new task helper/tests/docs/output only; no original helpers, runtime, forcing, model state or schedules edited",
+  "no_actual_simulation_payloads_to_Claude": true
+}

@@ -1,0 +1,33 @@
+{
+  "command": [
+    "/usr/bin/timeout",
+    "--signal=TERM",
+    "--kill-after=5s",
+    "900s",
+    "/usr/bin/nice",
+    "-n",
+    "10",
+    "/home/okin/MAPLE/.venv/bin/python",
+    "-I",
+    "-B",
+    "/home/okin/MASY/agent_handoffs/tasks/first_pair_movies_20261202/render_excerpt.py",
+    "--source-history",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/full_wind_01_LOCAL_ONLY/model/surface_history_LOCAL_ONLY",
+    "--progress",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/full_wind_01_LOCAL_ONLY/model/progress.json",
+    "--preprocessing-source",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/preprocessing_imports.py",
+    "--preprocessing-sha256",
+    "a987e1ebdaa7a36454842a7a7422550dc8f0d281bb91a7be67f63d7e7ce58a27",
+    "--archive",
+    "/home/okin/MASY/agent_handoffs/tasks/first_pair_movies_20261202/history_01_LOCAL_ONLY",
+    "--output",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/first_pair_movies_01_LOCAL_ONLY",
+    "--fps",
+    "6"
+  ],
+  "utc_prepared": "2026-12-02T01:14:37.274470+00:00",
+  "source_sha256": "61b653fb01acaded9fc2e808310a3bd82065f4d581e26d8fd923268a3959cb52",
+  "native_runtime_not_edited": true,
+  "no_cuda_context": true
+}

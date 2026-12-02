@@ -1,0 +1,66 @@
+{
+  "utc": "2026-12-02T01:21:48.356649+00:00",
+  "scope": "completed first wind-water pair",
+  "all125_frame_metadata_exact": true,
+  "all125_native_array_bytes_preserved": true,
+  "accepted_native_boundary_time_hex": "0x1.361ccccccccc8p+13",
+  "native_end_s": 9923.599999999991,
+  "movies": [
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/first_pair_movies_01_LOCAL_ONLY/first_wind_water_total_elevation.mp4",
+      "frames": 125,
+      "fps": 6,
+      "duration_s": 20.833333333333332,
+      "bytes": 1342102,
+      "sha256": "8597e0d4f3dffa1ae0b62235a5af480ae26d34693cc7f40999cb0025ba1d664f"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/first_pair_movies_01_LOCAL_ONLY/first_wind_water_delta_elevation.mp4",
+      "frames": 125,
+      "fps": 6,
+      "duration_s": 20.833333333333332,
+      "bytes": 1745712,
+      "sha256": "cb902a4cec3c0f3265a1298c396cee50cd8cb18af814f1ea44d37ae46d0e0b99"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/first_pair_movies_01_LOCAL_ONLY/first_wind_water_water_depth.mp4",
+      "frames": 125,
+      "fps": 6,
+      "duration_s": 20.833333333333332,
+      "bytes": 1809218,
+      "sha256": "95761ba9cac56f1e5b18f0b5129615db1561f68714e8486f1c021ac0b31bb6f5"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/first_pair_movies_01_LOCAL_ONLY/first_wind_water_triptych.mp4",
+      "frames": 125,
+      "fps": 6,
+      "duration_s": 20.833333333333332,
+      "bytes": 2056733,
+      "sha256": "25d15ac586d0b879b9f02a73fe34a15e4e6ed3a33317d89508b525d7e41cca6c"
+    }
+  ],
+  "original_helpers_unchanged": true,
+  "live_model_same_pid": 1808960,
+  "live_model_same_start_ticks": "96312035",
+  "live_guard": "supervising",
+  "native_wind_blocks": 32,
+  "model_interruption": false,
+  "scientific_validation_claimed": false,
+  "video_probe": {
+    "all_four_decoded_successfully": true,
+    "codec": "h264",
+    "frames_each": 125,
+    "fps": "6/1",
+    "duration_s": 20.833333,
+    "individual_dimensions": [
+      720,
+      820
+    ],
+    "combined_dimensions": [
+      1320,
+      720
+    ]
+  },
+  "visual_check": "peak-water triptych inspected: complete footprint, correct labelled scales, native7800s rain end, legible captions/no clipping",
+  "source_review": "ddfe2e1b-ba19-456e-9762-95cd1e50f2ad ACCEPT"
+}

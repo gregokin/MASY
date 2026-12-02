@@ -1,0 +1,57 @@
+{
+  "files": {
+    "agent_handoffs/tasks/first_pair_movies_20261202/baseline.json": {
+      "sha256": "efbbc4b016ad9f648ac665e634f3509012717eac289fe73fcc03cb4b4d36de63",
+      "bytes": 1143
+    },
+    "agent_handoffs/tasks/first_pair_movies_20261202/current_prompt.md": {
+      "sha256": "8c9af585ff77fd445ef6769b4e61c3f889ede65f46fc35be6c65dac0d4d886ce",
+      "bytes": 1110
+    },
+    "agent_handoffs/tasks/first_pair_movies_20261202/claude_report.md": {
+      "sha256": "016354556c585bf2ce8c6b4405b1028f2345c17746cf89c8130d72787505ebe0",
+      "bytes": 482
+    },
+    "agent_handoffs/tasks/first_pair_movies_20261202/codex_review.md": {
+      "sha256": "852d0736950d15bb777ddf3ff86f2c34c0511f66643f40a0cbd775b0ab36eedd",
+      "bytes": 1020
+    },
+    "agent_handoffs/tasks/first_pair_movies_20261202/verification.md": {
+      "sha256": "15be9b5b037f4acf47ef9c9760e372041ffbbc6f2ab97a23593344323a47145c",
+      "bytes": 1005
+    },
+    "agent_handoffs/tasks/first_pair_movies_20261202/orchestration_state.md": {
+      "sha256": "9cd518cac34562426fa062f672f1cbab32a67633bc0ec1a138b75ba1c14c27c4",
+      "bytes": 1040
+    },
+    "agent_handoffs/tasks/first_pair_movies_20261202/OUTPUTS.md": {
+      "sha256": "fd407ea0c8059c3c8bc085215e6170bdd29cfa6e52b4fd52bc3f42b46ec1d667",
+      "bytes": 1100
+    },
+    "agent_handoffs/tasks/first_pair_movies_20261202/render_excerpt.py": {
+      "sha256": "61b653fb01acaded9fc2e808310a3bd82065f4d581e26d8fd923268a3959cb52",
+      "bytes": 12700
+    },
+    "agent_handoffs/tasks/first_pair_movies_20261202/launch_render.py": {
+      "sha256": "bc8f0c210b0ff5cbe0f136ec7522acfee375889cd4c8f155e1c44349329154d8",
+      "bytes": 2230
+    },
+    "agent_handoffs/tasks/first_pair_movies_20261202/launch_claude.py": {
+      "sha256": "7dc8426a7f0bcfccc51033148ba4862b0fe894e405b92a9312c3d6562d694f8d",
+      "bytes": 3205
+    },
+    "agent_handoffs/tasks/first_pair_movies_20261202/artifact_verification.json": {
+      "sha256": "037d2e95646ddd7378885f4edf404e3741ac2a19973fadd7624dbb1130c787ea",
+      "bytes": 2442
+    },
+    "agent_handoffs/tasks/first_pair_movies_20261202/render_command_02.json": {
+      "sha256": "e83e32d99ee5295e77729a5ed274c93844559c309aab86515de7176e996ff9ac",
+      "bytes": 1290
+    },
+    "agent_handoffs/tasks/paired_rotated_crop_runs_20261201/orchestration_state.md": {
+      "sha256": "b614d75c98a3a5d68401305cb54394b29deaa1ccc4174502af846aa76861e239",
+      "bytes": 4686
+    }
+  },
+  "excluded": "all actual simulation/movie/PNG/NPZ payloads and raw logs; unrelated work; original active runtime/helper controls unchanged"
+}
