@@ -1,0 +1,125 @@
+{
+  "utc": "2026-12-02T01:48:06.047890+00:00",
+  "water_frames": 98,
+  "source_frame_range": [
+    27,
+    124
+  ],
+  "reference": "water_start after wind1, before rain",
+  "reference_bitwise_identical_to_wind_boundary": true,
+  "native_water_time_s": 2723.5999999999913,
+  "previous_four_movies_unchanged": true,
+  "source_archive_unchanged": true,
+  "movies": [
+    {
+      "scope": "water_1 only, including recession",
+      "complete": true,
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/first_pair_movies_01_LOCAL_ONLY/first_water_only_delta_elevation.mp4",
+      "sha256": "b90bf044d7f976ec4b422864f063fec4e0b900067de68d215eb1cd99f6d15c5d",
+      "bytes": 194805,
+      "frames": 98,
+      "fps": 6,
+      "duration_s": 16.333333333333332,
+      "native_start_s_hex": "0x1.c200000000000p+12",
+      "native_end_s_hex": "0x1.361ccccccccc8p+13",
+      "native_water_duration_s": 2723.5999999999913,
+      "reference": "water_start, bitwise identical to preceding accepted wind_1 boundary",
+      "reference_frame": "frame_000027.npz",
+      "reference_frame_sha256": "e935ac190e1bb2c9dd1c8121ec703b8d420c4ea05218a7275bbd22af2b348d7c",
+      "reference_array_sha256": "7dcf997c06bdc18668ffd61b33307e90f28c0e5dfe6ca27ec708f318594e717e",
+      "history_manifest_sha256": "d32e549564057d231eefc90d23d6cf19d01eb1ff34bee2c006ad019f292e1434",
+      "source_unchanged": true,
+      "original_movies_untouched": true,
+      "delta_bounds_mm": [
+        -0.30225472210076987,
+        0.30225472210076987
+      ],
+      "realized_delta_extrema_mm": [
+        -0.006405311296475702,
+        0.30225472210076987
+      ],
+      "interpolation": false,
+      "equal_playback_per_snapshot": true,
+      "CPU_only": true,
+      "render_source_sha256": "51ac5e8ba73ce5f8cba5d6cb0a40831ce42266899afa5288aee515a72ca9d5b0"
+    },
+    {
+      "scope": "water_1 only, including recession",
+      "complete": true,
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/first_pair_movies_01_LOCAL_ONLY/first_water_only_delta_elevation_symlog.mp4",
+      "sha256": "a368f10d76d49541f78e492531400ab8c162d57980c7fd1573cf1853a2298ee9",
+      "bytes": 3929834,
+      "frames": 98,
+      "fps": 6,
+      "duration_s": 16.333333333333332,
+      "native_start_s_hex": "0x1.c200000000000p+12",
+      "native_end_s_hex": "0x1.361ccccccccc8p+13",
+      "native_water_duration_s": 2723.5999999999913,
+      "reference": "water_start, bitwise identical to preceding accepted wind_1 boundary",
+      "reference_frame": "frame_000027.npz",
+      "reference_frame_sha256": "e935ac190e1bb2c9dd1c8121ec703b8d420c4ea05218a7275bbd22af2b348d7c",
+      "reference_array_sha256": "7dcf997c06bdc18668ffd61b33307e90f28c0e5dfe6ca27ec708f318594e717e",
+      "history_manifest_sha256": "d32e549564057d231eefc90d23d6cf19d01eb1ff34bee2c006ad019f292e1434",
+      "source_unchanged": true,
+      "original_movies_untouched": true,
+      "delta_bounds_mm": [
+        -0.30225472210076987,
+        0.30225472210076987
+      ],
+      "realized_delta_extrema_mm": [
+        -0.006405311296475702,
+        0.30225472210076987
+      ],
+      "interpolation": false,
+      "equal_playback_per_snapshot": true,
+      "CPU_only": true,
+      "color_scale": "symlog",
+      "linear_threshold_mm": 0.0001,
+      "render_source_sha256": "ea7a11b10d9756d5f55dff3c9634b8d061a91a804960a8c6c18bdbab50f1e21b"
+    }
+  ],
+  "ffprobe": {
+    "decoded_frames_each": 98,
+    "fps": "6/1",
+    "duration_s": 16.333333,
+    "codec": "h264",
+    "dimensions": [
+      780,
+      860
+    ]
+  },
+  "visual_check": "actual decoded symlog video frame checked; phase/time/reference/sign/units/scale legible; preview extracted from exact final encoded frame",
+  "native_model_pid": 1808960,
+  "native_model_start_ticks": "96312035",
+  "native_guard": "supervising",
+  "native_wind_blocks": 33,
+  "model_not_signalled_or_restarted": true,
+  "sediment_export_estimate": {
+    "method": "read-only native MAPLE bed_inventory_change_by_class_kg on complete saved pre/post-water bed mass holders",
+    "estimate_type": "provisional mass-balance inference; direct accepted SYRUP export audit remains in live runner until final result",
+    "bed_loss_by_class_kg": [
+      1.594434658453129
+    ],
+    "bed_before_by_class_kg": [
+      20536433.060814433
+    ],
+    "bed_after_by_class_kg": [
+      20536431.466379777
+    ],
+    "mobile_before_by_class_kg": [
+      0.0
+    ],
+    "mobile_after_by_class_kg": [
+      0.0
+    ],
+    "accepted_water_steps": 70334,
+    "conservative_native_roundoff_bound_using_four_calls_per_step_kg": 0.005131646287752229,
+    "bound_call_count": 281340,
+    "direct_native_outlet_export_record_read": false,
+    "grain_classes": 1,
+    "source_before": "boundary_wind_1_LOCAL_ONLY.npz",
+    "source_after": "boundary_water_1_LOCAL_ONLY.npz",
+    "model_not_modified": true
+  },
+  "source_review": "b0c9a32c-908a-4f0c-8b47-f5a3f7706fb8 ACCEPT"
+}

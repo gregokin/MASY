@@ -1,0 +1,11 @@
+{
+  "utc": "2026-12-02T01:36:41.345837+00:00",
+  "git_head": "141e1546cc8309376c48f1ef116e93c00acf9556",
+  "source_complete_excerpt": "/home/okin/MASY/agent_handoffs/tasks/first_pair_movies_20261202/history_01_LOCAL_ONLY",
+  "source_manifest_sha256": "d32e549564057d231eefc90d23d6cf19d01eb1ff34bee2c006ad019f292e1434",
+  "output_directory": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/first_pair_movies_01_LOCAL_ONLY",
+  "reference": "first water_start frame after completed wind, before rain; all subsequent water_1 rain/recession frames through accepted boundary",
+  "scope": "new output only, preserve original movies/live model/helper/source/forcing",
+  "model_pid": 1808960,
+  "model_start_ticks": "96312035"
+}

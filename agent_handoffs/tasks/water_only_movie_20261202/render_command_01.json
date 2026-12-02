@@ -1,0 +1,26 @@
+{
+  "command": [
+    "/usr/bin/timeout",
+    "--signal=TERM",
+    "--kill-after=5s",
+    "600s",
+    "/usr/bin/nice",
+    "-n",
+    "10",
+    "/home/okin/MAPLE/.venv/bin/python",
+    "-I",
+    "-B",
+    "/home/okin/MASY/agent_handoffs/tasks/water_only_movie_20261202/render_water_delta.py",
+    "--history",
+    "/home/okin/MASY/agent_handoffs/tasks/first_pair_movies_20261202/history_01_LOCAL_ONLY",
+    "--history-sha256",
+    "d32e549564057d231eefc90d23d6cf19d01eb1ff34bee2c006ad019f292e1434",
+    "--preprocessing-source",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/preprocessing_imports.py",
+    "--preprocessing-sha256",
+    "a987e1ebdaa7a36454842a7a7422550dc8f0d281bb91a7be67f63d7e7ce58a27",
+    "--output",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/first_pair_movies_01_LOCAL_ONLY"
+  ],
+  "source_sha256": "51ac5e8ba73ce5f8cba5d6cb0a40831ce42266899afa5288aee515a72ca9d5b0"
+}

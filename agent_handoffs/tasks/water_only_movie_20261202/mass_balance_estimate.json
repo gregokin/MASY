@@ -1,0 +1,27 @@
+{
+  "method": "read-only native MAPLE bed_inventory_change_by_class_kg on complete saved pre/post-water bed mass holders",
+  "estimate_type": "provisional mass-balance inference; direct accepted SYRUP export audit remains in live runner until final result",
+  "bed_loss_by_class_kg": [
+    1.594434658453129
+  ],
+  "bed_before_by_class_kg": [
+    20536433.060814433
+  ],
+  "bed_after_by_class_kg": [
+    20536431.466379777
+  ],
+  "mobile_before_by_class_kg": [
+    0.0
+  ],
+  "mobile_after_by_class_kg": [
+    0.0
+  ],
+  "accepted_water_steps": 70334,
+  "conservative_native_roundoff_bound_using_four_calls_per_step_kg": 0.005131646287752229,
+  "bound_call_count": 281340,
+  "direct_native_outlet_export_record_read": false,
+  "grain_classes": 1,
+  "source_before": "boundary_wind_1_LOCAL_ONLY.npz",
+  "source_after": "boundary_water_1_LOCAL_ONLY.npz",
+  "model_not_modified": true
+}

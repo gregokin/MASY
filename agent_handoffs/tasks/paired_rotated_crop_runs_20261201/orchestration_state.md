@@ -23,3 +23,8 @@ User specifies40hours PER scheduled wind/water event and requires no lost progre
 ## First-pair movie excerpt completed —2026-12-02UTC
 
 New first_pair_movies_01_LOCAL_ONLY contains separate total/delta elevation, surface-water depth and combined three-panel MP4s for the first accepted wind_1/water_1 pair only.125frames,6fps,20.83s each, native elapsed0–9923.6s including recession. All frames/metadata preserved and all fourfilesdecoded; source-only Claude ACCEPT. Separate diagnostic excerpt and source/reports in ../first_pair_movies_20261202/. Original native model/history/helpers/source/queue unchanged; full-scenario movie/comparison still pending.
+
+
+## Water-only delta movie —2026-12-02UTC
+
+first_pair_movies_01_LOCAL_ONLY now also has first_water_only_delta_elevation.mp4 and separately labelled first_water_only_delta_elevation_symlog.mp4.98water_1frames only, reference post-wind/pre-rain actualsurface, rain+recession through9923.6s,16.33s playback; no wind frames. Old4movies unchanged, allnewfilesdecoded/source-onlyClaude ACCEPT. Source/reports ../water_only_movie_20261202/. About1.6kgfirstwater sediment export is a provisional native-bed mass-balance inference; exact direct SYRUP outlet tally awaits nativefinalreport, do not replace finalcomparison with estimate. Original native model/helper/source/queue unchanged.

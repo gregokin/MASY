@@ -1,0 +1,1 @@
+Independent source-only review50187aed-f782-4cf5-be1b-5989f3aa5ba7 ACCEPT42.8800s; source-only optional-scale followupb0c9a32c-908a-4f0c-8b47-f5a3f7706fb8 ACCEPT24.3230s. Both exit0/reaped, exact help/command/session/PID/start/submitted hashes/raw separate stdout/stderr archived locally. Read/Glob/Grep only; no actual model/terrain/NPZ/movie/PNG payloads or raw model logs shared.

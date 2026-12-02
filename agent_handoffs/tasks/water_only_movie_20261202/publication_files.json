@@ -1,0 +1,21 @@
+{
+  "files": {
+    "agent_handoffs/tasks/water_only_movie_20261202/baseline.json": "b87ffc65e7f83803958c499c5c2ac9ee8240e648a4cb74192e1f076fadda8306",
+    "agent_handoffs/tasks/water_only_movie_20261202/current_prompt.md": "1de7a620e925a4e9e57680aa8b42cf97007436b35a7280310e290834f9988f8a",
+    "agent_handoffs/tasks/water_only_movie_20261202/claude_report.md": "9a770eaf46f7d1da014fc06dfd0b2a4427a14f54e52354385dde2832ad338931",
+    "agent_handoffs/tasks/water_only_movie_20261202/codex_review.md": "3664c792391e95ff13e75171e6f7397e4d5382f9da727a76c761e544f5e05964",
+    "agent_handoffs/tasks/water_only_movie_20261202/verification.md": "5441ae2c4af539d7a42532200a48745372bf2e4a23aea89b974363dfdab89fdf",
+    "agent_handoffs/tasks/water_only_movie_20261202/orchestration_state.md": "7e939dd6834c8960b87362e90887263d4a6855f0d45d6f672951f62bc0e22568",
+    "agent_handoffs/tasks/water_only_movie_20261202/OUTPUTS.md": "71462eb9fbbb2aa1048f98e47220ef699bf330e2382f6b1dbfbb8e6183627b8a",
+    "agent_handoffs/tasks/water_only_movie_20261202/render_water_delta.py": "ea7a11b10d9756d5f55dff3c9634b8d061a91a804960a8c6c18bdbab50f1e21b",
+    "agent_handoffs/tasks/water_only_movie_20261202/launch_render.py": "bc8f0c210b0ff5cbe0f136ec7522acfee375889cd4c8f155e1c44349329154d8",
+    "agent_handoffs/tasks/water_only_movie_20261202/launch_claude.py": "7dc8426a7f0bcfccc51033148ba4862b0fe894e405b92a9312c3d6562d694f8d",
+    "agent_handoffs/tasks/water_only_movie_20261202/render_command_01.json": "6cfdecb0a4bac90578a0b6b6d777da2034fe52cacbce51ac035e87614e29b68d",
+    "agent_handoffs/tasks/water_only_movie_20261202/render_command_02.json": "8de491fac322ce0da1c96b60becbddab00164c1714e775b52b8096b873f953fd",
+    "agent_handoffs/tasks/water_only_movie_20261202/artifact_verification.json": "16f5637578dd3b406dec78881bf9a975e3b97b707a4755b8cd7f953adfb3906b",
+    "agent_handoffs/tasks/water_only_movie_20261202/mass_balance_estimate.json": "807c7482d76b14cfc5d24837166273d72ae7e06d4262191161e98edfade31f8d",
+    "agent_handoffs/tasks/paired_rotated_crop_runs_20261201/orchestration_state.md": "adb909c0dfa9af548b220f4ad70cdb11502362ca34e766046f7675026c188c06"
+  },
+  "payloads_excluded": true,
+  "original_native_controls_unchanged": true
+}
