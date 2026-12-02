@@ -35,8 +35,37 @@ runner uses `record()`, `recheck()` and `source_profile`. The LEAF provenance in
 runtime record is copied into the result and otherwise unused.
 
 Arguments: `--inputs PATH --inputs-sha256 SHA --output NEWDIR --run-dir EXISTING`, plus
-two optional flags: `--failure-diagnostics` (opt-in holder dump on failure) and
+optional flags: `--failure-diagnostics` (opt-in holder dump on failure) and
 `--no-boundary-diagnostics` (skip the per-boundary inspection dumps).
+
+`--detailed-water-diagnostics` adds an exclusively created local
+`water_diagnostics_LOCAL_ONLY.jsonl` journal (4 GiB aggregate cap, rotated into
+128 MiB parts without dropping any record). An observational
+instance adapter calls the original native `PondEvent.step` exactly once with
+unchanged arguments and returns its result or re-raises its exception unchanged.
+It records every escaping step exception with its full traceback, native clock,
+attempted timestep and rainfall, including attempts beyond the native evolve
+result's first-100-message limit. It restores the original method slot after
+each evolve call. Every evolve result records the native rejection counts and
+retained messages, stop reason, native timings and the last accepted record's
+scalar/array metadata. No device arrays are downloaded during stepping.
+Accepted water audits are written immediately, before later events can fail.
+
+On failure the runner also saves the last accepted native water state and
+floating payload arrays, structure, timestep-cap metadata and best-effort native
+audit in `active_water_last_accepted_LOCAL_ONLY.{npz,json}`. These are bounded
+local inspection files, **not restart checkpoints**. Failure to write detailed
+evidence stops further stepping and is reported; it never permits an incomplete
+water event to finish. Original physics, tolerances, state and inputs are unchanged.
+Full stdout/stderr must also be retained by the launcher. All these diagnostics
+may contain simulation payloads and remain local under source-only review.
+
+The optional diagnostic `--replay-reference PATH --replay-reference-sha256 SHA`
+gate requires the original accepted `wind_1`, `water_1`, `wind_2` snapshot hashes
+and exact native clocks. Before advancing beyond each replayed boundary it
+checks every saved array bitwise against that original. A mismatch stops the
+diagnostic replay before another event; inspection files are never loaded into
+the native water authority. This gate requires detailed and boundary diagnostics.
 
 ## Inputs
 

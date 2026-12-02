@@ -542,6 +542,10 @@ class _Run:
         self.water_export_exact = Fraction(0)
         self.sediment_export_exact = None
         self.wind_export_exact = self.wind_input_exact = None
+        self.water_debug = self.active_water_event = self.active_water_state = None
+        if getattr(args, "detailed_water_diagnostics", False):
+            from masy.water_diagnostics import WaterDiagnostics
+            self.water_debug = WaterDiagnostics(out / "water_diagnostics_LOCAL_ONLY.jsonl")
 
     # -- records -------------------------------------------------------------------------------
     def progress(self, **extra):
@@ -553,10 +557,26 @@ class _Run:
 
     def failure(self, exc):
         """Truthful failure record. Never complete; diagnostic I/O cannot mask the original error."""
+        import traceback
         record = dict(profile=PROFILE, complete=False, physical_complete=False, stage=self.stage,
             active_event=self.active_event, accepted_events=list(self.accepted), counters=dict(self.counters),
             error_type=type(exc).__name__, error_code=getattr(exc, "code", None), error_detail=str(exc)[:2000],
             recoverable_combined_checkpoint=False, json_is_restart=False)
+        if self.water_debug is not None:
+            record["full_traceback"] = "".join(traceback.format_exception(exc))
+            record["water_diagnostic_log"] = self.water_debug.path.name
+            record["water_diagnostic_parts"] = [p.name for p in self.water_debug.parts]
+            record["water_diagnostic_error"] = None if self.water_debug.failed is None else str(self.water_debug.failed)
+            # Persist the small error evidence before any large failure-only I/O.
+            record["diagnostics_pending"] = True
+            try:
+                _write_json(self.out / "failure.json", record)
+            except Exception:  # noqa: BLE001 - preserve the native failure
+                pass
+            try:
+                record["active_water_inspection"] = self.save_active_water_diagnostic()
+            except BaseException as inner:  # noqa: BLE001 - preserve the original failure
+                record["active_water_inspection_error"] = f"{type(inner).__name__}: {inner}"
         try:
             head = None if self.lineage is None else self.lineage.head
             record["head"] = None if head is None else dict(kind=type(head).__name__, role=getattr(head, "role", None),
@@ -575,6 +595,7 @@ class _Run:
             except BaseException as inner:  # noqa: BLE001 - the original error stays authoritative
                 record["failure_diagnostic_error"] = f"{type(inner).__name__}: {inner}"[:500]
         try:
+            record["diagnostics_pending"] = False
             _write_json(self.out / "failure.json", record)
         except Exception:  # noqa: BLE001
             pass
@@ -649,6 +670,95 @@ class _Run:
         except Exception as exc:  # noqa: BLE001 - inspection I/O; physics is unaffected and the gap is reported
             self.diagnostics.append(dict(label=label, error=f"{type(exc).__name__}: {exc}"[:500]))
 
+    def save_active_water_diagnostic(self):
+        """Bounded last-accepted native arrays/metadata; inspection only, never a restart."""
+        import numpy as np
+        from maple.core.backend import to_host
+        from masy.gpu_contract import leaves
+        from masy.water_diagnostics import metadata
+        state, event = self.active_water_state, self.active_water_event
+        if state is None or event is None:
+            return None
+        payload = event.vertical.current_payload(state.hydraulic.soil_water_m)
+        rows = leaves(state, "state") + leaves(payload, "floating_payload")
+        need = sum(int(a.nbytes) for _, a in rows)
+        if self.diagnostic_bytes + need > MAX_DIAGNOSTIC_BYTES:
+            raise PairedRunError("diagnostic", "active inspection exceeds the run's diagnostic byte budget")
+        # Failure-only download. No physical commit, finalizer, integration or reset.
+        self.policy.admit(self.held_host() + 2 * need + (16 << 20), 1 << 20, "active water inspection")
+        path = self.out / "active_water_last_accepted_LOCAL_ONLY.npz"
+        arrays = {f"array_{i}": np.asarray(to_host(a)) for i, (_, a) in enumerate(rows)}
+        with path.open("xb") as stream:
+            np.savez_compressed(stream, **arrays)
+        del arrays
+        self.diagnostic_bytes += need
+        description = dict(combined_restart=False, complete=False,
+            scope="last-accepted native water state; inspection only, not a native checkpoint",
+            event_id=self.active_event, time_s_hex=float(state.t_s).hex(),
+            array_paths={f"array_{i}": name for i, (name, _) in enumerate(rows)},
+            state=metadata(state), floating_payload=metadata(payload),
+            control=metadata(event.control), completion_policy=metadata(event.policy),
+            last_accepted_record=metadata(self.water_debug.last_record))
+        try:
+            n = int(state.hydraulic.depth_m.size)
+            scratch = 4 * int(state.bed.voxel_column.mass_kg.nbytes) + 256 * n + (4 << 20)
+            self.policy.admit(self.held_host() + (8 << 20), scratch, "failure-only native audit")
+            audit = event.audit(state)
+            try:
+                description["native_audit"] = _plain(audit)
+            except (ValueError, PairedRunError):
+                description["native_audit_metadata"] = metadata(audit)
+        except BaseException as exc:  # noqa: BLE001 - an audit refusal is evidence
+            description["native_audit_error"] = f"{type(exc).__name__}: {exc}"
+        info = self.out / "active_water_last_accepted_LOCAL_ONLY.json"
+        _write_json(info, description)
+        sha, size, _ = _read_regular(path, MAX_DIAGNOSTIC_BYTES, keep=False)
+        return dict(file=path.name, sha256=sha, bytes=size, metadata=info.name, combined_restart=False)
+
+    def check_replay_boundary(self, head, event_id):
+        """Optional diagnostic gate: reproduce the original prefix before continuing."""
+        if self.args.replay_reference is None:
+            return
+        import numpy as np
+        import zipfile
+        sha, _, raw = _read_regular(self.args.replay_reference, MAX_MANIFEST_BYTES, keep=True)
+        if sha != self.args.replay_reference_sha256:
+            raise PairedRunError("replay", "reference manifest changed")
+        manifest = json.loads(raw)
+        if set(manifest) != {"schema", "boundaries"} or manifest["schema"] != "masy.water_retry_reference.v1":
+            raise PairedRunError("replay", "invalid replay reference schema")
+        rows = manifest["boundaries"]
+        if set(rows) != {"wind_1", "water_1", "wind_2"}:
+            raise PairedRunError("replay", "exactly three original accepted boundaries required")
+        if event_id not in rows:
+            return
+        ref = rows[event_id]
+        if set(ref) != {"path", "sha256", "time_s_hex"} or float(head.t_s).hex() != ref["time_s_hex"]:
+            raise PairedRunError("replay", "replayed boundary clock differs from original")
+        if _read_regular(ref["path"], MAX_DIAGNOSTIC_BYTES, keep=False)[0] != ref["sha256"]:
+            raise PairedRunError("replay", "original boundary snapshot changed")
+        current = self.out / f"boundary_{event_id}_LOCAL_ONLY.npz"
+        # Bound decompression and the largest paired-array comparison before load.
+        with zipfile.ZipFile(ref["path"]) as old_zip, zipfile.ZipFile(current) as new_zip:
+            sizes = [i.file_size for z in (old_zip, new_zip) for i in z.infolist()]
+            need = sum(sizes)
+        if need > 512 << 20:
+            raise PairedRunError("replay", "reference arrays exceed the bounded comparison layout")
+        self.policy.admit(self.held_host() + need + (16 << 20), 1 << 20, "replay prefix comparison")
+        with np.load(ref["path"], allow_pickle=False) as old, np.load(current, allow_pickle=False) as new:
+            if set(old.files) != set(new.files):
+                raise PairedRunError("replay", "boundary array fields differ")
+            for name in old.files:
+                a, b = old[name], new[name]
+                if (a.dtype != b.dtype or a.shape != b.shape or not np.array_equal(
+                        np.ascontiguousarray(a).view(np.uint8), np.ascontiguousarray(b).view(np.uint8))):
+                    raise PairedRunError("replay", f"original and replayed boundary array differ: {name}")
+        if self.water_debug is not None:
+            self.water_debug.write("replay_boundary_verified", event_id=event_id,
+                time_s_hex=float(head.t_s).hex(), original_snapshot_sha256=ref["sha256"],
+                arrays_bitwise_equal=True)
+            self.water_debug.sync()
+
     # -- checks --------------------------------------------------------------------------------
     def check_boundary(self, head):
         cp = self.policy.gate()
@@ -718,13 +828,27 @@ class _Run:
 
         occurrence, state = lc.begin_occurrence(self.lineage, head, factory, **self.quota())
         event = occurrence.event
+        if self.water_debug is not None:
+            self.active_water_event, self.active_water_state = event, state
         self.frame(state.bed, state.hydraulic.depth_m, state.t_s, "water_start", event_id)
         last_frame, calls, steps = start, 0, 0
         for _ in range(seq["max_event_calls"]):
             end = float(state.t_s) + seq["event_chunk_s"]
             if not math.isfinite(end) or end <= state.t_s:
                 raise PairedRunError("clock_limit", "native event cannot advance")
-            result = event.evolve(state, end, stop_when_quiet=True, max_steps=MAX_NATIVE_STEPS_PER_CALL)
+            call_start = float(state.t_s)
+            if self.water_debug is None:
+                result = event.evolve(state, end, stop_when_quiet=True, max_steps=MAX_NATIVE_STEPS_PER_CALL)
+            else:
+                try:
+                    with self.water_debug.observe_steps(event, event_id=event_id, occurrence_kind=kind):
+                        result = event.evolve(state, end, stop_when_quiet=True, max_steps=MAX_NATIVE_STEPS_PER_CALL)
+                finally:
+                    if self.water_debug.last_state is not None:
+                        self.active_water_state = self.water_debug.last_state
+                self.active_water_state = result.state
+                self.water_debug.evolve_result(result, event_id=event_id, occurrence_kind=kind,
+                                              call=calls + 1, start_s=call_start)
             state = result.state
             calls += 1
             steps += int(result.n_accepted_steps)
@@ -741,6 +865,8 @@ class _Run:
             if result.quiet_ready:
                 retained = event.settle_retaining_water(state)
                 state = retained.state
+                if self.water_debug is not None:
+                    self.active_water_state = state
                 if retained.complete:
                     audit = event.audit(state)
                     boundary = lc.close_occurrence(self.lineage, occurrence, event.completion_capability(retained, state),
@@ -788,6 +914,11 @@ class _Run:
             inventory_before_hex=[float(v).hex() for v in before], inventory_after_hex=[float(v).hex() for v in after],
             topology_sha256=boundary.routing[0].topology_sha256, topology_generation=int(boundary.routing[0].generation),
             native_audit=audit))
+        if self.water_debug is not None:
+            self.water_debug.write("accepted_water_occurrence", occurrence=self.occurrences[-1])
+            self.water_debug.sync()
+            self.active_water_event = self.active_water_state = None
+            self.water_debug.last_state = self.water_debug.last_record = None
         self.progress()
         return boundary
 
@@ -1102,7 +1233,14 @@ def main(argv=None, *, runtime):
     parser.add_argument("--run-dir", required=True)
     parser.add_argument("--failure-diagnostics", action="store_true")
     parser.add_argument("--no-boundary-diagnostics", action="store_true")
+    parser.add_argument("--detailed-water-diagnostics", action="store_true")
+    parser.add_argument("--replay-reference")
+    parser.add_argument("--replay-reference-sha256")
     args = parser.parse_args(argv)
+    if (args.replay_reference is None) != (args.replay_reference_sha256 is None):
+        parser.error("replay reference and external SHA256 must be supplied together")
+    if args.replay_reference is not None and (args.no_boundary_diagnostics or not args.detailed_water_diagnostics):
+        parser.error("replay verification requires boundary and detailed-water diagnostics")
     run_dir = Path(args.run_dir).resolve(strict=True)
     if Path(os.environ.get("CUPY_CACHE_DIR", "")).resolve() != run_dir / "cache/cupy":
         raise ValueError("run directory differs from the cold runtime cache binding")
@@ -1118,6 +1256,9 @@ def main(argv=None, *, runtime):
     except BaseException as exc:
         run.failure(exc)
         raise
+    finally:
+        if run.water_debug is not None:
+            run.water_debug.close()
 
 
 def run(runtime, argv):
@@ -1160,6 +1301,7 @@ def _execute(run, run_dir):
         run.stage = "boundary"
         run.frame(head.bed, head.surface_depth_m, head.t_s, "boundary", event_id)
         run.boundary_diagnostic(head, event_id)
+        run.check_replay_boundary(head, event_id)
         run.recheck_sources()
         run.accepted.append(dict(event_id=event_id, event_type=row["event_type"], clocks=_clock(start, head.t_s)))
         run.active_event = None

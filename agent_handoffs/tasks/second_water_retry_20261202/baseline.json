@@ -1,0 +1,38 @@
+{
+  "utc": "2026-12-02T17:25:17.440550+00:00",
+  "masy_head": "ecc0d1ddda7f6dad23bc7f997624072337228e7e",
+  "status": " M agent_handoffs/orchestration_state.md\n M agent_handoffs/tasks/paired_wind_water_runs_20261130/codex_review.md\n?? Source_audit_result_01.json\n?? agent_handoffs/ready_review_queue_20261027.json\n",
+  "protected_unrelated": {
+    "agent_handoffs/orchestration_state.md": "ac21153658c4b4a415ce237992cdfc9f697fb39a4285bc4d36bee3e0320b3b70",
+    "agent_handoffs/tasks/paired_wind_water_runs_20261130/codex_review.md": "72fec0706176fe05f0d662745eee208c017fbdcae30db31170fa7d72c7d71a99",
+    "Source_audit_result_01.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "agent_handoffs/ready_review_queue_20261027.json": "90204d5ec1f21e778959fab135208668b2d22225cc6abb2ec7ceba81c13940e9"
+  },
+  "authorized": "Retry second water event and save all detailed messages. Serial GPU; source-only automatic Codex-Claude. Preserve original physics/input/source pair.",
+  "scope": [
+    "src/masy/water_diagnostics.py",
+    "src/masy/paired_terrain_runner.py",
+    "tests/test_water_diagnostics.py",
+    "docs/paired_terrain_runner.md",
+    "agent_handoffs/tasks/second_water_retry_20261202"
+  ],
+  "original_lock_sha256": "413a15ee102717265887810bc55161c645bb1bf93029103161499f166a5ba0d8",
+  "no_original_mutation": true,
+  "original_qualification": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/runtime_01/qualification.json",
+    "sha256": "db7a156321fb6080f80791b80f03cab8fb86152dbd607af9f360669d5cfa907f"
+  },
+  "original_inputs_index": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/pair_inputs_02.json",
+    "sha256": "e5573e791f49851d460ae1a489fe20b887357c0515d8f93ace5eca384bef29bd"
+  },
+  "observed_current_interpreter": {
+    "path": "/home/okin/MAPLE/.venv-cupy/bin/python",
+    "sha256": "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410",
+    "version": [
+      3,
+      12,
+      3
+    ]
+  }
+}
