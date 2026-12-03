@@ -239,8 +239,9 @@ whole-run class budget must close within the sum of the native bounds.
   the event state or the head.
 - `boundary_<label>_LOCAL_ONLY.npz`: the six bed holders plus W, J, I, surface depth,
   face fluxes and routing source at the initial boundary and after each event.
-  Inspection only. No native codec is used for the fixed-exterior topology, so
-  `combined_restart_supported` is false. A failed dump is recorded, not fatal.
+  Inspection only. These dumps lack the full native restart metadata. The
+  new accepted-boundary checkpoint is written separately; a failed inspection
+  dump is recorded and does not replace that checkpoint.
 - A movie error is fatal. An error in the opt-in failure dump is recorded next to the
   original error and does not replace it.
 
@@ -274,3 +275,48 @@ performance, long-storm completion or combined persisted restart acceptance. Exa
 commands, source manifests, accepted scopes and later run results belong to
 `agent_handoffs/tasks/paired_wind_water_runs_20261130/`. Actual arrays, terrain, forcing
 and raw model logs remain local.
+
+## Accepted-event restart
+
+The accepted-boundary profile adds a durable native checkpoint at initialization
+and after each fully accepted wind or water event, before the next event starts.
+`last_checkpoint.json` names the latest MASY envelope and its external SHA256.
+The envelope binds the exact native file seal, event cursor, input/source/runtime
+identities, original routing reference, outlet closure history, exact clocks,
+export ledgers and receipts. Native SYRUP serializes and restores all physical
+state; MASY does not implement a second water or sediment model.
+
+Within the qualified cold worker invocation, pass `--restart-from ENVELOPE.json`
+and `--restart-sha256 SHA256`, the same immutable inputs, and a fresh output/run
+directory. The same locked source pair, interpreter, physical GPU and device
+class are required. The runner starts the next unexecuted event at the saved
+native clock. Earlier wind, rain, export and growth are not replayed. Old
+checkpoint files and referenced outputs remain retained. `--checkpoint-dir`
+selects the new checkpoint destination; the default is `OUTPUT/restart`.
+
+`--checkpoint-only` validates initialization or restore, writes its native
+checkpoint and envelope, then exits before the event loop. Its report states
+`physical_event_executed=false`. This supports fresh-process restore checks
+without starting an expensive storm.
+
+This profile is bare, dense CUDA only, with no active/pending water event, daily
+bridge, preferential operator, vegetation or wind-mobile inventory. A failed
+water event restarts from the preceding accepted event boundary, so its rain is
+reapplied only within the new output lineage. An unfinished transport state is
+never labeled complete. Source changes require a separately validated migration;
+there is no automatic rebinding to a new upstream checkout.
+
+The historical wind2 inspection dump requires the separately named
+`--legacy-wind2-evidence FILE --legacy-wind2-evidence-sha256 SHA256` migration.
+It checks all saved physical arrays bitwise, preserves layered water, matrix
+wetting/intake, ponded water, face fluxes and the actual carried routing
+generation, and authenticates the accepted prefix and fixed exterior/closure
+evidence. It creates a new native context and accounting epoch at wind2. The
+historical commit counter and prefix export audits were not saved; the migration
+reports them as unknown, uses a fresh metadata counter with fresh caches, and
+cannot claim complete historical export accounting. New checkpoints retain
+these fields exactly. This limited importer is not a general NPZ restart reader.
+
+Qualification status and exact accepted source hashes are recorded in
+`agent_handoffs/tasks/accepted_boundary_restart_20261202/verification.md`;
+a source candidate is not a completed computational qualification.

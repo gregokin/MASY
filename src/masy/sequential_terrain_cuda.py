@@ -65,16 +65,20 @@ def _sources():
 
 
 def _source(source, admission):
+    return _source_for_digest(source, admission, SYRUP_PACKAGE_SHA256)
+
+
+def _source_for_digest(source, admission, syrup_package_sha256):
     from maple_syrup import native_case_profile as ncp
     if type(source) is not ncp.NativeSourceProfile or type(admission) is not ncp.NativeCaseAdmission:
         raise dw.DailyWindError("native_source", "genuine native terrain source and admission required")
     source.recheck()
     admission.recheck()
-    if (SYRUP_PACKAGE_SHA256 == "0" * 64 or not source.device_runtime_capability
+    if (syrup_package_sha256 == "0" * 64 or not source.device_runtime_capability
             or source.profile != ncp.TERRAIN_CUDA_PROFILE_NAME
             or admission.profile_name != source.profile or source.maple_commit != MAPLE_COMMIT
             or source.package_digest != MAPLE_PACKAGE_SHA256
-            or source.syrup_package_digest != SYRUP_PACKAGE_SHA256
+            or source.syrup_package_digest != syrup_package_sha256
             or admission.bundle_id != source.bundle_id
             or admission.package_digest != source.package_digest
             or admission.syrup_package_digest != source.syrup_package_digest):
@@ -101,13 +105,19 @@ class SequentialTerrainWindExecutor(terrain.TerrainCudaWindExecutor):
 
 def prepare_sequential_wind_cuda(source, admission, context, *, limits, policy, block_observer=None):
     """Admit explicit engineering caps without changing the native case's laws."""
+    return _prepare_sequential_wind_cuda(source, admission, context, limits=limits, policy=policy,
+        block_observer=block_observer, executor_class=SequentialTerrainWindExecutor)
+
+
+def _prepare_sequential_wind_cuda(source, admission, context, *, limits, policy, block_observer,
+                                  executor_class):
     import numpy as np
     from maple.core.backend import to_device_tree
     if (type(limits) is not dw.DailyWindLimits or type(policy) is not GpuPolicy
             or (block_observer is not None and not callable(block_observer))):
         raise dw.DailyWindError("limits", "explicit caps, CUDA policy and optional diagnostic callback required")
     cp = policy.gate()
-    facts = _source(source, admission)
+    facts = executor_class._source_identity(source, admission)
     n = dw._native()
     if type(context) is not n.BedContext:
         raise dw.DailyWindError("context", "genuine native BedContext required")
@@ -131,10 +141,10 @@ def prepare_sequential_wind_cuda(source, admission, context, *, limits, policy, 
     h, d = footprint(admission.compiled.threshold_modifier_state)
     policy.admit(h + (4 << 20), d + h + fraction.nbytes, "sequential wind static placement")
     threshold = to_device_tree(admission.compiled.threshold_modifier_state, cp)
-    identity = dict(profile=PROFILE, source=facts, wrapper_sources=_sources(), limits=limits.as_record(),
+    identity = dict(profile=executor_class.profile, source=facts, wrapper_sources=executor_class._wrapper_identity(), limits=limits.as_record(),
                     policy=policy.record(), config=dw._sha(dw._canonical(np, cfg, "config")),
                     prescribed_sha256=dw._prescribed_digest(admission.compiled), terrain=terrain_identity)
-    result = SequentialTerrainWindExecutor(source, admission, context, limits, policy, threshold,
+    result = executor_class(source, admission, context, limits, policy, threshold,
                                           fraction.copy(), identity)
     result._block_observer = block_observer
     return result

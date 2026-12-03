@@ -542,6 +542,11 @@ class _Run:
         self.water_export_exact = Fraction(0)
         self.sediment_export_exact = None
         self.wind_export_exact = self.wind_input_exact = None
+        self.closure_history = []
+        self.next_event_index = 0
+        self.parent_restart_sha256 = None
+        self.restart_epoch = dict(kind="original", prefix_accounting_complete=True)
+        self.restart_parent_outputs = None
         self.water_debug = self.active_water_event = self.active_water_state = None
         if getattr(args, "detailed_water_diagnostics", False):
             from masy.water_diagnostics import WaterDiagnostics
@@ -791,6 +796,7 @@ class _Run:
         head, receipt = outlets.close_uphill_boundary_outlets(self.lineage, head, self.context,
                                                               max_cells=MAX_CELLS, **self.quota())
         receipt = _plain(receipt)
+        self.closure_history.append(receipt)
         raw = json.dumps(receipt, sort_keys=True, allow_nan=False)
         self.counters["outlet_closure_calls"] += 1
         closed = len(receipt.get("closed_faces", ()))
@@ -1024,7 +1030,7 @@ def _prepare(run):
     from maple_syrup.pond_network import build_pond_topology
     from maple_syrup.rainfall import constant_rainfall
     from maple_syrup.subsurface import default_host_available_bytes
-    from masy import sequential_terrain_cuda as seq
+    from masy import paired_restart_wind as seq
     from masy.daily_wind import DailyWindLimits
     from masy.gpu_contract import GpuPolicy, footprint
 
@@ -1137,10 +1143,12 @@ def _prepare(run):
     quota = dict(available_bytes_fn=policy.device_available_bytes_fn, reserve_bytes=policy.device_reserve_bytes,
         memory_budget_bytes=policy.max_device_bytes, host_available_bytes_fn=policy.host_available_bytes_fn,
         host_reserve_bytes=policy.host_reserve_bytes, host_memory_budget_bytes=policy.max_host_bytes)
-    owner = nfs.initialize_native_floating_soil(nfs.NativeBed(bed.voxel_column, bed.active_layer, g, context.grain_classes,
-        context.mass_resolution_kg, mask), config, initial_relative_saturation=0.25, **quota)
-    if np.min(owner.depth_m[mask.reshape(-1)]) < 0.3:
-        raise PairedRunError("soil", "the equal nominal-layer diffusion mapping requires the full modeled soil depth")
+    owner = None
+    if args.restart_from is None and args.legacy_wind2_evidence is None:
+        owner = nfs.initialize_native_floating_soil(nfs.NativeBed(bed.voxel_column, bed.active_layer, g, context.grain_classes,
+            context.mass_resolution_kg, mask), config, initial_relative_saturation=0.25, **quota)
+        if np.min(owner.depth_m[mask.reshape(-1)]) < 0.3:
+            raise PairedRunError("soil", "the equal nominal-layer diffusion mapping requires the full modeled soil depth")
     run.sediment = native_sediment(context, cp)
     run.event_control = PondEventControl(backend="cuda", time=ExperimentalControl(
         max_dt_s=0.2, min_dt_s=1 / 1024, max_retries=12, max_steps=MAX_NATIVE_STEPS_PER_CALL))
@@ -1166,18 +1174,51 @@ def _prepare(run):
                          topology if carried_topology is None else carried_topology, control=run.event_control,
                          policy=run.completion, splash=None, floating_vertical=vertical)
 
+    run.checkpoint_factory, run.original_topology = initial_factory, topology
+    from masy.paired_restart import canonical, digest
+    run.restart_identity = dict(schema="masy.paired_restart_identity.v1", source_lock_sha256=facts["lock_sha256"],
+        device_uuid=policy.physical_uuid, input_manifest_sha256=args.inputs_sha256,
+        genesis_manifest_sha256=manifest["genesis"]["manifest_sha256"], case_identity_sha256=admission.case_identity_sha256,
+        prepared_case_fingerprint=prepared_fingerprint, soil_config_sha256=config.sha256,
+        original_topology_sha256=topology.topology_sha256, original_identity_sha256=topology.identity_sha256,
+        sequence_sha256=digest(canonical(run.sequence)))
+
     run.handoff_limits = wh.WindHandoffLimits(max_cells=MAX_CELLS, max_voxels=MAX_VOXELS, max_classes=1,
         max_batch_cells=BATCH_CELLS, max_scan_bytes=MAX_DEVICE_BYTES, max_candidate_bytes=MAX_DEVICE_BYTES,
         max_receipt_bytes=MAX_RECEIPT_BYTES, max_cohorts=MAX_COHORTS)
     if cfg.particle_transport.max_active_cohorts > MAX_COHORTS:
         raise PairedRunError("limits", "the configured native cohort pool exceeds the explicit 1.5M cap")
     initial_inventory = run.inventory(bed)
-    lineage, boundary, run.wind_context = wh.start_wind_boundary(owner, bed, initial_factory, bed_context=context,
-        limits=run.handoff_limits, batch_cells=BATCH_CELLS, terrain_source=run.terrain_source, **quota)
-    if lineage.head is not boundary or boundary.role != "boundary" or float(boundary.t_s).hex() != (0.0).hex():
-        raise PairedRunError("interface", "native initialization did not publish a complete boundary at clock 0")
-    run.lineage = lineage
-    run.native = run.footprint_of(boundary)
+    run.sediment_export_exact = [Fraction(0)]
+    run.wind_export_exact, run.wind_input_exact = [Fraction(0)], [Fraction(0)]
+    restored_setup = None
+    if args.restart_from is not None:
+        from masy.paired_restart import read_restart, restore_restart
+        envelope, receipts, child = read_restart(args.restart_from, args.restart_sha256,
+                                                expected_identity=run.restart_identity)
+        boundary = restore_restart(run, envelope, receipts, child)
+        run.next_event_index = envelope["next_event_index"]
+        run.parent_restart_sha256 = args.restart_sha256
+        initial_inventory = np.array([float.fromhex(v) for v in envelope["initial_inventory_hex"]])
+        restored_setup = envelope["setup"]
+    elif args.legacy_wind2_evidence is not None:
+        from masy.paired_legacy_recovery import evidence, recover_wind2
+        selected = evidence(args.legacy_wind2_evidence, args.legacy_wind2_evidence_sha256,
+            input_sha256=args.inputs_sha256, genesis_sha256=manifest["genesis"]["manifest_sha256"])
+        initial_inventory = recover_wind2(run, bed, config, manifest=selected, initial_inventory=initial_inventory)
+        run.next_event_index = 3
+        boundary = run.lineage.head
+        epoch_holders = dict(voxel_column=boundary.bed.voxel_column, active_layer=boundary.bed.active_layer,
+            sediment_availability=boundary.bed.sediment_availability, committed_topography=boundary.bed.committed_topography,
+            sediment_ledger=boundary.bed.ledger, water=boundary.bed.water, fixed_base=context.fixed_base, domain=context.domain)
+        host_digest = holder_digest(epoch_holders, context.initial_available_fraction, to_host)
+    else:
+        lineage, boundary, run.wind_context = wh.start_wind_boundary(owner, bed, initial_factory, bed_context=context,
+            limits=run.handoff_limits, batch_cells=BATCH_CELLS, terrain_source=run.terrain_source, **quota)
+        if lineage.head is not boundary or boundary.role != "boundary" or float(boundary.t_s).hex() != (0.0).hex():
+            raise PairedRunError("interface", "native initialization did not publish a complete boundary at clock 0")
+        run.lineage = lineage
+        run.native = run.footprint_of(boundary)
     del owner
 
     run.stage = "wind_setup"
@@ -1200,9 +1241,7 @@ def _prepare(run):
                                MAX_DEVICE_BYTES, MAX_RECEIPT_BYTES),
         policy=policy, block_observer=run.observe_block)
 
-    run.sediment_export_exact = [Fraction(0)]
-    run.wind_export_exact, run.wind_input_exact = [Fraction(0)], [Fraction(0)]
-    setup = dict(scenario_kind=kind, shape=[ny, nx], n_active=int(mask.sum()), n_voxels=int(bed.voxel_column.mass_kg.shape[2]),
+    setup = dict(scenario_kind=kind, shape=[ny, nx], n_active=int(mask.sum()), n_voxels=int(boundary.bed.voxel_column.mass_kg.shape[2]),
         dx_m=float(g.dx_m), genesis=dict(directory=str(genesis["directory"]), manifest_sha256=manifest["genesis"]["manifest_sha256"],
             artifacts=genesis["manifest"]["artifacts"], snapshot_metadata=snapshot_meta,
             declared_relaxed_digest_sha256=genesis["manifest"].get("holders", {}).get("relaxed_digest_sha256"),
@@ -1218,6 +1257,20 @@ def _prepare(run):
         wind_context=_plain(run.wind_context.record()), policy=policy.record(),
         limits=dict(handoff=run.handoff_limits.as_record(), max_native_steps_per_call=MAX_NATIVE_STEPS_PER_CALL,
                     batch_cells=BATCH_CELLS, outlet_closure_max_cells=MAX_CELLS))
+    if restored_setup is not None:
+        setup = restored_setup
+    if args.restart_from is not None or args.legacy_wind2_evidence is not None:
+        setup = {**setup, "restart_epoch": run.restart_epoch, "resumed_native_time_s_hex": float(boundary.t_s).hex(),
+                 "next_event_index": run.next_event_index, "earlier_events_reexecuted": False}
+        if args.legacy_wind2_evidence is not None:
+            setup.update(initial_relative_saturation=None, soil_initialization="saved layered water and matrix history",
+                         accounting_epoch_start_s_hex=float(boundary.t_s).hex())
+        run.check_boundary(boundary)
+        if args.restart_from is not None and run.closure_history:
+            with (out / "outlet_closures_LOCAL_ONLY.jsonl").open("x") as stream:
+                for receipt in run.closure_history:
+                    if receipt.get("changed"):
+                        stream.write(json.dumps(receipt, sort_keys=True, allow_nan=False) + "\n")
     return setup, initial_inventory
 
 
@@ -1236,7 +1289,22 @@ def main(argv=None, *, runtime):
     parser.add_argument("--detailed-water-diagnostics", action="store_true")
     parser.add_argument("--replay-reference")
     parser.add_argument("--replay-reference-sha256")
+    parser.add_argument("--checkpoint-dir")
+    parser.add_argument("--restart-from")
+    parser.add_argument("--restart-sha256")
+    parser.add_argument("--legacy-wind2-evidence")
+    parser.add_argument("--legacy-wind2-evidence-sha256")
+    parser.add_argument("--checkpoint-only", action="store_true",
+                        help="publish and verify the initial/restored boundary, then stop before any event")
     args = parser.parse_args(argv)
+    for path, sha in ((args.restart_from, args.restart_sha256),
+                      (args.legacy_wind2_evidence, args.legacy_wind2_evidence_sha256)):
+        if (path is None) != (sha is None):
+            parser.error("restart/recovery paths require their external SHA256")
+    if args.restart_from is not None and args.legacy_wind2_evidence is not None:
+        parser.error("choose checkpoint restore or legacy inspection recovery")
+    if args.replay_reference is not None and (args.restart_from is not None or args.legacy_wind2_evidence is not None):
+        parser.error("prefix replay checks cannot be combined with direct restart")
     if (args.replay_reference is None) != (args.replay_reference_sha256 is None):
         parser.error("replay reference and external SHA256 must be supplied together")
     if args.replay_reference is not None and (args.no_boundary_diagnostics or not args.detailed_water_diagnostics):
@@ -1250,6 +1318,7 @@ def main(argv=None, *, runtime):
     out = Path(args.output)
     out.mkdir(exist_ok=False)
     run = _Run(out, args, facts, runtime)
+    run.checkpoint_dir = Path(args.checkpoint_dir) if args.checkpoint_dir else out / "restart"
     run.selected = selected
     try:
         return _execute(run, run_dir)
@@ -1269,7 +1338,7 @@ def run(runtime, argv):
 def _execute(run, run_dir):
     import cupy as cp
     import numpy as np
-    from masy import sequential_terrain_cuda as seq
+    from masy import paired_restart_wind as seq
     from masy.sequential_movies import SurfaceHistory  # before any model work: an absent module fails early
 
     out, args, facts = run.out, run.args, run.facts
@@ -1287,8 +1356,24 @@ def _execute(run, run_dir):
     run.frame(head.bed, head.surface_depth_m, head.t_s, "initial", None)
     run.boundary_diagnostic(head, "initial")
     run.recheck_sources()
+    from masy.paired_restart import save_restart
+    ref = save_restart(run, run.checkpoint_dir, next_event_index=run.next_event_index,
+                       initial_inventory=initial_inventory, setup=setup)
+    _write_json(out / "last_checkpoint.json", ref)
+    run.progress()
 
-    for row in run.sequence["events"]:
+    if args.checkpoint_only:
+        run.recheck_sources()
+        run.stage = "checkpoint_only"
+        run.progress()
+        _write_json(out / "checkpoint_only.json", dict(source_lock_sha256=facts["lock_sha256"],
+            time_s_hex=float(head.t_s).hex(), next_event_index=run.next_event_index,
+            next_event=(run.sequence["events"][run.next_event_index]["event_id"]
+                        if run.next_event_index < len(run.sequence["events"]) else None),
+            physical_event_executed=False, checkpoint=ref, epoch=run.restart_epoch))
+        return 0
+
+    for row in run.sequence["events"][run.next_event_index:]:
         event_id = run.active_event = row["event_id"]
         start = float(run.lineage.head.t_s)
         if row["event_type"] == "wind":
@@ -1304,6 +1389,10 @@ def _execute(run, run_dir):
         run.check_replay_boundary(head, event_id)
         run.recheck_sources()
         run.accepted.append(dict(event_id=event_id, event_type=row["event_type"], clocks=_clock(start, head.t_s)))
+        run.next_event_index = len(run.accepted)
+        ref = save_restart(run, run.checkpoint_dir, next_event_index=run.next_event_index,
+                           initial_inventory=initial_inventory, setup=setup)
+        _write_json(out / "last_checkpoint.json", ref)
         run.active_event = None
         run.progress()
         print(json.dumps(dict(accepted_event=event_id, physical_end_s_hex=float(head.t_s).hex())), flush=True)
@@ -1318,7 +1407,7 @@ def _execute(run, run_dir):
                                                                     run.wind_export_exact, run.sediment_export_exact)]
     residual = [float(Fraction(float(v)) - x) for v, x in zip(final_inventory, expected)]
     if len(run.accepted) != 4 or not np.all(np.isfinite(final_inventory)) or any(abs(r) > bound for r in residual):
-        raise PairedRunError("accounting", "the whole-run per-class bed/export identity exceeds the summed native bounds")
+        raise PairedRunError("accounting", "the accounting-epoch per-class bed/export identity exceeds the summed native bounds")
     again = verify_genesis(json.loads((out / "inputs/input_manifest.json").read_text())["genesis"])
     if again["manifest"]["artifacts"] != setup["genesis"]["artifacts"]:
         raise PairedRunError("genesis", "the genesis changed during the run")
@@ -1349,7 +1438,9 @@ def _execute(run, run_dir):
             boundary_input_by_class_kg_exact=[_plain(v) for v in run.wind_input_exact])),
         sediment_budget=dict(initial_inventory_hex=setup["initial_inventory_hex"],
             final_inventory_hex=[float(v).hex() for v in final_inventory], residual_by_class_kg=residual,
-            summed_native_bound_kg=bound, closes_within_native_bounds=True),
+            summed_native_bound_kg=bound, closes_within_native_bounds=True,
+            epoch_start_s_hex=setup.get("accounting_epoch_start_s_hex", (0.0).hex()),
+            covers_full_prefix=run.restart_epoch["prefix_accounting_complete"]),
         fixed_outlets=dict(**setup["fixed_outlets"], closure_calls=run.counters["outlet_closure_calls"],
             closure_changes=run.counters["outlet_closure_changes"], faces_closed=run.counters["outlet_faces_closed"],
             closures=run.closures, final_topology_sha256=head.routing[0].topology_sha256,
@@ -1362,7 +1453,9 @@ def _execute(run, run_dir):
         boundary_diagnostics=run.diagnostics,
         boundary_diagnostics_complete=bool(run.diagnostics) and all("error" not in d for d in run.diagnostics),
         plants=False, evapotranspiration=False, daily_hydrology=False, calendar=False, wind_assumes_dry=True,
-        water_reset=False, combined_restart_supported=False, json_is_restart=False, diagnostic_arrays_are_restart=False,
+        water_reset=False, combined_restart_supported=True, json_is_restart=False, diagnostic_arrays_are_restart=False,
+        restart_epoch=run.restart_epoch, prefix_accounting_complete=run.restart_epoch["prefix_accounting_complete"],
+        last_checkpoint=ref,
         scientific_validation_claimed=False, tests_claimed=False, movie_history_complete=False)
     # Preserve truthful native completion even if a final diagnostic write refuses.
     _write_json(out / "physical_result.json", result)
