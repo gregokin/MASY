@@ -1,0 +1,15 @@
+{
+  "schema": "masy.conditional_restart_acceptance_receipt.v1",
+  "utc": "2026-12-03T04:26:58.291256+00:00",
+  "accepted": true,
+  "policy_sha256": "17673e61298ef1aa59cd7e950f7b09cf6efe2664f5b20c24d26bdd8128c1c0b9",
+  "independent_review_sha256": "d136c64fc7f82dc5b51131721668aa66587aca9badc384a96efb931b41807e2c",
+  "review": {
+    "schema": "masy.accepted_restart.independent_review.v1",
+    "verdict": "accept",
+    "findings": [],
+    "reviewed_scope": "exact submitted source-only candidate"
+  },
+  "codex_basis": "preauthorized exact candidate with independently executed CPU/GPU/original-wind2/fresh-process checks plus source-only independent review; no findings",
+  "scope": "publish exact accepted branches and retry water_2 only from saved wind2; no other events or physical parameter changes"
+}

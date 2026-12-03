@@ -1,0 +1,245 @@
+{
+  "utc": "2026-12-03T04:22:00.282166+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/accepted_boundary_restart_20261202/final_review_author",
+  "files": {
+    "REVIEW_SCOPE.md": {
+      "sha256": "12b057200c082365c4b051409964351d215b8e49fac3306fd0911c94802a3512",
+      "bytes": 3836
+    },
+    "docs/paired_terrain_runner.md": {
+      "sha256": "080bbd8651858bc60932bfb13e22c7daed496358801f48a6b1e9b4562cfe5262",
+      "bytes": 18955
+    },
+    "masy/daily_terrain_cuda.py": {
+      "sha256": "cec4fd5fab4051ce8be54f23493ced58c658bc52b0b67ccb205fd6810bc374f7",
+      "bytes": 20350
+    },
+    "masy/daily_wind.py": {
+      "sha256": "ebd4c8f8db9d71852cf2c5ed1d9e4ae62977f0414e777cb6dedf9bbc0b73446c",
+      "bytes": 49350
+    },
+    "masy/gpu_contract.py": {
+      "sha256": "4ccd8fd62e8b171cf978a68b7c8cb56200b8a48616c90c8c186817a7fd4222ab",
+      "bytes": 6882
+    },
+    "masy/paired_legacy_recovery.py": {
+      "sha256": "9cc4df91d77b5c0245a365f51dd1b8096b4ee2e8bf51e741b5777a1a682d122d",
+      "bytes": 15417
+    },
+    "masy/paired_restart.py": {
+      "sha256": "4e48fd1951c7987b641d42a7f6292a112b7042ec0c3aff017907e3303a332a54",
+      "bytes": 15688
+    },
+    "masy/paired_restart_wind.py": {
+      "sha256": "8d115d6410d96a2125103c0956ccf009a43ef1819842224b477af7bfadc6e026",
+      "bytes": 1428
+    },
+    "masy/paired_terrain_runner.py": {
+      "sha256": "330df2983091636c270ee047c278f6256d2bdc10da9a8d5af31418d3dfc7f9a9",
+      "bytes": 94524
+    },
+    "masy/runtime_binary_inventory.py": {
+      "sha256": "6aa0f90cd60260a2e74485b97204a2ef074c2227379a938c6bb8b19bacd01115",
+      "bytes": 2535
+    },
+    "masy/sequential_movies.py": {
+      "sha256": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a",
+      "bytes": 8215
+    },
+    "masy/sequential_terrain_cuda.py": {
+      "sha256": "966c3653f7fe8067acf4a2091d599ee0e5f544005e4817be12459e7f3b0225ce",
+      "bytes": 7819
+    },
+    "masy/triplet_cuda_runtime.py": {
+      "sha256": "4dcc0a868b3f1e49094cd558a0831c288b30b5066aff82a06f7e19e39fa0e749",
+      "bytes": 19552
+    },
+    "masy/triplet_lock.py": {
+      "sha256": "39b8a62dad63c6d2c3914524aacf51d400eb1efe330cdae7260aef2fa38cecf9",
+      "bytes": 37537
+    },
+    "masy/triplet_runtime.py": {
+      "sha256": "be3c8f4b29233880d8ae1977467608421a86ba4a3f981d12fcc43b002c7a56ef",
+      "bytes": 18369
+    },
+    "masy/triplet_terrain_runtime.py": {
+      "sha256": "0d57de04bee5930dde8ef6d83c715870cc815a93c6f0cc4b9425b0cc64949e8b",
+      "bytes": 4282
+    },
+    "masy/water_diagnostics.py": {
+      "sha256": "66d3ac3805e863d296c1cb53db77eb451d002b50006d5716a8afa1ae3d4b90d9",
+      "bytes": 7045
+    },
+    "masy_source.patch": {
+      "sha256": "c7ab583b75c94e7cd517d75970fe1901b8d8e324e165fa1b0e91398514430e93",
+      "bytes": 63212
+    },
+    "native_source.patch": {
+      "sha256": "c537fca3ca08ee29963bea77e9cb35477c60deda86f57d8fa37d1d55248c5577",
+      "bytes": 295059
+    },
+    "orchestration/build_automatic_policy.py": {
+      "sha256": "bf1a7872e924e4bcb97bbff66d5aec03e82135ceb87ca4009ac5993a40888f39",
+      "bytes": 5515
+    },
+    "orchestration/conditional_review_and_run.py": {
+      "sha256": "717321ceb48385e2b852d400706acde5323d8c65fbff8210bb56e2157f0bff76",
+      "bytes": 15729
+    },
+    "orchestration/controls/restart_supervisor.py": {
+      "sha256": "3e08960541940149ebec6621f829d55172d6e85f5b8235bf4065bda88d66743f",
+      "bytes": 3957
+    },
+    "orchestration/launch_claude.py": {
+      "sha256": "6c7e5a5b017c7f2809a0d5a8787ad340403dd4e0e8e6750326ca28d0f8cd9857",
+      "bytes": 4170
+    },
+    "orchestration/launch_final_water.py": {
+      "sha256": "70a614ea09695d382dd72d89b6fd2fdb44171f281b95b9480885b627f0e33658",
+      "bytes": 2755
+    },
+    "orchestration/original_supervisor.py": {
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    "orchestration/prepare_source_review.py": {
+      "sha256": "976d64ec7f45a865bca7b686beb0505f2272f59df4228a6edc08ee713e8da834",
+      "bytes": 7178
+    },
+    "orchestration/test_conditional_review.py": {
+      "sha256": "1618435341980c0d8eb2604fcaf4d62f3dd78a7483b6d217c698d8cd81c16dc1",
+      "bytes": 2240
+    },
+    "orchestration/test_restart_supervision.py": {
+      "sha256": "e63ca890d5c9fac15cc5aed140be4d678ce8b463a6b3428e741c8bb3bef328cf",
+      "bytes": 3133
+    },
+    "orchestration/test_review_lifecycle.py": {
+      "sha256": "93ef70e90a9858113c64e140d5042667bfbd02fb8c37280e8e39600ddb8591bf",
+      "bytes": 3429
+    },
+    "syrup/floating_boundary_checkpoint_cuda.py": {
+      "sha256": "4a801eef02daf1027461fd56b1d6e757bbe35e20f73457d7f40829394a8b3f6c",
+      "bytes": 110766
+    },
+    "syrup/floating_boundary_outlets.py": {
+      "sha256": "25c7f5d3b0f89376780f7b4e4268480e3fe2cd79b2e97e3cef36f2410f67ec92",
+      "bytes": 13674
+    },
+    "syrup/floating_boundary_recovery_cuda.py": {
+      "sha256": "e687a6a38f5b6f680d149759ecb83c1d09145764119f23c6d519a56565e85c7d",
+      "bytes": 25595
+    },
+    "syrup/floating_checkpoint_cuda.py": {
+      "sha256": "6e0e510fc500ed1c2a18be24ac70098bc133c666b700064409f157bdacce0c7d",
+      "bytes": 65039
+    },
+    "syrup/floating_completion.py": {
+      "sha256": "ad913fcd5c7020891a5d6f2f012373cc990a60cc3c09a3c6d45eee588a88cb8d",
+      "bytes": 8530
+    },
+    "syrup/floating_event_lifecycle.py": {
+      "sha256": "b951d162efc368ffbd31410fa6279143a7be06487668f922524a11365d67b200",
+      "bytes": 78493
+    },
+    "syrup/floating_event_lifecycle_cuda.py": {
+      "sha256": "5df3fac4c55038fc04e6bcdf8ca15ac3642a448d7c284039a454c812f81edfb8",
+      "bytes": 17704
+    },
+    "syrup/floating_matrix_infiltration.py": {
+      "sha256": "7c0b45c18fc4b99181778be90044d6ea6269e4bde8cc3c540e78aa9cc73f8536",
+      "bytes": 39106
+    },
+    "syrup/floating_pond.py": {
+      "sha256": "bdb4576c14a908e5fea88f7112a85a88cfdd6b78c1d445bf920a020cd8248036",
+      "bytes": 55525
+    },
+    "syrup/floating_soil_layers.py": {
+      "sha256": "e44af57738d8acaba77848b489766f56dfc7df5d583c7abe1e6e7afd4f69450a",
+      "bytes": 88827
+    },
+    "syrup/floating_soil_layers_cuda.py": {
+      "sha256": "4108c3da73c82209f07c73f04e5a3606748a72c467492b244e54dc995df0fd49",
+      "bytes": 25241
+    },
+    "syrup/floating_wind_handoff.py": {
+      "sha256": "15194445f89919f3706f361980a56aac31f2ba1c460d5caaa2c557fa97c09c33",
+      "bytes": 71759
+    },
+    "syrup/floating_wind_handoff_cuda.py": {
+      "sha256": "077112dd9c899c0e3c4a5365784521c7f7986f7c5c967fff31acbadf2c9ae823",
+      "bytes": 45166
+    },
+    "syrup/legacy_boundary_evidence_cuda.py": {
+      "sha256": "ad8913550388b97260c44fec15fa1c61096d44c2bfffa6237abd151841d925a5",
+      "bytes": 6370
+    },
+    "syrup/native_case_profile.py": {
+      "sha256": "3a7be63282c32af1dbe9b4f32669d755358c5e42fbe4e6dfb2260b5b5241f2ae",
+      "bytes": 62776
+    },
+    "syrup/native_floating_recovery_cuda.py": {
+      "sha256": "8a58a253e9591b2f6690715b71d536e042bff16375e4d6c13ba781f03bf919a3",
+      "bytes": 7536
+    },
+    "syrup/native_floating_soil.py": {
+      "sha256": "0b261feae6fc024da10ef3d6aabb3139889948d96734f282c7445344479105a0",
+      "bytes": 105336
+    },
+    "syrup/native_floating_soil_cuda.py": {
+      "sha256": "639e4d4be14caf813d9b5285f129a6dbbb641203f159f0fd789a62323d8af14f",
+      "bytes": 29594
+    },
+    "syrup/pond_checkpoint.py": {
+      "sha256": "cfa1b982c3c50772e96ff89883af9b1b80e12b4aececc80c0469dc83715b7bf6",
+      "bytes": 117703
+    },
+    "syrup/pond_event.py": {
+      "sha256": "69dc2d67b79c653ebe33d8965172f342040089aae7f20752512f1d1f2b0dd798",
+      "bytes": 137919
+    },
+    "syrup/pond_network.py": {
+      "sha256": "4019cb583533237513189ceffab9464e52e294a45acd74f35740b342549f0f5f",
+      "bytes": 32401
+    },
+    "syrup/sediment_bed.py": {
+      "sha256": "c31d4bcb04268ac4c9aae5bc5a59583d29cb35e6579f8118849729f948668b1f",
+      "bytes": 60525
+    },
+    "tests/masy/test_paired_restart.py": {
+      "sha256": "fe78758e415a5a027f1d8743b1a7d19c368b161342146a5ae4ee3b4b473bae07",
+      "bytes": 4282
+    },
+    "tests/masy/test_paired_sequence.py": {
+      "sha256": "439cad9c89c7554ce608712c288a8ae2399ea27209e739ae256d12c698029ee4",
+      "bytes": 3262
+    },
+    "tests/masy/test_water_diagnostics.py": {
+      "sha256": "69d9482de50d40c42012a09a39c0423edff57791607ecbba5fba39915142aaf7",
+      "bytes": 9095
+    },
+    "tests/syrup/recovery_harness.py": {
+      "sha256": "67c8ee0104bcbbb48b7d8ba45f8fd7a5133bfcb1bff0f8f12d3f033e43cc5348",
+      "bytes": 7379
+    },
+    "tests/syrup/test_floating_boundary_checkpoint_cuda.py": {
+      "sha256": "f24425368bcdb95407145d0a35163b27b1e45134048f7d8fe6f274b8c975b5c4",
+      "bytes": 51599
+    },
+    "tests/syrup/test_floating_boundary_recovery_cuda.py": {
+      "sha256": "4b9e8197df04a3136fb8b23cee702214148922bc4401993563c82f2aa5cc799e",
+      "bytes": 26413
+    },
+    "tests/syrup/test_native_floating_recovery_cpu.py": {
+      "sha256": "148704a1cfa5f43fe192fa8b57498749eac547eb33268ff4ccf2852b9cede2b5",
+      "bytes": 14804
+    }
+  },
+  "prompt_sha256": "cf6808ae09473a9303d7a512467d8fd621a0fc520e4dc91cd15468b769cf2595",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}
