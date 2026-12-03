@@ -1,0 +1,20 @@
+{
+  "utc": "2026-12-02T23:30:02.557608+00:00",
+  "masy_commit": "98b8f5d1402cf89cc56842e405bc34b4812462b0",
+  "syrup_live_head": "2beee2a31f7b599f4dc673d3e7d4d30f79ccd022",
+  "original_maple_commit": "c4b9343706240d3f98e9abb9c7274958a45438cc",
+  "original_syrup_commit": "d1fdd218010c81dd4cecf1c830c6f31adff6bd8c",
+  "original_source_lock_sha256": "413a15ee102717265887810bc55161c645bb1bf93029103161499f166a5ba0d8",
+  "wrong_prefix_worker": {
+    "pid": 2085940,
+    "start_ticks": "109311890",
+    "state": "SIGSTOP confirmed T; no SIGCONT authorized for unwanted prefix"
+  },
+  "user_scope": "Implement MASY accepted-event restart with Claude automatic mode; start final water only from original saved end wind2. Preserve physical arrays and water/history; no physics changes or replay of earlier events.",
+  "protected_unrelated": {
+    "agent_handoffs/orchestration_state.md": "ac21153658c4b4a415ce237992cdfc9f697fb39a4285bc4d36bee3e0320b3b70",
+    "agent_handoffs/tasks/paired_wind_water_runs_20261130/codex_review.md": "72fec0706176fe05f0d662745eee208c017fbdcae30db31170fa7d72c7d71a99",
+    "Source_audit_result_01.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "agent_handoffs/ready_review_queue_20261027.json": "90204d5ec1f21e778959fab135208668b2d22225cc6abb2ec7ceba81c13940e9"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "utc": "2026-12-03T01:32:23.166708+00:00",
+  "exit_code": 0,
+  "source_sha256": {
+    "/home/okin/MASY/agent_handoffs/tasks/accepted_boundary_restart_20261202/conditional_review_and_run.py": "717321ceb48385e2b852d400706acde5323d8c65fbff8210bb56e2157f0bff76",
+    "/home/okin/MASY/agent_handoffs/tasks/accepted_boundary_restart_20261202/launch_claude.py": "6c7e5a5b017c7f2809a0d5a8787ad340403dd4e0e8e6750326ca28d0f8cd9857",
+    "/home/okin/MASY/agent_handoffs/tasks/accepted_boundary_restart_20261202/launch_final_water.py": "70a614ea09695d382dd72d89b6fd2fdb44171f281b95b9480885b627f0e33658",
+    "/home/okin/MASY/agent_handoffs/tasks/accepted_boundary_restart_20261202/controls/restart_supervisor.py": "3e08960541940149ebec6621f829d55172d6e85f5b8235bf4065bda88d66743f",
+    "/home/okin/MASY/agent_handoffs/tasks/accepted_boundary_restart_20261202/test_conditional_review.py": "1618435341980c0d8eb2604fcaf4d62f3dd78a7483b6d217c698d8cd81c16dc1",
+    "/home/okin/MASY/agent_handoffs/tasks/accepted_boundary_restart_20261202/test_restart_supervision.py": "e63ca890d5c9fac15cc5aed140be4d678ce8b463a6b3428e741c8bb3bef328cf",
+    "/home/okin/MASY/agent_handoffs/tasks/accepted_boundary_restart_20261202/test_review_lifecycle.py": "93ef70e90a9858113c64e140d5042667bfbd02fb8c37280e8e39600ddb8591bf"
+  },
+  "actual_claude_or_model_invoked": false,
+  "scope": "8 orchestration/production-config/Git-index/process-lifecycle controls"
+}
