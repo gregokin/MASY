@@ -1,0 +1,9 @@
+{
+  "utc": "2026-12-04T19:34:16.583574+00:00",
+  "masy_head": "861f6cea1bde849d9af9589872cbff89d6c4e2c4",
+  "scope": "Full accepted wind-water-wind-water movies; saved local diagnostics only, no physical model/source/control mutation",
+  "movie_helper_sha256": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a",
+  "prior_render_source_sha256": "61b653fb01acaded9fc2e808310a3bd82065f4d581e26d8fd923268a3959cb52",
+  "cpu_only": true,
+  "claude_saved_payloads": false
+}

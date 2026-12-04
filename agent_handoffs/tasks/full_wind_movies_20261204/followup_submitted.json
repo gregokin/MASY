@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-04T19:39:06.038118+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/full_wind_movies_20261204/followup_source",
+  "files": {
+    "reference/render_excerpt.py": {
+      "sha256": "61b653fb01acaded9fc2e808310a3bd82065f4d581e26d8fd923268a3959cb52",
+      "bytes": 12700
+    },
+    "reference/sequential_movies.py": {
+      "sha256": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a",
+      "bytes": 8215
+    },
+    "render_full.py": {
+      "sha256": "da8a374a9c3eff7bbbc370402344705d1a36b2a835dd93ec754b9d956d946924",
+      "bytes": 6576
+    },
+    "run_render.py": {
+      "sha256": "13db26845e3d2ed91b51a3d261639fd49b1aa91194f2a35aa0540d0929383aa4",
+      "bytes": 3765
+    },
+    "stitch_history.py": {
+      "sha256": "2011fb82317fb7811cec789574f07c9465e9f9b649b772db1505f1477a74be61",
+      "bytes": 10455
+    }
+  },
+  "prompt_sha256": "fc3b532d932103abf54f3db60ec0c6f3a4e1f85668f29d7cd3b07db2b7bc714c",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}
