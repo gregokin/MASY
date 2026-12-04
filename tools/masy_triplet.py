@@ -29,11 +29,11 @@ def main(argv):
     p.add_argument("--qualification", required=True)
     p.add_argument("--qualification-sha256", required=True)
     p.add_argument("--destination", required=True)
-    p.add_argument("--runtime", choices=("cpu", "cuda", "terrain-cuda"), default="cpu")
+    p.add_argument("--runtime", choices=("cpu", "cuda", "terrain-cuda", "current-terrain-cuda"), default="cpu")
     p = sub.add_parser("verify", allow_abbrev=False)
     p.add_argument("--lock", required=True)
     p.add_argument("--lock-sha256", required=True)
-    p.add_argument("--runtime", choices=("cpu", "cuda", "terrain-cuda"), default="cpu")
+    p.add_argument("--runtime", choices=("cpu", "cuda", "terrain-cuda", "current-terrain-cuda"), default="cpu")
     p = sub.add_parser("run-terrain", allow_abbrev=False)
     p.add_argument("--lock", required=True)
     p.add_argument("--lock-sha256", required=True)
@@ -42,9 +42,18 @@ def main(argv):
     p.add_argument("--output", required=True)
     p.add_argument("--run-dir", required=True)
     p.add_argument("--record-movies", action="store_true")
+    p = sub.add_parser("run-current-paired", allow_abbrev=False)
+    for flag in ("lock", "lock-sha256", "inputs", "inputs-sha256", "output", "run-dir"):
+        p.add_argument("--" + flag, required=True)
+    for flag in ("restart-from", "restart-sha256", "checkpoint-dir"):
+        p.add_argument("--" + flag)
+    for flag in ("checkpoint-only", "detailed-water-diagnostics", "failure-diagnostics"):
+        p.add_argument("--" + flag, action="store_true")
     args = parser.parse_args(argv)
     try:
-        if args.command == "run-terrain" or args.runtime == "terrain-cuda":
+        if args.command == "run-current-paired" or getattr(args, "runtime", None) == "current-terrain-cuda":
+            from masy import triplet_current_terrain_runtime as selected
+        elif args.command == "run-terrain" or args.runtime == "terrain-cuda":
             from masy import triplet_terrain_runtime as selected
         elif args.runtime == "cuda":
             from masy import triplet_cuda_runtime as selected
@@ -57,11 +66,20 @@ def main(argv):
             record = {"status": "source_verified", "profile": lock["profile"], "root": lock["root"],
                       "native_runtime_checked": False, "model_executed": False}
         else:
+            extra = []
+            if args.command == "run-current-paired":
+                for flag in ("restart_from", "restart_sha256", "checkpoint_dir"):
+                    if getattr(args, flag) is not None:
+                        extra.extend(("--" + flag.replace("_", "-"), getattr(args, flag)))
+                for flag in ("checkpoint_only", "detailed_water_diagnostics", "failure_diagnostics"):
+                    if getattr(args, flag):
+                        extra.append("--" + flag.replace("_", "-"))
             spec = selected.bootstrap_spec(args.lock, expected_sha256=args.lock_sha256,
-                run_dir=args.run_dir, entrypoint="masy.terrain_runner:main",
+                run_dir=args.run_dir, entrypoint=("masy.paired_current_runner:main"
+                    if args.command == "run-current-paired" else "masy.terrain_runner:main"),
                 argv=("--inputs", args.inputs, "--inputs-sha256", args.inputs_sha256,
                       "--output", args.output, "--run-dir", args.run_dir)
-                     + (("--record-movies",) if args.record_movies else ()))
+                     + (("--record-movies",) if getattr(args, "record_movies", False) else ()) + tuple(extra))
             # Preserve one owned PID/process group for an external resource supervisor.
             os.execve(spec["argv"][0], spec["argv"], spec["env"])
         print(json.dumps(record, indent=2, sort_keys=True, allow_nan=False))

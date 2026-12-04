@@ -1,5 +1,9 @@
 # Paired bare-terrain CUDA runner (`masy.paired_terrain_runner`)
 
+The separately named [2026-12-03 current-source candidate](current_upstream_integration_20261203.md)
+adds versioned native hydraulic parameters. This historical profile retains its
+original source pins, input schema and explicit limiter setting.
+
 Status: experimental separate CUDA profile. Claude authored the coordinator; Codex
 reconciled the native APIs and independently checks its actual execution. The native
 footprint interface and source/diagnostic checks pass; full Moab sequence and

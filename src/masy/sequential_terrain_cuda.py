@@ -69,15 +69,23 @@ def _source(source, admission):
 
 
 def _source_for_digest(source, admission, syrup_package_sha256):
+    return _source_for_pair(source, admission, syrup_package_sha256,
+        maple_commit=MAPLE_COMMIT, maple_package_sha256=MAPLE_PACKAGE_SHA256,
+        native_profile=None)
+
+
+def _source_for_pair(source, admission, syrup_package_sha256, *, maple_commit,
+                     maple_package_sha256, native_profile):
     from maple_syrup import native_case_profile as ncp
     if type(source) is not ncp.NativeSourceProfile or type(admission) is not ncp.NativeCaseAdmission:
         raise dw.DailyWindError("native_source", "genuine native terrain source and admission required")
     source.recheck()
     admission.recheck()
+    expected_profile = ncp.TERRAIN_CUDA_PROFILE_NAME if native_profile is None else native_profile
     if (syrup_package_sha256 == "0" * 64 or not source.device_runtime_capability
-            or source.profile != ncp.TERRAIN_CUDA_PROFILE_NAME
-            or admission.profile_name != source.profile or source.maple_commit != MAPLE_COMMIT
-            or source.package_digest != MAPLE_PACKAGE_SHA256
+            or source.profile != expected_profile
+            or admission.profile_name != source.profile or source.maple_commit != maple_commit
+            or source.package_digest != maple_package_sha256
             or source.syrup_package_digest != syrup_package_sha256
             or admission.bundle_id != source.bundle_id
             or admission.package_digest != source.package_digest

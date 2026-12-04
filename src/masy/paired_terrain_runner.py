@@ -25,6 +25,7 @@ from pathlib import Path
 
 PROFILE = "masy.paired_terrain_runner.cuda.v1"
 INPUT_SCHEMA = "masy.paired_bare_inputs.v1"
+CURRENT_INPUT_SCHEMA = "masy.paired_bare_inputs.v2"
 SEQUENCE_SCHEMA = "masy.paired_bare_sequence.v1"
 GENESIS_SCHEMA = "masy.native_cuda_relaxed_genesis.v1"
 DIGEST_ALGORITHM = "masy.paired_bare.holder_digest.v1"
@@ -183,7 +184,7 @@ def _clock(start, end):
 
 # --- inputs --------------------------------------------------------------------------------------
 
-def validate_inputs(root, expected_sha256):
+def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
     """Own validator of the ``masy.paired_bare_inputs.v1`` manifest; stdlib only."""
     root = Path(root).resolve(strict=True)
     _hex(expected_sha256, "inputs sha256")
@@ -194,7 +195,8 @@ def validate_inputs(root, expected_sha256):
     if sha != expected_sha256:
         raise PairedRunError("input", "input manifest does not match its external SHA256")
     record = json.loads(raw)
-    if (type(record) is not dict or record.get("schema") != INPUT_SCHEMA
+    if (schema not in (INPUT_SCHEMA, CURRENT_INPUT_SCHEMA)
+            or type(record) is not dict or record.get("schema") != schema
             or not {"schema", "files", "genesis", "scenario_kind", "controls"} <= set(record)
             or set(record) - {"schema", "files", "genesis", "scenario_kind", "controls", "provenance"}):
         raise PairedRunError("input", "versioned paired bare input manifest with exactly its declared keys required")
@@ -225,15 +227,20 @@ def validate_inputs(root, expected_sha256):
     if record["scenario_kind"] not in ("wind", "null"):
         raise PairedRunError("input", "scenario_kind must be 'wind' or 'null'")
     controls = record["controls"]
-    if type(controls) is not dict or set(controls) != {"friction_factor"}:
-        raise PairedRunError("input", "controls must hold exactly the explicit Darcy-Weisbach friction_factor")
+    expected_controls = {"friction_factor"} if schema == INPUT_SCHEMA else {"friction_factor", "hydraulics"}
+    if type(controls) is not dict or set(controls) != expected_controls:
+        raise PairedRunError("input", "controls must hold exactly " + ", ".join(sorted(expected_controls)))
+    if schema == CURRENT_INPUT_SCHEMA:
+        hydraulic = controls["hydraulics"]
+        if type(hydraulic) is not dict or type(hydraulic.get("kind")) is not str or len(hydraulic) > 8:
+            raise PairedRunError("input", "bounded native hydraulic parameters with an explicit kind required")
     friction = controls["friction_factor"]
     if type(friction) not in (int, float) or not math.isfinite(friction) or not 0 < friction <= 1000:
         raise PairedRunError("input", "friction_factor must be a plain finite positive number")
     return root, record, expected_sha256
 
 
-def freeze_inputs(selected, destination):
+def freeze_inputs(selected, destination, *, validator=validate_inputs):
     """Verified read-only copies; the model never rereads the mutable originals."""
     root, record, expected_sha = selected
     destination = Path(destination)
@@ -248,8 +255,8 @@ def freeze_inputs(selected, destination):
         with target.open("xb") as stream:
             stream.write(raw)
         target.chmod(0o444)
-    validate_inputs(root, expected_sha)
-    return validate_inputs(destination, expected_sha)
+    validator(root, expected_sha)
+    return validator(destination, expected_sha)
 
 
 def verify_genesis(genesis):
@@ -538,6 +545,15 @@ def fixed_exterior_outlets(z, mask):
 class _Run:
     """Ordering, admission and receipts of one process. Holds no physics."""
 
+    profile = PROFILE
+    validate_inputs = staticmethod(validate_inputs)
+    wind_api = staticmethod(wind_api)
+
+    def hydraulic_control(self, controls):
+        from maple_syrup.experimental_hydrology import HydraulicControl
+        # Historical MASY meaning is explicit even when a newer SYRUP default changes.
+        return HydraulicControl(limiter=self.args.hydraulic_limiter, friction_treatment="implicit_quadratic")
+
     def __init__(self, out, args, facts, runtime):
         self.out, self.args, self.facts, self.runtime = out, args, facts, runtime
         self.stage, self.active_event, self.accepted = "setup", None, []
@@ -566,7 +582,7 @@ class _Run:
     # -- records -------------------------------------------------------------------------------
     def progress(self, **extra):
         head = None if self.lineage is None else self.lineage.head
-        _write_json(self.out / "progress.json", dict(profile=PROFILE, stage=self.stage, active_event=self.active_event,
+        _write_json(self.out / "progress.json", dict(profile=self.profile, stage=self.stage, active_event=self.active_event,
             accepted_events=list(self.accepted), counters=dict(self.counters),
             head_role=None if head is None else getattr(head, "role", None),
             head_time_s_hex=None if head is None else float(head.t_s).hex(), complete=False, failure=None, **extra))
@@ -574,7 +590,7 @@ class _Run:
     def failure(self, exc):
         """Truthful failure record. Never complete; diagnostic I/O cannot mask the original error."""
         import traceback
-        record = dict(profile=PROFILE, complete=False, physical_complete=False, stage=self.stage,
+        record = dict(profile=self.profile, complete=False, physical_complete=False, stage=self.stage,
             active_event=self.active_event, accepted_events=list(self.accepted), counters=dict(self.counters),
             error_type=type(exc).__name__, error_code=getattr(exc, "code", None), error_detail=str(exc)[:2000],
             recoverable_combined_checkpoint=False, json_is_restart=False)
@@ -794,8 +810,8 @@ class _Run:
         return host_vector(sb.bed_inventory(bed), size=self.n_classes)
 
     def recheck_sources(self):
-        validate_inputs(self.args.inputs, self.args.inputs_sha256)
-        validate_inputs(self.out / "inputs", self.args.inputs_sha256)
+        self.validate_inputs(self.args.inputs, self.args.inputs_sha256)
+        self.validate_inputs(self.out / "inputs", self.args.inputs_sha256)
         self.admission.recheck()
         self.runtime.recheck()
 
@@ -1045,13 +1061,13 @@ def _prepare(run):
     from masy.gpu_contract import GpuPolicy, footprint
 
     out, args, facts, source = run.out, run.args, run.facts, run.runtime.source_profile
-    seq = wind_api(args.hydraulic_limiter)
+    seq = run.wind_api(args.hydraulic_limiter)
     policy = run.policy = GpuPolicy(0, facts["device"]["physical_uuid"], MAX_HOST_BYTES, MAX_DEVICE_BYTES,
         HOST_RESERVE_BYTES, DEVICE_RESERVE_BYTES, default_host_available_bytes, device_reader(cp))
     policy.gate().get_default_memory_pool().set_limit(size=policy.max_device_bytes)
 
     run.stage = "inputs"
-    root, manifest, _sha = freeze_inputs(run.selected, out / "inputs")
+    root, manifest, _sha = freeze_inputs(run.selected, out / "inputs", validator=run.validate_inputs)
     kind = manifest["scenario_kind"]
     run.sequence = parse_sequence((root / "scenario.csv").read_bytes(), kind)
     genesis = verify_genesis(manifest["genesis"])
@@ -1100,7 +1116,7 @@ def _prepare(run):
     again = verify_genesis(manifest["genesis"])
     if again["stamps"] != genesis["stamps"]:
         raise PairedRunError("genesis", "a genesis artifact changed while it was loaded")
-    validate_inputs(args.inputs, args.inputs_sha256)
+    run.validate_inputs(args.inputs, args.inputs_sha256)
     committed, voxels = holders["committed_topography"], holders["voxel_column"].mass_kg
     declared_shape = genesis["manifest"].get("native_semantics", {}).get("shape")
     if (int(committed.commit_count) != 1 or float(committed.last_commit_time_s).hex() != (0.0).hex()
@@ -1162,11 +1178,8 @@ def _prepare(run):
             raise PairedRunError("soil", "the equal nominal-layer diffusion mapping requires the full modeled soil depth")
     run.sediment = native_sediment(context, cp)
     run.event_control = PondEventControl(backend="cuda", time=ExperimentalControl(
-        max_dt_s=0.2, min_dt_s=1 / 1024, max_retries=12, max_steps=MAX_NATIVE_STEPS_PER_CALL))
-    if args.hydraulic_limiter == "donor":
-        from maple_syrup.experimental_hydrology import HydraulicControl
-        run.event_control = dataclasses.replace(run.event_control,
-            hydraulic=HydraulicControl(limiter="donor", friction_treatment="implicit_quadratic"))
+        max_dt_s=0.2, min_dt_s=1 / 1024, max_retries=12, max_steps=MAX_NATIVE_STEPS_PER_CALL),
+        hydraulic=run.hydraulic_control(manifest["controls"]))
     run.completion = PondCompletionPolicy(hold_s=1.0, max_depth_change_m=1e-4, max_unit_discharge_m2_s=1e-3,
                                           deposit_mobile_at_flow_end=True)
 
@@ -1201,6 +1214,8 @@ def _prepare(run):
         # This choice belongs to the new epoch and its checkpoint identity.
         # An old explicit-off checkpoint cannot silently adopt donor dynamics.
         run.restart_identity["hydraulic_limiter"] = "donor"
+    if hasattr(run, "hydraulic_parameters"):
+        run.restart_identity["hydraulics"] = run.hydraulic_parameters["physical"]
 
     run.handoff_limits = wh.WindHandoffLimits(max_cells=MAX_CELLS, max_voxels=MAX_VOXELS, max_classes=1,
         max_batch_cells=BATCH_CELLS, max_scan_bytes=MAX_DEVICE_BYTES, max_candidate_bytes=MAX_DEVICE_BYTES,
@@ -1276,8 +1291,10 @@ def _prepare(run):
         wind_context=_plain(run.wind_context.record()), policy=policy.record(),
         limits=dict(handoff=run.handoff_limits.as_record(), max_native_steps_per_call=MAX_NATIVE_STEPS_PER_CALL,
                     batch_cells=BATCH_CELLS, outlet_closure_max_cells=MAX_CELLS))
-    if args.hydraulic_limiter == "donor":
+    if args.hydraulic_limiter == "donor" or hasattr(run, "hydraulic_parameters"):
         setup["hydraulic_control"] = dataclasses.asdict(run.event_control.hydraulic)
+    if hasattr(run, "hydraulic_parameters"):
+        setup["hydraulic_parameters"] = run.hydraulic_parameters
     if restored_setup is not None:
         setup = restored_setup
     if args.restart_from is not None or args.legacy_wind2_evidence is not None:
@@ -1298,7 +1315,11 @@ def _prepare(run):
 def main(argv=None, *, runtime):
     """Worker-compatible entry point (``masy.paired_terrain_runner:main``)."""
     from masy.triplet_terrain_runtime import TerrainCudaRuntimeContext
-    if type(runtime) is not TerrainCudaRuntimeContext:
+    return _main(argv, runtime=runtime, runtime_type=TerrainCudaRuntimeContext)
+
+
+def _main(argv, *, runtime, runtime_type, run_type=_Run, hydraulic_limiter_default="off"):
+    if type(runtime) is not runtime_type:
         raise ValueError("this transport entry requires the genuine cold terrain runtime")
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--inputs", required=True)
@@ -1308,7 +1329,7 @@ def main(argv=None, *, runtime):
     parser.add_argument("--failure-diagnostics", action="store_true")
     parser.add_argument("--no-boundary-diagnostics", action="store_true")
     parser.add_argument("--detailed-water-diagnostics", action="store_true")
-    parser.add_argument("--hydraulic-limiter", choices=("off", "donor"), default="off",
+    parser.add_argument("--hydraulic-limiter", choices=("off", "donor"), default=hydraulic_limiter_default,
                         help="explicit native surface limiter; donor requires its separately qualified source pair")
     parser.add_argument("--replay-reference")
     parser.add_argument("--replay-reference-sha256")
@@ -1320,6 +1341,11 @@ def main(argv=None, *, runtime):
     parser.add_argument("--checkpoint-only", action="store_true",
                         help="publish and verify the initial/restored boundary, then stop before any event")
     args = parser.parse_args(argv)
+    if hydraulic_limiter_default is None:
+        if args.hydraulic_limiter is not None:
+            parser.error("the current profile takes all hydraulic parameters from its input manifest")
+        if args.legacy_wind2_evidence is not None:
+            parser.error("the current profile has no qualified migration of historical inspection dumps")
     for path, sha in ((args.restart_from, args.restart_sha256),
                       (args.legacy_wind2_evidence, args.legacy_wind2_evidence_sha256)):
         if (path is None) != (sha is None):
@@ -1335,12 +1361,12 @@ def main(argv=None, *, runtime):
     run_dir = Path(args.run_dir).resolve(strict=True)
     if Path(os.environ.get("CUPY_CACHE_DIR", "")).resolve() != run_dir / "cache/cupy":
         raise ValueError("run directory differs from the cold runtime cache binding")
-    selected = validate_inputs(args.inputs, args.inputs_sha256)
+    selected = run_type.validate_inputs(args.inputs, args.inputs_sha256)
     facts = runtime.record()
     runtime.recheck()
     out = Path(args.output)
     out.mkdir(exist_ok=False)
-    run = _Run(out, args, facts, runtime)
+    run = run_type(out, args, facts, runtime)
     run.checkpoint_dir = Path(args.checkpoint_dir) if args.checkpoint_dir else out / "restart"
     run.selected = selected
     try:
@@ -1364,7 +1390,7 @@ def _execute(run, run_dir):
     from masy.sequential_movies import SurfaceHistory  # before any model work: an absent module fails early
 
     out, args, facts = run.out, run.args, run.facts
-    seq = wind_api(args.hydraulic_limiter)
+    seq = run.wind_api(args.hydraulic_limiter)
     run.progress()
     setup, initial_inventory = _prepare(run)
     _write_json(out / "setup.json", setup)
@@ -1373,7 +1399,7 @@ def _execute(run, run_dir):
     run.movie = SurfaceHistory(out / "surface_history_LOCAL_ONLY", run.mask, float(run.context.geometry.dx_m),
         provenance=dict(source_lock_sha256=facts["lock_sha256"], input_manifest_sha256=args.inputs_sha256,
             genesis_manifest_sha256=setup["genesis"]["manifest_sha256"], scenario_kind=setup["scenario_kind"],
-            physical_uuid=facts["device"]["physical_uuid"], runner_profile=PROFILE),
+            physical_uuid=facts["device"]["physical_uuid"], runner_profile=run.profile),
         max_frames=MOVIE_MAX_FRAMES, max_total_bytes=MOVIE_MAX_TOTAL_BYTES)
     head = run.lineage.head
     run.frame(head.bed, head.surface_depth_m, head.t_s, "initial", None)
@@ -1446,7 +1472,7 @@ def _execute(run, run_dir):
         row["sediment_export_by_class_kg"] = [a + b for a, b in zip(row["sediment_export_by_class_kg"],
                                                                     occ["sediment_export_by_class_kg"])]
     module_sha = _read_regular(Path(__file__).resolve(), MAX_INPUT_FILE_BYTES, keep=False)[0]
-    result = dict(profile=PROFILE, complete=False, physical_complete=True, scenario_kind=setup["scenario_kind"],
+    result = dict(profile=run.profile, complete=False, physical_complete=True, scenario_kind=setup["scenario_kind"],
         accepted_events=run.accepted, realized_native_clocks=dict(start_s_hex=(0.0).hex(), end_s_hex=float(head.t_s).hex(),
             end_s=float(head.t_s), events=run.accepted),
         water=dict(per_event=per_event, occurrences=run.occurrences,
@@ -1506,7 +1532,7 @@ def _execute(run, run_dir):
     result["complete"] = bool(result["movie_history_complete"])
     _write_json(out / "result.json", result)
     run.stage = "complete"
-    _write_json(out / "progress.json", dict(profile=PROFILE, stage="complete", active_event=None,
+    _write_json(out / "progress.json", dict(profile=run.profile, stage="complete", active_event=None,
         accepted_events=run.accepted, counters=dict(run.counters), head_role=head.role,
         head_time_s_hex=float(head.t_s).hex(), complete=result["complete"], failure=None))
     return 0
