@@ -1,10 +1,10 @@
 # Current upstream integration — 2026-12-03
 
-Implementation, independent source reviews and the exact scope of completed
-checks are recorded under `agent_handoffs/tasks/upstream_integration_20261203/`.
-Publication requires committed-source cold-worker, four-event and restart checks
-for the final source pair. Source provisioning alone grants no production-run
-qualification or old-run migration.
+This integration is accepted for bounded Dense, bare-terrain CUDA coupling.
+The [qualification record](current_upstream_integration_20261203_qualification.json)
+binds the actual source commits, independent reviews, immutable runtime and
+completed public cold-worker checks. Detailed local evidence is retained under
+`agent_handoffs/tasks/upstream_integration_20261203/`. No old run is migrated.
 
 The new profile composes MAPLE main `4e08ad1` and SYRUP main `d12ee637` with
 the previously accepted integration extensions. Those extensions supply passive
@@ -12,10 +12,25 @@ water carry, irregular-footprint outlets, native wind handoff and accepted-event
 restart; neither upstream main alone contains the complete previous MASY interface.
 The isolated MAPLE composition is `cac231e92ce963ee749a413be50ae8fd5d0c1e2c`,
 package `a73ff6e6946d8ff4d7c0b0998c02ae6ce3d9a94da5c0086cdb1afdc9d79f61bc`
-(425 files). SYRUP's current candidate package is
+(425 files). The composed SYRUP package is
 `555ba7405e7e237bd90ef68425001701f059f10489eeaea643eccdd71a0799f8`.
 Final commit identities, review receipts and source manifests must accompany
 publication; a package hash alone is not the run's full provenance.
+
+The accepted implementation commits are MAPLE `cac231e`, SYRUP `14e3c3e` and
+MASY `52f15a4`, each on `integration/masy-current-upstreams-20261203` in its owning
+repository. The MASY primary branch also records this qualification; its receipt
+commit does not alter the tested implementation branch or runtime source ref.
+
+The authored 128-cell public GPU checks completed wind–water–wind–water and
+null–water–null–water. A fresh process resumed after the first water event,
+executed only the remaining wind and water, and matched all 49 saved arrays,
+bed/routing/configuration, native clocks, scalar accounting and transport
+counters exactly. Only the diagnostic movie-frame counter is excluded. Wind
+and null began with identical physical holders. Native water/class audits
+closed, surface water was carried bitwise by wind, and no water reset occurred.
+Actual loaded compiled libraries and run-owned CUDA cache were inventoried.
+These are small synthetic compatibility/restart checks, with the limits below.
 
 ## Separate profiles and parameters
 
@@ -108,7 +123,12 @@ updated by preparing this profile.
 
 ## Preparation and execution
 
-Use an independently accepted qualification and the genuine source bundle:
+Use an independently accepted four-source runtime qualification payload and
+the genuine source bundle. The linked portable qualification record summarizes
+the acceptance evidence; it is not the CLI's run-owned provisioning payload.
+The accepted local payload is retained at
+`agent_handoffs/tasks/upstream_integration_20261203/latest_public_runtime_01/qualification.json`.
+
 
 ```sh
 /home/okin/MAPLE/.venv/bin/python -I -B tools/masy_triplet.py prepare --runtime current-terrain-cuda --qualification QUALIFICATION --qualification-sha256 SHA --destination NEW_CODE

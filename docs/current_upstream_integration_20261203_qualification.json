@@ -1,0 +1,248 @@
+{
+  "schema": "masy.current_upstream_integration.qualification.v1",
+  "status": "ACCEPTED_BOUNDED_DENSE_BARE_CUDA",
+  "accepted_utc": "2026-12-04T06:38:58.895486+00:00",
+  "published_upstreams_included": {
+    "maple_main": "4e08ad1a6ac587e84c50071aea90dcd9f7aa88ee",
+    "syrup_main": "d12ee6370950f5a643264cfee180220d598ecdda"
+  },
+  "sources_tested": {
+    "leaf": {
+      "commit": "c4a096169136a567f0450d3cce5ba82decea8c61",
+      "ref": "refs/heads/main",
+      "tree": "73acf7d9024025ccc717162d5d697337585b32a1",
+      "package_sha256": "05f79636e6064729bca7ccc941905bd9da4914e40cce7ae8c34fe5f8e9c2652a"
+    },
+    "maple": {
+      "commit": "cac231e92ce963ee749a413be50ae8fd5d0c1e2c",
+      "ref": "refs/heads/integration/masy-current-upstreams-20261203",
+      "tree": "7956f1564fd1f9717a4f531f40c73cc8668c4f45",
+      "package_sha256": "a73ff6e6946d8ff4d7c0b0998c02ae6ce3d9a94da5c0086cdb1afdc9d79f61bc"
+    },
+    "masy": {
+      "commit": "52f15a490028742f2880f58e4137dc14339e5db3",
+      "ref": "refs/heads/integration/masy-current-upstreams-20261203",
+      "tree": "ec65a94abd04581620dd1e890a03810845faf14e",
+      "package_sha256": "b2487e8693109dd8ed0865e96a24cff6a8b751df1f0007100d1be7e9ca2d7f27"
+    },
+    "syrup": {
+      "commit": "14e3c3e366a56395eaf59cd1336bad3ee77230e5",
+      "ref": "refs/heads/integration/masy-current-upstreams-20261203",
+      "tree": "f088fe28bc0bb07f06f17a6badfa7a554ce0393c",
+      "package_sha256": "555ba7405e7e237bd90ef68425001701f059f10489eeaea643eccdd71a0799f8"
+    }
+  },
+  "profiles": {
+    "runtime": "masy.paired_bare.current_20261203.cuda.v1",
+    "native": "native_maple_terrain_20261203_case_latitude_cuda_v1",
+    "coordinator": "masy.paired_terrain_runner.current_20261203.cuda.v1",
+    "inputs": "masy.paired_bare_inputs.v2"
+  },
+  "maple_bundle": {
+    "bundle_id": "b17e246b4b7fe834dfa470f1f9b3260ceba2ebfd410d4a3ce476e874cc89b503",
+    "manifest_sha256": "bb4391635db03318a3f78e1bc81c04512d632a7acf0937c0639d4ccec07f7626",
+    "archive_sha256": "71c76e9aa43625cbadeb1f9a292648810d3d84203d1074f7ba200dd998805db2",
+    "package_files": 425,
+    "compiled_field_count": 49,
+    "resolved_field_count": 25,
+    "new_build_or_install": false
+  },
+  "source_lock_sha256": "0acf5a7a389c02f06a1dbeb99da037aaf862f0e4a6630a4ab09e717d0465eabb",
+  "qualification_sha256": "b854d303115b4ff5a4154e2bd7cd1a4935fb55697eb758fe141a57efc4274c36",
+  "independent_reviews": [
+    {
+      "session_id": "eb7005e7-e128-41c7-a9e5-f06db0e6e527",
+      "verdict": "ACCEPT_SOURCE_ONLY_BOUNDED",
+      "result_sha256": "9ff59b1635e6a9f0f5fb1e5192489348a78060ef72dab15d083b9499b2e77e8c",
+      "submitted_manifest_sha256": "f3f6d2145f88da6956956cbdca1b7024f6e5bfee47b8997c1a64f9560497dc6f",
+      "allowed_tools": [
+        "Read",
+        "Glob",
+        "Grep"
+      ],
+      "simulation_payloads_submitted": false
+    },
+    {
+      "session_id": "0c24651d-fe23-4b90-98e1-759c4a469103",
+      "verdict": "ACCEPT_SOURCE_ONLY_BOUNDED",
+      "result_sha256": "f3ab752b6f9ea798361c53223cb2e8fc2f71a8098db5c340f37ec7f7a24fc687",
+      "submitted_manifest_sha256": "52d91cf2dc597e8a793320281c5988e1a2513d295ca2475b1525588f6fc5cba7",
+      "allowed_tools": [
+        "Read",
+        "Glob",
+        "Grep"
+      ],
+      "simulation_payloads_submitted": false
+    }
+  ],
+  "root_source_acceptance_sha256": "4124276e6b412f93698c517df71b0213e2144291756c2ddbfa766b205a9d914f",
+  "focused_current_checks": {
+    "maple_cpu": {
+      "passed": 20
+    },
+    "maple_measurement_cpu_gpu": {
+      "passed": 6
+    },
+    "native_cpu_regression": {
+      "passed": 275,
+      "skipped": 1,
+      "deselected": 16
+    },
+    "native_source_admission_cpu": {
+      "passed": 13
+    },
+    "masy_coupling_inputs_restart_cpu": {
+      "passed": 23
+    },
+    "historical_off_actual_locked_source": {
+      "package_sha256": "42815baa941ce14d82334ed1c38efbec26076a1dd978e761ae5b2d723bbaabee",
+      "exact_native_control_equality": true
+    },
+    "malformed_receipt_metadata_probe": {
+      "typed_refusals": 5,
+      "mocked_device": true,
+      "physical_claim": false
+    }
+  },
+  "cold_worker": {
+    "passed": true,
+    "module_origins": 202,
+    "receipt_sha256": "c8f655de9821c7fedb7578b47e848e59b5a15d6d0c32a9fbca13d8c8ac5a13b5",
+    "model_executed_by_import_verification": false,
+    "compiled_hashing_at_model_finalization": true
+  },
+  "public_execution": {
+    "wind": {
+      "passed": true,
+      "role": "latest_public_wind_01",
+      "actual_public_entrypoint": true,
+      "real_cold_runtime": true,
+      "complete_native_events": 4,
+      "exact_nonoverlapping_realized_clocks": true,
+      "native_water_and_class_audits_close": true,
+      "wind_surface_water_carried_bitwise": true,
+      "water_reset": false,
+      "compiled_files": 151,
+      "compiled_unique_bytes": 2164187469,
+      "cuda_cache_files": 347,
+      "versions": {
+        "cuda_driver": 13000,
+        "cuda_runtime": 12090,
+        "cupy": "14.2.0",
+        "numpy": "2.5.3"
+      },
+      "source_lock_sha256": "0acf5a7a389c02f06a1dbeb99da037aaf862f0e4a6630a4ab09e717d0465eabb",
+      "restart_replayed_accepted_events": null,
+      "wall_s": 295.7084927910473,
+      "scientific_validation_claimed": false,
+      "result_sha256": "46e211a2f8fa80a9b1fef0e2a3e48d6c37af8335d3f8682a9b485283368bad9e",
+      "compiled_runtime_sha256": "c2a91d3500e4886f23005c4310aca72d48302f0a5f3571aaa7dabeae53c8a476",
+      "runtime_origins_sha256": "4adc0ff8e399c57c9e359f17d86af66d24560494f9a16486dbfd6f34c9d05945",
+      "supervision_receipt_sha256": "001c43343abba1c9d0a78b267c567519742ab68d908aa1cebba18a10734e3030"
+    },
+    "null": {
+      "passed": true,
+      "role": "latest_public_null_01",
+      "actual_public_entrypoint": true,
+      "real_cold_runtime": true,
+      "complete_native_events": 4,
+      "exact_nonoverlapping_realized_clocks": true,
+      "native_water_and_class_audits_close": true,
+      "wind_surface_water_carried_bitwise": true,
+      "water_reset": false,
+      "compiled_files": 151,
+      "compiled_unique_bytes": 2164187469,
+      "cuda_cache_files": 310,
+      "versions": {
+        "cuda_driver": 13000,
+        "cuda_runtime": 12090,
+        "cupy": "14.2.0",
+        "numpy": "2.5.3"
+      },
+      "source_lock_sha256": "0acf5a7a389c02f06a1dbeb99da037aaf862f0e4a6630a4ab09e717d0465eabb",
+      "restart_replayed_accepted_events": null,
+      "wall_s": 261.40179846598767,
+      "scientific_validation_claimed": false,
+      "result_sha256": "e7b6085733cc7cbef1e9500bbd82b76971122d33f466f530215af22061a62a42",
+      "compiled_runtime_sha256": "203c28fc84c48cf28f3e687f9d77dd4b439675959fa1c3d2239da10705121795",
+      "runtime_origins_sha256": "4adc0ff8e399c57c9e359f17d86af66d24560494f9a16486dbfd6f34c9d05945",
+      "supervision_receipt_sha256": "8bfe21b485fcabb582625a218f21d9d18e3160a78c93c03819ee40d6d366105e"
+    },
+    "restart": {
+      "passed": true,
+      "role": "latest_public_restart_01",
+      "actual_public_entrypoint": true,
+      "real_cold_runtime": true,
+      "complete_native_events": 4,
+      "exact_nonoverlapping_realized_clocks": true,
+      "native_water_and_class_audits_close": true,
+      "wind_surface_water_carried_bitwise": true,
+      "water_reset": false,
+      "compiled_files": 151,
+      "compiled_unique_bytes": 2164187469,
+      "cuda_cache_files": 344,
+      "versions": {
+        "cuda_driver": 13000,
+        "cuda_runtime": 12090,
+        "cupy": "14.2.0",
+        "numpy": "2.5.3"
+      },
+      "source_lock_sha256": "0acf5a7a389c02f06a1dbeb99da037aaf862f0e4a6630a4ab09e717d0465eabb",
+      "restart_replayed_accepted_events": false,
+      "wall_s": 227.17727255309,
+      "scientific_validation_claimed": false,
+      "result_sha256": "c3739e8aa8bc46354fb4c2f0296a569d3d2783afccb2b054dbec15359adba017",
+      "compiled_runtime_sha256": "619dc82a41235a5f90eba72d7357e29c27838246c8fe455c41791f347ab37650",
+      "runtime_origins_sha256": "4adc0ff8e399c57c9e359f17d86af66d24560494f9a16486dbfd6f34c9d05945",
+      "supervision_receipt_sha256": "fe0652f0f9a060db7e0b9b7333256d6165f8f3366a76f221853d8860ed25830a"
+    }
+  },
+  "restart_equivalence": {
+    "arrays_checked": 49,
+    "exact_bed_routing_config_and_clocks": true,
+    "exact_scalar_accounting_and_transport_counters": true,
+    "diagnostic_movie_counter_excluded": true,
+    "resumed_after_event": 2,
+    "replayed_accepted_events": false,
+    "wind_null_initial_holders_identical": true
+  },
+  "restart_comparison_sha256": "6f8ef4bbfbf759a4dee14b3cc2f8fa0a0fc1df9bea7d5f8cdf346def3d9c80cd",
+  "environment": {
+    "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+    "executable": "/home/okin/MAPLE/.venv-cupy/bin/python",
+    "versions": {
+      "numpy": "2.5.3",
+      "numba": "0.67.0",
+      "llvmlite": "0.49.0",
+      "scipy": "1.18.1",
+      "PyYAML": "6.0.3",
+      "cupy-cuda12x": "14.2.0"
+    },
+    "device_imported": false,
+    "model_executed": false
+  },
+  "bounds": {
+    "authored_fixture_cells": 128,
+    "authored_fixture_cohort_cap": 8192,
+    "physical_uuid": "GPU-54e3597a-fed4-c1b9-473b-0b14af100a37",
+    "physical_index_at_execution": 2,
+    "public_host_policy_bytes": 8589934592,
+    "public_device_policy_bytes": 11811160064,
+    "external_model_wall_limit_s": 600
+  },
+  "limits": {
+    "science_or_large_domain_acceptance": false,
+    "active_event_restart_qualified": false,
+    "old_checkpoint_migration": false,
+    "method5_in_paired_profile": false,
+    "implicit_pressure_paired_completion": "incomplete native nonlinear/min_dt guard on earlier development pair; experimental only, no positive qualification",
+    "windowed_donor": false,
+    "vegetated_new_source_handoff": false,
+    "live_leaf_growth_or_et": false,
+    "wind_moisture_suppression": "temporarily omitted; real water retained by SYRUP"
+  },
+  "existing_production_sources_upgraded": false,
+  "production_scenarios_launched": false,
+  "saved_model_payloads_published": false,
+  "local_evidence_directory": "agent_handoffs/tasks/upstream_integration_20261203"
+}
