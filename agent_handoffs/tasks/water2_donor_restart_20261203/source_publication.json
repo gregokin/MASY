@@ -1,0 +1,24 @@
+{
+  "utc": "2026-12-04T01:05:18.502623+00:00",
+  "accepted": true,
+  "sources": {
+    "syrup": {
+      "commit": "b1df925c018497223e93918c3e1977f3dd1cdd51",
+      "branch": "integration/masy-water2-donor-20261203",
+      "remote_verified": true
+    },
+    "masy": {
+      "commit": "5e45a1fe7cf70bae3c05126c55618ce30f164979",
+      "branch": "run/masy-water2-donor-candidate-20261203",
+      "remote_verified": true
+    }
+  },
+  "remote_ownership_verification": {
+    "authenticated_login": "gregokin",
+    "repos": [
+      "gregokin/MASY",
+      "gregokin/SYRUP"
+    ],
+    "viewer_permission": "ADMIN"
+  }
+}

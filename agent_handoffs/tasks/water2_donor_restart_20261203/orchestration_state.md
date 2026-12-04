@@ -1,0 +1,12 @@
+Water2 donor restart is RUNNING, independently qualified and its exact source branches published.
+
+Actual launch: 2026-12-04 01:06:29 UTC (2026-12-03 17:06:29 Pacific).
+Guard PID 2314208 / start 120567975; model PID 2314211 / start 120568010. Physical GPU 1 UUID GPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75, logical device 0. Supervisor actually owns the model and times water2 alone with 144000 s (40h); unchanged CPU/RSS/device limits. No water2 completion is claimed. Do not start another scenario on this device or replay prefix transport.
+
+Active run: water2_from_wind2_01_LOCAL_ONLY/model/. Read progress.json, detailed water_diagnostics_LOCAL_ONLY.jsonl and the guard state/exit before reporting. The original last accepted wind2 is restored at clock 0x1.0b8e666666664p+14, cursor 3. Flags explicitly select native donor. Rain 600 s at 360 mm/h; then actual native recession. Zero wind blocks replayed. Check the exact current counters rather than this timestamped observation.
+
+Source: MASY 5e45a1fe7cf70bae3c05126c55618ce30f164979 on run/masy-water2-donor-candidate-20261203; SYRUP b1df925c018497223e93918c3e1977f3dd1cdd51 on integration/masy-water2-donor-20261203; both remote verified. Original MAPLE c4b and soil/outlets retained. Native package 53b5e09acc6080eb80000790567faf513916ded37b449d2ead2c052b76b0e6f8. Immutable lock 5d6a1bd99104ca9bcd41137364929beb1ed673797bbdf19f9816bf3e5f1659f1, acceptance 1528608d6a6cc40d833781c5d5b3bc3488da60c3830f1732300f513541fe1d02. Never advance these source refs or modify locked code during the job.
+
+Native donor CPU/GPU controls, saved-failure GPU OFF/ON, full original physical equality and fresh-process reopen passed. All 30 original arrays/all 49 native payloads/physical metadata exact; no earlier transport.13 MASY and 25 native CPU checks passed. Claude source review 293.455 s found D1 in the cold launcher; corrected, 3 tests + 8 subtests pass; exact-session follow-up 32.011 s ACCEPT. Both reviews reaped. See codex_review.md and verification.md; arrays/logs stayed local.
+
+This is a new explicit recovery/source epoch, not an old checkpoint silently rebound. Historical missing prefix audits remain explicit; water1 used old off and water2 uses donor. The old active-water inspection is NOT a checkpoint. Original outputs and all source/store/checkpoint versions remain. A native error or guard is incomplete, and the accepted original-wind2 boundary remains recoverable. No automatic subsequent scenario is armed by this water2-only task.

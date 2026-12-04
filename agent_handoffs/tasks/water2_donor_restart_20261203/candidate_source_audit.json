@@ -1,0 +1,14 @@
+{
+  "package_sha256": "53b5e09acc6080eb80000790567faf513916ded37b449d2ead2c052b76b0e6f8",
+  "files": 191,
+  "base_commit": "0ebbb9a7c2e4278ed9e46f8e04e69878f4a50e53",
+  "changed_production": [
+    "src/maple_syrup/experimental_cuda.py",
+    "src/maple_syrup/floating_pond.py",
+    "src/maple_syrup/pond_event.py",
+    "src/maple_syrup/pond_hydraulics.py"
+  ],
+  "cuda_kernel_and_string_literals_exact": true,
+  "floating_physical_step_ast_exact": true,
+  "all_other_original_runtime_files_byte_exact": true
+}

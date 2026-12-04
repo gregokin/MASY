@@ -7,7 +7,7 @@ from types import MappingProxyType
 import unittest
 
 from masy import paired_restart as r
-from masy.paired_terrain_runner import _clock
+from masy.paired_terrain_runner import _clock, wind_api, PairedRunError
 
 
 class RestartEnvelopeTests(unittest.TestCase):
@@ -42,6 +42,29 @@ class RestartEnvelopeTests(unittest.TestCase):
 
     def test_generic_native_mapping_result(self):
         self.assertEqual(r._field(MappingProxyType({"manifest_sha256": "a" * 64}), "manifest_sha256"), "a" * 64)
+
+    def test_donor_choice_cannot_rebind_an_off_checkpoint(self):
+        value = self.envelope()
+        with tempfile.TemporaryDirectory() as directory:
+            p = Path(directory)
+            receipt = dict(schema=r.RECEIPTS_SCHEMA, occurrences=[], winds=[], closures=[], closure_history=[])
+            a = r.publish_record(p / value["receipts"]["file"], receipt)
+            value["receipts"]["sha256"] = a["sha256"]
+            ref = r.publish_record(p / "boundary.json", value)
+            selected = {**value["identity"], "hydraulic_limiter": "donor"}
+            with self.assertRaisesRegex(r.RestartError, "identity differ"):
+                r.read_restart(ref["path"], ref["sha256"], expected_identity=selected)
+            restored, _, _ = r.read_restart(ref["path"], ref["sha256"], expected_identity=value["identity"])
+            self.assertEqual(r.canonical(restored), r.canonical(value))
+
+    def test_profiles_preserve_the_old_source_pin(self):
+        old, donor = wind_api("off"), wind_api("donor")
+        self.assertEqual(old.SYRUP_PACKAGE_SHA256,
+                         "42815baa941ce14d82334ed1c38efbec26076a1dd978e761ae5b2d723bbaabee")
+        self.assertNotEqual(old.PROFILE, donor.PROFILE)
+        self.assertNotEqual(old.SYRUP_PACKAGE_SHA256, donor.SYRUP_PACKAGE_SHA256)
+        with self.assertRaises(PairedRunError):
+            wind_api("clip")
 
     def test_wrong_hash_and_duplicate_publication_do_not_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
