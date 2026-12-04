@@ -1,0 +1,8 @@
+{
+  "delivered": true,
+  "utc": "2026-12-04T01:46:02.682644+00:00",
+  "thread_id": "01a1cd67-0f97-7563-a20d-3c46c2168527",
+  "probe_message_id": "01a23ea8-0b1b-7670-b6fd-7dcf44d164a5",
+  "method": "queued monitoring prompt consumed by the existing conversation",
+  "simulation_changed": false
+}
