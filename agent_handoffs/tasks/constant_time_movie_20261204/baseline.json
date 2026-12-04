@@ -1,0 +1,9 @@
+{
+  "utc": "2026-12-04T22:59:44.796369+00:00",
+  "masy_head": "6c2294c20719418be22877dce92b7a82f3d918c1",
+  "scope": "additional15s full wind-water-wind-water movie at constant model-time rate; no model changes",
+  "source_codec_sha256": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a",
+  "inherited_supervisor_sha256": "13db26845e3d2ed91b51a3d261639fd49b1aa91194f2a35aa0540d0929383aa4",
+  "cpu_only": true,
+  "saved_payloads_shared_with_claude": false
+}

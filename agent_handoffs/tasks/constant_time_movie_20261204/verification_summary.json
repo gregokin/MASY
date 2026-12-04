@@ -1,0 +1,33 @@
+{
+  "accepted": true,
+  "duration_s": 15.0,
+  "fps": 30,
+  "frames": 450,
+  "all_model_clock_steps_equal": true,
+  "all_clock_video_ratios_equal": true,
+  "all_three_event_transitions_checked": true,
+  "all_source_selections_causal": true,
+  "source_snapshots_used": 150,
+  "surfaces_interpolated": false,
+  "original_initial_and_final_endpoints": true,
+  "terminal_hold_s": 0.03333333333333333,
+  "wind_video_seconds": [
+    5.381535430564163,
+    5.381535430564163
+  ],
+  "water_video_seconds": [
+    2.035715263706182,
+    2.167880541832158
+  ],
+  "old_movies_unchanged": true,
+  "source_inputs_unchanged": true,
+  "full_decode_passed": true,
+  "all_encoded_timestamps_correct": true,
+  "render_exit_code": 0,
+  "reaped": true,
+  "previews_visually_inspected": true,
+  "cpu_only": true,
+  "physical_model_changed": false,
+  "saved_payloads_shared_with_claude": false,
+  "saved_payloads_published": false
+}

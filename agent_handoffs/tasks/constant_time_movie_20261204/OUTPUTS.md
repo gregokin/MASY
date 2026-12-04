@@ -1,0 +1,5 @@
+Additional movie: `../paired_rotated_crop_runs_20261201/full_wind_water_movies_01_LOCAL_ONLY/wind_water_wind_water_triptych_15s_constant_model_time.mp4`. Its own adjacent `_receipt.json` stores complete450frametiming/sourceselectionmetadata.
+
+The fullwind-water-wind-water run is shown inexact15s at30fps. All449consecutive targetclock steps have oneconstant ratio tomovie time, includingwind/rain/recession transitions. Modelclock andsavedsurfacetime labelledseparately. Each2hwind uses5.381535s; water1 andwater2 includingrecession use2.035715s and2.167881s. Finalacceptedstateheld forlast1/30s. Originalclock0reference, fixedcolourscales andnativeirregularmask preserved.
+
+Recorded fields are held untilthe nextsnapshot; no newphysical state isinterpolated. Uniformtime samplinguses150recordedstates over450videoframes, ratherthan equalplaybacktimeper253native snapshots. Theearlier42s/all-snapshot15s versions remain. Allvideos/datasets/mapping/probedata staylocal; no physical model rerun orcontrols/source changes.

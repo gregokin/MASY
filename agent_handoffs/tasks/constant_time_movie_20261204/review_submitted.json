@@ -1,0 +1,29 @@
+{
+  "utc": "2026-12-04T23:03:43.396561+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/constant_time_movie_20261204/review_source",
+  "files": {
+    "reference/previous_render_full.py": {
+      "sha256": "99e988e64296c42d54596325e76cf721ecc2916c366af595dd15f352e6a4c5e5",
+      "bytes": 7175
+    },
+    "reference/sequential_movies.py": {
+      "sha256": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a",
+      "bytes": 8215
+    },
+    "render_constant_time.py": {
+      "sha256": "f7d156f246a87cb55da480d007c6feafdb3205a3dfc58e4d945f88f462a2194b",
+      "bytes": 10402
+    },
+    "run_render.py": {
+      "sha256": "13db26845e3d2ed91b51a3d261639fd49b1aa91194f2a35aa0540d0929383aa4",
+      "bytes": 3765
+    }
+  },
+  "prompt_sha256": "cf210da7b3e06e6043935a75297f8c5e26d207a1a07c8175cd48b63807229304",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}
