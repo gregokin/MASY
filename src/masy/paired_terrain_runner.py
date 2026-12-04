@@ -79,6 +79,17 @@ class PairedRunError(RuntimeError):
         super().__init__(f"{code}: {self.detail}")
 
 
+def wind_api(hydraulic_limiter):
+    """Select a separately source-pinned profile; never change an old pin."""
+    if hydraulic_limiter == "off":
+        from masy import paired_restart_wind as api
+    elif hydraulic_limiter == "donor":
+        from masy import paired_donor_restart_wind as api
+    else:
+        raise PairedRunError("hydraulic_limiter", "choose off or donor explicitly")
+    return api
+
+
 # --- bounded stdlib file handling ----------------------------------------------------------------
 
 def _stamp(st):
@@ -1030,11 +1041,11 @@ def _prepare(run):
     from maple_syrup.pond_network import build_pond_topology
     from maple_syrup.rainfall import constant_rainfall
     from maple_syrup.subsurface import default_host_available_bytes
-    from masy import paired_restart_wind as seq
     from masy.daily_wind import DailyWindLimits
     from masy.gpu_contract import GpuPolicy, footprint
 
     out, args, facts, source = run.out, run.args, run.facts, run.runtime.source_profile
+    seq = wind_api(args.hydraulic_limiter)
     policy = run.policy = GpuPolicy(0, facts["device"]["physical_uuid"], MAX_HOST_BYTES, MAX_DEVICE_BYTES,
         HOST_RESERVE_BYTES, DEVICE_RESERVE_BYTES, default_host_available_bytes, device_reader(cp))
     policy.gate().get_default_memory_pool().set_limit(size=policy.max_device_bytes)
@@ -1152,6 +1163,10 @@ def _prepare(run):
     run.sediment = native_sediment(context, cp)
     run.event_control = PondEventControl(backend="cuda", time=ExperimentalControl(
         max_dt_s=0.2, min_dt_s=1 / 1024, max_retries=12, max_steps=MAX_NATIVE_STEPS_PER_CALL))
+    if args.hydraulic_limiter == "donor":
+        from maple_syrup.experimental_hydrology import HydraulicControl
+        run.event_control = dataclasses.replace(run.event_control,
+            hydraulic=HydraulicControl(limiter="donor", friction_treatment="implicit_quadratic"))
     run.completion = PondCompletionPolicy(hold_s=1.0, max_depth_change_m=1e-4, max_unit_discharge_m2_s=1e-3,
                                           deposit_mobile_at_flow_end=True)
 
@@ -1182,6 +1197,10 @@ def _prepare(run):
         prepared_case_fingerprint=prepared_fingerprint, soil_config_sha256=config.sha256,
         original_topology_sha256=topology.topology_sha256, original_identity_sha256=topology.identity_sha256,
         sequence_sha256=digest(canonical(run.sequence)))
+    if args.hydraulic_limiter == "donor":
+        # This choice belongs to the new epoch and its checkpoint identity.
+        # An old explicit-off checkpoint cannot silently adopt donor dynamics.
+        run.restart_identity["hydraulic_limiter"] = "donor"
 
     run.handoff_limits = wh.WindHandoffLimits(max_cells=MAX_CELLS, max_voxels=MAX_VOXELS, max_classes=1,
         max_batch_cells=BATCH_CELLS, max_scan_bytes=MAX_DEVICE_BYTES, max_candidate_bytes=MAX_DEVICE_BYTES,
@@ -1257,6 +1276,8 @@ def _prepare(run):
         wind_context=_plain(run.wind_context.record()), policy=policy.record(),
         limits=dict(handoff=run.handoff_limits.as_record(), max_native_steps_per_call=MAX_NATIVE_STEPS_PER_CALL,
                     batch_cells=BATCH_CELLS, outlet_closure_max_cells=MAX_CELLS))
+    if args.hydraulic_limiter == "donor":
+        setup["hydraulic_control"] = dataclasses.asdict(run.event_control.hydraulic)
     if restored_setup is not None:
         setup = restored_setup
     if args.restart_from is not None or args.legacy_wind2_evidence is not None:
@@ -1287,6 +1308,8 @@ def main(argv=None, *, runtime):
     parser.add_argument("--failure-diagnostics", action="store_true")
     parser.add_argument("--no-boundary-diagnostics", action="store_true")
     parser.add_argument("--detailed-water-diagnostics", action="store_true")
+    parser.add_argument("--hydraulic-limiter", choices=("off", "donor"), default="off",
+                        help="explicit native surface limiter; donor requires its separately qualified source pair")
     parser.add_argument("--replay-reference")
     parser.add_argument("--replay-reference-sha256")
     parser.add_argument("--checkpoint-dir")
@@ -1338,10 +1361,10 @@ def run(runtime, argv):
 def _execute(run, run_dir):
     import cupy as cp
     import numpy as np
-    from masy import paired_restart_wind as seq
     from masy.sequential_movies import SurfaceHistory  # before any model work: an absent module fails early
 
     out, args, facts = run.out, run.args, run.facts
+    seq = wind_api(args.hydraulic_limiter)
     run.progress()
     setup, initial_inventory = _prepare(run)
     _write_json(out / "setup.json", setup)
