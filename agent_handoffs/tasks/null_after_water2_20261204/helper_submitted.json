@@ -1,0 +1,57 @@
+{
+  "utc": "2026-12-04T16:13:58.009216+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/null_after_water2_20261204/helper_review",
+  "files": {
+    "launch_null.py": {
+      "sha256": "61683af57def93b4a679e6904ecba7a6379c28939954ea9091de4388201526f9",
+      "bytes": 7794
+    },
+    "prepare_next.py": {
+      "sha256": "54dcf51cb4a04e4e03894c1b24d9de15b3113779ff5c3b540d9e6b57a56c6225",
+      "bytes": 4935
+    },
+    "reference/current_upstream_integration_20261203.md": {
+      "sha256": "06afc16fd7b1c0d8a22b0781fecbba856ed96c182ec5673f5c8457113580d2bd",
+      "bytes": 9099
+    },
+    "reference/floating_boundary_checkpoint_cuda.py": {
+      "sha256": "4a801eef02daf1027461fd56b1d6e757bbe35e20f73457d7f40829394a8b3f6c",
+      "bytes": 110766
+    },
+    "reference/paired_current_runner.py": {
+      "sha256": "75b9ad8c1f209879a5dcc3de7270e602781d757117aa922c43d89e2b7a55312b",
+      "bytes": 1807
+    },
+    "reference/paired_restart.py": {
+      "sha256": "4e48fd1951c7987b641d42a7f6292a112b7042ec0c3aff017907e3303a332a54",
+      "bytes": 15688
+    },
+    "reference/paired_terrain_runner.py": {
+      "sha256": "3d99909c0e2f1689025aaca9e227522e9c0ab316c551f6296a55b54638e38685",
+      "bytes": 97447
+    },
+    "reference/triplet_current_terrain_runtime.py": {
+      "sha256": "0b0852459fc5e7afc4f500900d0549966a4b77b8a7fca6e8eb15a21679951f5f",
+      "bytes": 4326
+    },
+    "reference/triplet_lock.py": {
+      "sha256": "39b8a62dad63c6d2c3914524aacf51d400eb1efe330cdae7260aef2fa38cecf9",
+      "bytes": 37537
+    },
+    "reference/triplet_runtime.py": {
+      "sha256": "be3c8f4b29233880d8ae1977467608421a86ba4a3f981d12fcc43b002c7a56ef",
+      "bytes": 18369
+    },
+    "validate_preflight.py": {
+      "sha256": "316baa3611e7eea6ce4c38e26ac14808df564d0380e0c38acffdf9b2c553479e",
+      "bytes": 4482
+    }
+  },
+  "prompt_sha256": "c8200c1d98e05c845f3c8d81b5db9a1fc6d655f23a7c5727847b1d6a86884714",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

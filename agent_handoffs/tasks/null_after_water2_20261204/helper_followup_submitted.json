@@ -1,0 +1,69 @@
+{
+  "utc": "2026-12-04T16:18:40.863733+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/null_after_water2_20261204/helper_followup_review",
+  "files": {
+    "launch_null.py": {
+      "sha256": "6166afc57a06f8c7f27dac81979abd9e5413830430910fb44dd0950c18a91bb6",
+      "bytes": 8259
+    },
+    "prepare_next.py": {
+      "sha256": "b6678b24293fdd108068832c6f5b37569f9ce7ab20eaa29cfdd068aeab0b323b",
+      "bytes": 4800
+    },
+    "reference/current_upstream_integration_20261203.md": {
+      "sha256": "06afc16fd7b1c0d8a22b0781fecbba856ed96c182ec5673f5c8457113580d2bd",
+      "bytes": 9099
+    },
+    "reference/floating_boundary_checkpoint_cuda.py": {
+      "sha256": "4a801eef02daf1027461fd56b1d6e757bbe35e20f73457d7f40829394a8b3f6c",
+      "bytes": 110766
+    },
+    "reference/paired_current_runner.py": {
+      "sha256": "75b9ad8c1f209879a5dcc3de7270e602781d757117aa922c43d89e2b7a55312b",
+      "bytes": 1807
+    },
+    "reference/paired_restart.py": {
+      "sha256": "4e48fd1951c7987b641d42a7f6292a112b7042ec0c3aff017907e3303a332a54",
+      "bytes": 15688
+    },
+    "reference/paired_terrain_runner.py": {
+      "sha256": "3d99909c0e2f1689025aaca9e227522e9c0ab316c551f6296a55b54638e38685",
+      "bytes": 97447
+    },
+    "reference/supervisor.py": {
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    "reference/triplet_cuda_runtime.py": {
+      "sha256": "4dcc0a868b3f1e49094cd558a0831c288b30b5066aff82a06f7e19e39fa0e749",
+      "bytes": 19552
+    },
+    "reference/triplet_current_terrain_runtime.py": {
+      "sha256": "0b0852459fc5e7afc4f500900d0549966a4b77b8a7fca6e8eb15a21679951f5f",
+      "bytes": 4326
+    },
+    "reference/triplet_lock.py": {
+      "sha256": "39b8a62dad63c6d2c3914524aacf51d400eb1efe330cdae7260aef2fa38cecf9",
+      "bytes": 37537
+    },
+    "reference/triplet_runtime.py": {
+      "sha256": "be3c8f4b29233880d8ae1977467608421a86ba4a3f981d12fcc43b002c7a56ef",
+      "bytes": 18369
+    },
+    "test_launch_null.py": {
+      "sha256": "341ba04be6789c7612b0fae60915835e0a8476cd80a7cba0f88a992006eaa5cc",
+      "bytes": 4707
+    },
+    "validate_preflight.py": {
+      "sha256": "8403eef94113952d0d4f998dc0ee78e88eb65f1733bd14887875a989624fecaa",
+      "bytes": 6220
+    }
+  },
+  "prompt_sha256": "85679aed8457187b3695c45fe745eee62acb7692c15d56f0592175d41e54ab8b",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

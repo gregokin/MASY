@@ -1,0 +1,43 @@
+{
+  "utc": "2026-12-04T16:05:31.676449+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/null_after_water2_20261204/queue_author",
+  "files": {
+    "reference/current_profile.md": {
+      "sha256": "06afc16fd7b1c0d8a22b0781fecbba856ed96c182ec5673f5c8457113580d2bd",
+      "bytes": 9099
+    },
+    "reference/paired_current_runner.py": {
+      "sha256": "75b9ad8c1f209879a5dcc3de7270e602781d757117aa922c43d89e2b7a55312b",
+      "bytes": 1807
+    },
+    "reference/paired_terrain_runner.py": {
+      "sha256": "3d99909c0e2f1689025aaca9e227522e9c0ab316c551f6296a55b54638e38685",
+      "bytes": 97447
+    },
+    "reference/queue.py": {
+      "sha256": "a2cb1c9cdd06a3f479ed5087f16908ca45fae1cc41811b2f2ceacbb0f2f4b07e",
+      "bytes": 15192
+    },
+    "reference/restart_supervisor.py": {
+      "sha256": "3e08960541940149ebec6621f829d55172d6e85f5b8235bf4065bda88d66743f",
+      "bytes": 3957
+    },
+    "reference/supervisor.py": {
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    "reference/watch_water2.py": {
+      "sha256": "ea562bf4f5362522dc728d6783dc556cc02d12d64fb8a75c529f92f5c730946a",
+      "bytes": 10561
+    }
+  },
+  "prompt_sha256": "dd1bd98ecb707348f7b0dda95f04024d54fc2a00669bab39f82ef77dc6cd1243",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep",
+    "Write",
+    "Edit"
+  ],
+  "saved_simulation_payloads": false
+}

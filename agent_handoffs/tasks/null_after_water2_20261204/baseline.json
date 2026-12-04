@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-04T16:01:52.730027+00:00",
+  "masy_head": "b217fe159c76ac22ac8e6da848e916b132898778",
+  "selected_integration_branch": "integration/masy-current-upstreams-20261203",
+  "sources": {
+    "maple": "cac231e92ce963ee749a413be50ae8fd5d0c1e2c",
+    "syrup": "14e3c3e366a56395eaf59cd1336bad3ee77230e5",
+    "masy": "52f15a490028742f2880f58e4137dc14339e5db3"
+  },
+  "original_water2_unchanged": true,
+  "physical_gpu_uuid": "GPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75",
+  "user_authorization": "When current water2 completes, automatically continue null-water-null-water with the new integration branch; one GPU in series",
+  "actual_model_payloads_shared_with_claude": false
+}

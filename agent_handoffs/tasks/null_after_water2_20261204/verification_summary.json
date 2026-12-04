@@ -1,0 +1,31 @@
+{
+  "utc": "2026-12-04T16:22:50.505079+00:00",
+  "controller_tests": {
+    "passed": 31,
+    "exit_code": 0,
+    "wall_s": 24.353,
+    "command": "python3 -B -m unittest -q test_serial_controller",
+    "source_sha256": "6765413ec82b583ccd904a823702409d82865ea5ae9118c97e1df3595e2f80a6",
+    "test_sha256": "d957f3d5de55efd9b108b80fbe3d8d8c33a2c9a4e5b11042e94b599a1c218b8e"
+  },
+  "launch_gate_tests": {
+    "passed": 7,
+    "exit_code": 0,
+    "source_sha256": "6166afc57a06f8c7f27dac81979abd9e5413830430910fb44dd0950c18a91bb6",
+    "test_sha256": "341ba04be6789c7612b0fae60915835e0a8476cd80a7cba0f88a992006eaa5cc"
+  },
+  "first_controller_test_attempt": {
+    "passed": false,
+    "tests_run": 31,
+    "errors": 1,
+    "exit_code": 1,
+    "cause": "test fixture keyword collision on run_dir/model; controller itself unchanged",
+    "corrected_in": "controls/test_serial_controller.py",
+    "original_preserved": "queue_author/test_serial_controller.py"
+  },
+  "four_source_freeze_equal": true,
+  "cpu_genesis_current_native_compatible": true,
+  "native_host_manifest_api_passed": true,
+  "full_domain_gpu_preflight": "pending until A genuine completion and reaping",
+  "current_model_untouched": true
+}

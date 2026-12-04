@@ -1,0 +1,7 @@
+{
+  "all_four_sources_equal": true,
+  "original_qualification_sha256": "b854d303115b4ff5a4154e2bd7cd1a4935fb55697eb758fe141a57efc4274c36",
+  "new_qualification_sha256": "61469820b64a59ae2c5606c5d6c8daa62a6db3588d57b5fb034b647317da7ccd",
+  "device_only_change": true,
+  "model_executed": false
+}
