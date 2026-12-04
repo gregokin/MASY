@@ -1,0 +1,11 @@
+Read-only water2 failure watcher is LIVE.
+
+PID 2350086 / start 120751881; poll 30 s; bounded 42 h of polling plus at most three bounded notification attempts. It watches actual model 2314211 / start 120568010 and supervisor 2314208 / start 120567975. No simulation, source, forcing, parameter, GPU or guard change. Task source SHA ea562bf4f5362522dc728d6783dc556cc02d12d64fb8a75c529f92f5c730946a. Look at watch_state_LOCAL_ONLY.json and verify birth/heartbeat before claiming it is live.
+
+On native failure, guard terminal outcome, unexpected process loss or an observer error, it writes a local alert and queues a follow-up to THIS SAME existing thread 01a1cd67-0f97-7563-a20d-3c46c2168527. The resumed agent must inspect actual diagnostics, report WHY and distinguish model failure from guard/pending/monitor failure. Do not restart the run. A pending guard needs follow-through until its real terminal outcome; a guard success needs independent physical-completion checks.
+
+Notification route: real codex queue --thread ... --message ... --resume probe returned 0 and queued id 01a23ea8-0b1b-7670-b6fd-7dcf44d164a5. Resume reported the currently active writer, so ACTUAL DELIVERY IS NOT YET CONFIRMED. The probe asks this conversation to write delivery_probe_ack_LOCAL_ONLY.json with delivered=true when consumed. Do not invent delivery or a successful idle-thread resume. A subsequent queued alert likewise requires notification_ack_LOCAL_ONLY.json with its exact alert_id after reporting; avoid duplicates.
+
+Claude independently reviewed source in session 4fcea3fa-5714-4c2e-9843-1aee8c3f387c (72.136s, exit 0/reaped), found disk/capture failures that could suppress notification and several smaller issues. Codex corrected them; final exact-session follow-up a2ec2d73-a9ed-4ea2-a65c-1ff8432d6897 ACCEPT after 56.025s, exit 0/reaped.10 tests + 4 subtests pass. Actual host read-only observation matched both process births; a later live watcher heartbeat advanced beyond its first poll.
+
+Actual model task remains ../water2_donor_restart_20261203/. There is no recorded failure at this observation. Model runs on GPU 1 with donor, only water2; no wind replay. Existing native supervisor has its own 40 h per-event allowance. The old incomplete-water inspection remains diagnostic, not a restart. No next simulation is scheduled by this watcher.
