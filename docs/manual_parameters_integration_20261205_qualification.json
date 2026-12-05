@@ -1,0 +1,252 @@
+{
+  "schema": "masy.manual_parameters_integration.qualification.v1",
+  "status": "ACCEPTED_BOUNDED_DENSE_BARE_CUDA",
+  "accepted_utc": "2026-12-05T19:48:15.805561+00:00",
+  "upstream_maple_main_included": "38eb2f79f79c2fe9e506a2bbedec56404153d575",
+  "sources_tested": {
+    "leaf": {
+      "commit": "c4a096169136a567f0450d3cce5ba82decea8c61",
+      "ref": "refs/heads/main",
+      "tree": "73acf7d9024025ccc717162d5d697337585b32a1",
+      "package_sha256": "05f79636e6064729bca7ccc941905bd9da4914e40cce7ae8c34fe5f8e9c2652a"
+    },
+    "maple": {
+      "commit": "19b6836bf703ab459b4adf39ec03ad0901e0a13e",
+      "ref": "refs/heads/integration/masy-manual-parameters-20261205",
+      "tree": "98301e0fdf4767683b1d13437ef4d4d722edaf19",
+      "package_sha256": "89034bcb204de556c75516523eff8d63c4766dcf699cc27b99f7bfecce847de7"
+    },
+    "masy": {
+      "commit": "3f437c95b80a7fe139b2b41dc383340472237c75",
+      "ref": "refs/heads/integration/masy-manual-parameters-20261205",
+      "tree": "08a03bdedd5de42235cfabbffe202b3db8cc9283",
+      "package_sha256": "97227d3f57f158db7ef7f63d26e1d55935c743cddd90d43ec4f6e250e74967a5"
+    },
+    "syrup": {
+      "commit": "f33c8acd0b4f09e2f405f9c2334af4488c3a825e",
+      "ref": "refs/heads/integration/masy-manual-parameters-20261205",
+      "tree": "18fe4e3f63862d0c4853e2cb152da0ba0e7903e6",
+      "package_sha256": "9f7be50f362b41ebbc7bd0a652a059abd45150a699271c575bd90d91236d3414"
+    }
+  },
+  "native_profile": "native_maple_terrain_20261205_case_latitude_cuda_v1",
+  "runtime_profile": "masy.paired_bare.manual_20261205.cuda.v1",
+  "input_schema": "masy.paired_bare_inputs.v2",
+  "restart_identity_schema": "masy.paired_restart_identity.v2",
+  "source_lock_sha256": "cf18d02af1189a067b153a2b678444b699aa7e97f3093045407430707be44a99",
+  "provisioning_qualification_sha256": "6c58b4908fc253c92f001db187ff11e73ca698a2d150dcc5641a9b8728bda4fe",
+  "native_parameter_contract": {
+    "parameter_source": [
+      "manual",
+      "calibration"
+    ],
+    "manual_required": [
+      "coefficient_c",
+      "impact_threshold_m_s"
+    ],
+    "activation_policy": "impact_only",
+    "manual_calibration_applicability": "not_assessed_user_prescribed",
+    "fluid_threshold_entry": false
+  },
+  "source_review": {
+    "verdict": "ACCEPT",
+    "session_id": "3e5238b2-3f1e-4496-895d-15b900fc3f66",
+    "result_sha256": "4366769370a5ac7ad5029fd52888781a8ede4b7e6c70ee0800dd152094087e9c",
+    "submitted_manifest_sha256": "87876cd76c29d604f0bbf1559ab8efa040a1e58f27b398944514d8ac77246cba",
+    "allowed_tools": [
+      "Read"
+    ],
+    "saved_model_payloads_submitted": false,
+    "unresolved_blocking_findings": []
+  },
+  "focused_checks": {
+    "maple_manual_cpu_passed": 186,
+    "maple_water_carry_and_native_windowed_cpu_passed": 20,
+    "native_source_admission_cpu_passed": 3,
+    "masy_native_parameter_provenance_guard_cpu_passed": 4,
+    "masy_paired_restart_and_profile_cpu_passed": 17,
+    "gui_authoring_http_passed": 27,
+    "gui_native_manual_to_calibration_api_checks": 11
+  },
+  "gui_phase1": {
+    "redesign_required": false,
+    "library_migration_required": false,
+    "native_maple_source": "38eb2f79f79c2fe9e506a2bbedec56404153d575",
+    "manual_capability_detected": true,
+    "positive_native_reduced_validation": true,
+    "manual_preview_and_calibration_report_application": true,
+    "transport_executed_by_gui": false,
+    "supplement_receipt_sha256": "994eec303b6b527be7cb95bf4854b2991a78e39eba38f9a278f6ff52ae86f5e9",
+    "original_qualification_relabelled": false
+  },
+  "cold_imports": {
+    "passed": true,
+    "source_stable": true,
+    "model_executed": false,
+    "receipt_sha256": "c25225e781f0336d9708634bef333da72ef9bed85356e6983ea002de89f2a16d"
+  },
+  "public_execution": {
+    "wind": {
+      "passed": true,
+      "role": "public_wind_01",
+      "actual_public_entrypoint": true,
+      "real_cold_runtime": true,
+      "complete_native_events": 4,
+      "exact_nonoverlapping_realized_clocks": true,
+      "native_water_and_class_audits_close": true,
+      "wind_surface_water_carried_bitwise": true,
+      "water_reset": false,
+      "compiled_files": 151,
+      "compiled_unique_bytes": 2164187469,
+      "cuda_cache_files": 346,
+      "versions": {
+        "cuda_driver": 13000,
+        "cuda_runtime": 12090,
+        "cupy": "14.2.0",
+        "numpy": "2.5.3"
+      },
+      "source_lock_sha256": "cf18d02af1189a067b153a2b678444b699aa7e97f3093045407430707be44a99",
+      "restart_replayed_accepted_events": null,
+      "wall_s": 217.5485077810008,
+      "scientific_validation_claimed": false,
+      "receipt_sha256": "bd631424769c3837c6ff7a8574b7c7db813953d25fb11b5dbcfcbf8b4a5b98d8",
+      "result_sha256": "cf33c3573d43d50180d9a12bd01a650a5b890e3f3974b1d88c226125ae97c71a"
+    },
+    "calibrated": {
+      "passed": true,
+      "role": "public_calibrated_01",
+      "actual_public_entrypoint": true,
+      "real_cold_runtime": true,
+      "complete_native_events": 4,
+      "exact_nonoverlapping_realized_clocks": true,
+      "native_water_and_class_audits_close": true,
+      "wind_surface_water_carried_bitwise": true,
+      "water_reset": false,
+      "compiled_files": 151,
+      "compiled_unique_bytes": 2164187469,
+      "cuda_cache_files": 346,
+      "versions": {
+        "cuda_driver": 13000,
+        "cuda_runtime": 12090,
+        "cupy": "14.2.0",
+        "numpy": "2.5.3"
+      },
+      "source_lock_sha256": "cf18d02af1189a067b153a2b678444b699aa7e97f3093045407430707be44a99",
+      "restart_replayed_accepted_events": null,
+      "wall_s": 212.27927450602874,
+      "scientific_validation_claimed": false,
+      "receipt_sha256": "350d8e399461b2973a58ba338356a5ed5e56cfdfbabf8b3c5afea1943b6f9b0c",
+      "result_sha256": "29eb81b16b203007eca4fe4231bdb3225e9f1b0826738566f7488870c8312fcb"
+    },
+    "restart": {
+      "passed": true,
+      "role": "public_restart_01",
+      "actual_public_entrypoint": true,
+      "real_cold_runtime": true,
+      "complete_native_events": 4,
+      "exact_nonoverlapping_realized_clocks": true,
+      "native_water_and_class_audits_close": true,
+      "wind_surface_water_carried_bitwise": true,
+      "water_reset": false,
+      "compiled_files": 151,
+      "compiled_unique_bytes": 2164187469,
+      "cuda_cache_files": 344,
+      "versions": {
+        "cuda_driver": 13000,
+        "cuda_runtime": 12090,
+        "cupy": "14.2.0",
+        "numpy": "2.5.3"
+      },
+      "source_lock_sha256": "cf18d02af1189a067b153a2b678444b699aa7e97f3093045407430707be44a99",
+      "restart_replayed_accepted_events": false,
+      "wall_s": 186.65337094198912,
+      "scientific_validation_claimed": false,
+      "receipt_sha256": "c72ea86cc9b7254886265e19900d66357f92bbbaef43978f3b9d7d6cba6bd975",
+      "result_sha256": "f07f778ce0957ac503daed4f1a726ed6b7b0ba4de1dcdb87c25b92e4b36cf85c"
+    }
+  },
+  "parameter_source_equivalence": {
+    "passed": true,
+    "arrays_checked": 49,
+    "identical_physical_arrays": true,
+    "identical_clocks_accounting_and_counters": true,
+    "distinct_manual_calibrated_identities": true,
+    "identical_initial_physical_holders": true,
+    "calibration_evidence": "synthetic, NOT measured",
+    "scientific_validation": false
+  },
+  "accepted_boundary_restart": {
+    "passed": true,
+    "arrays_checked": 49,
+    "exact_bed_routing_config_and_clocks": true,
+    "exact_scalar_accounting_and_transport_counters": true,
+    "diagnostic_movie_counter_excluded": true,
+    "resumed_after_event": 2,
+    "replayed_accepted_events": false,
+    "development_harness": false,
+    "cold_worker_qualified": true
+  },
+  "restart_comparison_sha256": "5adfd216008c9ed82707e8dc0a0a47c7c4c7404ffff60c1de2b6b051d3095d99",
+  "environment": {
+    "cuda_driver": 13000,
+    "cuda_runtime": 12090,
+    "cupy": "14.2.0",
+    "numpy": "2.5.3"
+  },
+  "bounds": {
+    "scope": "User requested integrating committed MAPLE manual parameters; bounded synthetic integration/restart checks under authorized automatic program and free-device experiments. No production scenarios.",
+    "physical_uuid": "GPU-5c8bd3d4-2885-82c6-a0f0-ad2b7f87b871",
+    "physical_index_at_selection": 0,
+    "observed_memory_used_MiB": 0,
+    "observed_utilization_percent": 0,
+    "selected_utc": "2026-12-05T19:21:00.313748+00:00",
+    "preserve_other_jobs": true,
+    "fixture_cells": 128,
+    "cohort_cap": 8192,
+    "fixture_host_device_policy_bytes": 2147483648,
+    "public_host_policy_bytes": 8589934592,
+    "public_device_policy_bytes": 11811160064,
+    "external_wall_limit_s": 600
+  },
+  "unsuccessful_attempts": [
+    {
+      "role": "gpu_fixture",
+      "reason": "ordinary sandbox cannot access CUDA driver; host retry passed",
+      "source_changed": false
+    },
+    {
+      "role": "gui_http_initial",
+      "reason": "sandbox cannot bind loopback; host rerun passed"
+    },
+    {
+      "role": "native_extensions",
+      "reason": "optional standalone native public-run suite reached external 180 s wall guard after 15 completed tests; NOT counted as a pass. Focused water-carry/windowed rerun: 20 passed."
+    },
+    {
+      "role": "comparison_helpers",
+      "reason": "initial helper used plain JSON instead of native canonical float decoding; corrected helpers preserved, physical outputs unchanged"
+    }
+  ],
+  "limits": {
+    "scientific_or_measured_calibration": false,
+    "large_domain": false,
+    "coupled_cpu": false,
+    "coupled_windowed": false,
+    "active_event_restart": false,
+    "old_checkpoint_migration": false,
+    "live_leaf_growth_or_et": false,
+    "method5_in_paired": false,
+    "new_implicit_pressure_completion": false,
+    "wind_moisture_suppression": "omitted temporary dry-wind approximation; real water preserved"
+  },
+  "old_profiles_and_locks_rebound": false,
+  "production_scenarios_launched": false,
+  "new_environment_or_install": false,
+  "saved_model_payloads_published": false,
+  "local_provisioning_payload": "agent_handoffs/tasks/manual_parameters_integration_20261205/public_runtime_01/qualification.json",
+  "local_evidence_directory": "agent_handoffs/tasks/manual_parameters_integration_20261205",
+  "source_publication": {
+    "all_remote_refs_verified": true,
+    "receipt_sha256": "7f7a62f5ecf362c3c3516ffa08d74801c33beb1779721a353ceb1a2214cc359f"
+  }
+}

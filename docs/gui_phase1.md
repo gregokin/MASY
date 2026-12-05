@@ -148,8 +148,8 @@ Older configured source trees still show their actual native refusal. The
 original Phase 1 qualification remains bound to its original source revision;
 the new source has a separate integration receipt. Authoring validation does
 not qualify a transport runtime or a restart migration. MSL never disguises
-manual values as calibration evidence. The reduced editor preserves impact-only behavior and
-has no unused u*ft input. The separate initiation/continuation science task is
+manual values as calibration evidence. The reduced editor preserves impact-only
+behavior and has no unused u*ft input. The separate initiation/continuation science task is
 unchanged. Persistent-water wind profiles disclose their temporary dry-wind
 approximation and missing moisture suppression without resetting actual water.
 
