@@ -39,6 +39,10 @@ HOLDERS = ("voxel_column", "active_layer", "sediment_availability", "committed_t
 REQUIRED_FILES = ("wind.yaml", "null.yaml", "jorn_defaults.json", "jorn_soil_reference.json", "scenario.csv",
                   "reference_regional_slope.npz")
 EVENT_ROWS = (("wind_1", "wind"), ("water_1", "water"), ("wind_2", "wind"), ("water_2", "water"))
+# Explicit opt-in: one separately hashed wind record per wind event. Only the current
+# input schema may declare these two root names, and only together.
+PER_EVENT_SEQUENCE_SCHEMA = "masy.paired_bare_sequence.v2"
+EVENT_WIND_FILES = ("wind_1.yaml", "wind_2.yaml")
 
 MAX_MANIFEST_BYTES = 1 << 20
 MAX_INPUT_FILES = 512
@@ -205,19 +209,28 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
         raise PairedRunError("input", "a bounded relative-path -> SHA256 file dictionary is required")
     if any(name not in files for name in REQUIRED_FILES) or not any(type(k) is str and k.startswith("case/") for k in files):
         raise PairedRunError("input", "wind.yaml, null.yaml, both soil files, scenario.csv and case/ files are required")
-    total = 0
+    # Per-event wind records exist only for the current input schema; an older schema
+    # keeps refusing these names below exactly as any other undeclared root path.
+    per_event = tuple(n for n in EVENT_WIND_FILES if n in files) if schema == CURRENT_INPUT_SCHEMA else ()
+    if per_event and per_event != EVENT_WIND_FILES:
+        raise PairedRunError("input", "wind_1.yaml and wind_2.yaml must be declared and hashed together")
+    allowed = REQUIRED_FILES + per_event
+    total, sequence_raw = 0, None
     for rel, digest in files.items():
         parts = rel.split("/") if type(rel) is str else [""]
         if ("\\" in rel or rel.startswith("/") or any(p in ("", ".", "..") for p in parts) or rel == "input_manifest.json"
-                or not (rel in REQUIRED_FILES or (parts[0] == "case" and len(parts) > 1))):
+                or not (rel in allowed or (parts[0] == "case" and len(parts) > 1))):
             raise PairedRunError("input", f"unexpected or unsafe input path {rel!r}")
         _hex(digest, rel)
         path = root.joinpath(*parts)
         _no_symlink_below(root, path)
-        got, size, _ = _read_regular(path, MAX_INPUT_FILE_BYTES, keep=False)
+        keep = bool(per_event) and rel == "scenario.csv"
+        got, size, body = _read_regular(path, MAX_INPUT_FILE_BYTES, keep=keep)
         total += size
         if total > MAX_INPUT_TOTAL_BYTES or got != digest:
             raise PairedRunError("input", f"input body changed or exceeds the bounded read budget: {rel}")
+        if keep:
+            sequence_raw = body
     genesis = record["genesis"]
     if (type(genesis) is not dict or set(genesis) != {"directory", "manifest_sha256"}
             or type(genesis["directory"]) is not str or not os.path.isabs(genesis["directory"])
@@ -237,6 +250,11 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
     friction = controls["friction_factor"]
     if type(friction) not in (int, float) or not math.isfinite(friction) or not 0 < friction <= 1000:
         raise PairedRunError("input", "friction_factor must be a plain finite positive number")
+    if per_event:
+        # Only the opt-in is parsed here, from the very bytes just hashed: declared per-event
+        # records and a sequence that does not consume exactly them are refused together.
+        # Inputs without these names keep the metadata-only validation above.
+        parse_sequence(sequence_raw, record["scenario_kind"], input_schema=schema, files=files)
     return root, record, expected_sha256
 
 
@@ -300,8 +318,14 @@ def verify_genesis(genesis):
     return dict(directory=directory, manifest=manifest, stamps=stamps, total_bytes=total)
 
 
-def parse_sequence(raw, scenario_kind):
-    """Strict ``masy.paired_bare_sequence.v1`` CSV: plain keys, finite caps, exactly four events."""
+def parse_sequence(raw, scenario_kind, *, input_schema=None, files=None):
+    """Strict ``masy.paired_bare_sequence.v1`` CSV: plain keys, finite caps, exactly four events.
+
+    ``masy.paired_bare_sequence.v2`` is the same controls with ``wind_1.yaml`` for the
+    first wind and ``wind_2.yaml`` for the second. It is admitted only when the caller
+    passes the current input schema and a manifest file dictionary declaring both
+    records, and only for the ``wind`` scenario. A v1 result is unchanged.
+    """
     if type(raw) is not bytes or len(raw) > MAX_SCENARIO_BYTES or b"\r" in raw or not raw.endswith(b"\n"):
         raise PairedRunError("sequence", "a bounded LF-terminated scenario.csv is required")
     try:
@@ -316,8 +340,15 @@ def parse_sequence(raw, scenario_kind):
                                  "calendar and other undeclared fields are refused")
         values[match.group(1)] = match.group(2)
         index += 1
-    if set(values) != set(_SEQUENCE_KEYS) or values["schema"] != SEQUENCE_SCHEMA:
+    if set(values) != set(_SEQUENCE_KEYS) or values["schema"] not in (SEQUENCE_SCHEMA, PER_EVENT_SEQUENCE_SCHEMA):
         raise PairedRunError("sequence", "every declared sequencing control and the exact schema are required")
+    per_event = values["schema"] == PER_EVENT_SEQUENCE_SCHEMA
+    declared = () if files is None else tuple(n for n in EVENT_WIND_FILES if n in files)
+    if per_event and (input_schema != CURRENT_INPUT_SCHEMA or declared != EVENT_WIND_FILES or scenario_kind != "wind"):
+        raise PairedRunError("sequence", "sequence.v2 requires the current input schema, the wind scenario and both "
+                             "wind_1.yaml and wind_2.yaml hashed in the input manifest")
+    if not per_event and declared:
+        raise PairedRunError("sequence", "declared per-event wind records require sequence.v2; sequence.v1 would ignore them")
     out = {}
     for name in ("water_duration_s", "water_intensity_mm_h", "event_chunk_s", "water_movie_interval_s",
                  "recession_movie_interval_s"):
@@ -338,12 +369,62 @@ def parse_sequence(raw, scenario_kind):
     if index >= len(lines) or lines[index] != "event_id,event_type,event_file":
         raise PairedRunError("sequence", "the exact column row event_id,event_type,event_file is required")
     rows = [line.split(",") for line in lines[index + 1:]]
-    wind_file = "wind.yaml" if scenario_kind == "wind" else "null.yaml"
-    expected = [[eid, kind, wind_file if kind == "wind" else ""] for eid, kind in EVENT_ROWS]
-    if rows != expected:
-        raise PairedRunError("sequence", f"exactly the rows wind_1, water_1, wind_2, water_2 with {wind_file} are required")
+    if per_event:
+        names = iter(EVENT_WIND_FILES)
+        expected = [[eid, kind, next(names) if kind == "wind" else ""] for eid, kind in EVENT_ROWS]
+        if rows != expected:
+            raise PairedRunError("sequence", "exactly the rows wind_1 (wind_1.yaml), water_1, wind_2 (wind_2.yaml), "
+                                 "water_2 are required")
+        # The schema is recorded only for the opt-in, so a v1 record and its digest are unchanged.
+        out["schema"] = PER_EVENT_SEQUENCE_SCHEMA
+    else:
+        wind_file = "wind.yaml" if scenario_kind == "wind" else "null.yaml"
+        expected = [[eid, kind, wind_file if kind == "wind" else ""] for eid, kind in EVENT_ROWS]
+        if rows != expected:
+            raise PairedRunError("sequence", f"exactly the rows wind_1, water_1, wind_2, water_2 with {wind_file} are required")
     out["events"] = [dict(event_id=r[0], event_type=r[1], event_file=r[2]) for r in rows]
     return out
+
+
+def prepare_wind_occurrences(root, sequence, files, reader):
+    """One actual native occurrence per wind row, read from that row's own frozen file.
+
+    ``reader`` is the selected profile's ``SequentialWindOccurrence.read``. The native
+    occurrence identity and hash are retained as returned. No GPU, no transport.
+    """
+    occurrences = {}
+    for index, row in enumerate(r for r in sequence["events"] if r["event_type"] == "wind"):
+        name = row["event_file"]
+        if name not in ("wind.yaml", "null.yaml") + EVENT_WIND_FILES or name not in files:
+            raise PairedRunError("wind", f"wind event {row['event_id']} names a record outside the input manifest")
+        occ = reader(Path(root) / name, index=index, occurrence_id=row["event_id"])
+        if occ.sha256 != files[name] or not 0 < len(occ.blocks) <= MAX_WIND_BLOCKS:
+            raise PairedRunError("wind", "the frozen wind record differs from the manifest or exceeds 24 blocks")
+        occurrences[row["event_id"]] = occ
+    return occurrences
+
+
+def wind_block_accounting_steps(occurrence, outer_timestep_s):
+    """The existing exact per-block accounting-step formula for one occurrence."""
+    outer, steps = Fraction(outer_timestep_s), 0
+    for block in occurrence.blocks:
+        quotient = Fraction(block.duration_s) / outer
+        steps += -(-quotient.numerator // quotient.denominator) + 1
+    return steps
+
+
+def wind_accounting_step_bound(occurrences, outer_timestep_s):
+    """Native per-execution accounting limit: the largest occurrence, never the first by position."""
+    return max(wind_block_accounting_steps(occ, outer_timestep_s) for occ in occurrences)
+
+
+def wind_event_records(occurrences, outer_timestep_s):
+    """Truthful per-event setup metadata: which file, which hash, which native identity."""
+    return [dict(event_id=event_id, event_file=occ.reference, file_sha256=occ.sha256, occurrence_index=occ.index,
+                 occurrence_id=occ.occurrence_id, occurrence_sha256=occ.occurrence_sha256, blocks=len(occ.blocks),
+                 declared_duration_s=occ.declared_duration_s,
+                 accounting_steps=wind_block_accounting_steps(occ, outer_timestep_s))
+            for event_id, occ in occurrences.items()]
 
 
 # --- genesis bed ---------------------------------------------------------------------------------
@@ -1069,7 +1150,8 @@ def _prepare(run):
     run.stage = "inputs"
     root, manifest, _sha = freeze_inputs(run.selected, out / "inputs", validator=run.validate_inputs)
     kind = manifest["scenario_kind"]
-    run.sequence = parse_sequence((root / "scenario.csv").read_bytes(), kind)
+    run.sequence = parse_sequence((root / "scenario.csv").read_bytes(), kind, input_schema=manifest["schema"],
+                                  files=manifest["files"])
     genesis = verify_genesis(manifest["genesis"])
     case = out / "case"
     for rel in manifest["files"]:
@@ -1257,17 +1339,13 @@ def _prepare(run):
 
     run.stage = "wind_setup"
     wind_file = "wind.yaml" if kind == "wind" else "null.yaml"
-    run.wind_occurrences = {}
-    for index, row in enumerate(r for r in run.sequence["events"] if r["event_type"] == "wind"):
-        occ = seq.SequentialWindOccurrence.read(root / wind_file, index=index, occurrence_id=row["event_id"])
-        if occ.sha256 != manifest["files"][wind_file] or not 0 < len(occ.blocks) <= MAX_WIND_BLOCKS:
-            raise PairedRunError("wind", "the frozen wind record differs from the manifest or exceeds 24 blocks")
-        run.wind_occurrences[row["event_id"]] = occ
-    outer = Fraction(cfg.time_and_forcing.outer_timestep_s)
-    accounting = 0
-    for block in next(iter(run.wind_occurrences.values())).blocks:
-        quotient = Fraction(block.duration_s) / outer
-        accounting += -(-quotient.numerator // quotient.denominator) + 1
+    per_event = run.sequence.get("schema") == PER_EVENT_SEQUENCE_SCHEMA
+    # Each row's own frozen file. Under sequence.v1 both rows name the same file, as before.
+    run.wind_occurrences = prepare_wind_occurrences(root, run.sequence, manifest["files"],
+                                                    seq.SequentialWindOccurrence.read)
+    outer = cfg.time_and_forcing.outer_timestep_s
+    # The largest occurrence bounds every native execution; equal to the first under same-forcing reuse.
+    accounting = wind_accounting_step_bound(run.wind_occurrences.values(), outer)
     if not 0 < accounting <= MAX_ACCOUNTING_STEPS_CEILING:
         raise PairedRunError("limits", "the exact native accounting-step bound exceeds its explicit ceiling")
     run.wind = seq.prepare_sequential_wind_cuda(source, admission, context,
@@ -1291,6 +1369,10 @@ def _prepare(run):
         wind_context=_plain(run.wind_context.record()), policy=policy.record(),
         limits=dict(handoff=run.handoff_limits.as_record(), max_native_steps_per_call=MAX_NATIVE_STEPS_PER_CALL,
                     batch_cells=BATCH_CELLS, outlet_closure_max_cells=MAX_CELLS))
+    if per_event:
+        # No single reused file exists: the legacy key is removed rather than left misleading.
+        del setup["wind_file"]
+        setup["wind_events"] = wind_event_records(run.wind_occurrences, outer)
     if args.hydraulic_limiter == "donor" or hasattr(run, "hydraulic_parameters"):
         setup["hydraulic_control"] = dataclasses.asdict(run.event_control.hydraulic)
     if hasattr(run, "hydraulic_parameters"):

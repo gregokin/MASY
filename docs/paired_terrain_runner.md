@@ -324,3 +324,53 @@ these fields exactly. This limited importer is not a general NPZ restart reader.
 Qualification status and exact accepted source hashes are recorded in
 `agent_handoffs/tasks/accepted_boundary_restart_20261202/verification.md`;
 a source candidate is not a completed computational qualification.
+
+
+## Separate wind files for current-profile events (2026-12-05)
+
+The current `masy.paired_current_runner` can opt in to
+`masy.paired_bare_sequence.v2` with `masy.paired_bare_inputs.v2` and
+`scenario_kind: wind`. All existing rain controls remain required. Replace the
+sequence schema line and its two wind rows with:
+
+```csv
+# schema=masy.paired_bare_sequence.v2
+# water_duration_s=600
+# water_intensity_mm_h=360
+# event_chunk_s=1
+# max_event_calls=7200
+# max_recession_occurrences=16
+# water_movie_interval_s=10
+# recession_movie_interval_s=60
+event_id,event_type,event_file
+wind_1,wind,wind_1.yaml
+water_1,water,
+wind_2,wind,wind_2.yaml
+water_2,water,
+```
+
+The manifest must declare and hash both new root files, `wind_1.yaml` and
+`wind_2.yaml`, alongside the existing required files. Each uses the native
+`wind_forcing.blocks` YAML format. The runner reads each event's own native
+occurrence and retains its file and occurrence hashes. Current v1 sequences
+still reuse `wind.yaml` or `null.yaml`; their parsed records and setup metadata
+are unchanged. Legacy input schemas, mixed rows, missing/unhashed files and
+arbitrary paths do not admit the opt-in. A v2 null scenario is not defined.
+
+Directions use the native **blowing-to**, clockwise-from-model-north convention.
+If the rotated grid's +Y axis is called north and +X east, wind **from west**
+has native direction 90 degrees; wind **from east** has native direction
+270 degrees. No geographic rotation offset is applied to those model-relative
+bearings. A shear velocity of 0.8 m/s means friction velocity, not wind speed.
+
+The native accounting limit uses the larger of the two occurrence bounds,
+using the existing exact per-block formula. Setup replaces the single
+`wind_file` field with `wind_events`, recording each file/hash, occurrence
+identity, duration and bound. The unchanged restart identity binds the complete
+input manifest and parsed sequence; changing either forcing cannot silently
+rebind a saved checkpoint or skip accepted events. No physics, hydraulic
+parameters, completion criteria, native clocks or boundary policy are changed.
+
+Qualification and actual run status are recorded separately in
+`agent_handoffs/tasks/west_east_scenario_20261205/`. This interface description
+does not establish scientific validation or active-event restart support.
