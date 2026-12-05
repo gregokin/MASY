@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-05T17:15:28.842047+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/paired_comparison_20261205/review_source",
+  "files": {
+    "postprocess_pair.py": {
+      "sha256": "c74d8d64a33966f8ef33e09e0ce14a8729b761b594d075d5325e01114f8d2525",
+      "bytes": 18285
+    },
+    "reference/previous_constant_renderer.py": {
+      "sha256": "f7d156f246a87cb55da480d007c6feafdb3205a3dfc58e4d945f88f462a2194b",
+      "bytes": 10402
+    },
+    "reference/previous_full_renderer.py": {
+      "sha256": "99e988e64296c42d54596325e76cf721ecc2916c366af595dd15f352e6a4c5e5",
+      "bytes": 7175
+    },
+    "reference/sequential_movies.py": {
+      "sha256": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a",
+      "bytes": 8215
+    },
+    "run_render.py": {
+      "sha256": "13db26845e3d2ed91b51a3d261639fd49b1aa91194f2a35aa0540d0929383aa4",
+      "bytes": 3765
+    }
+  },
+  "prompt_sha256": "4572dde1a1b49cf11e8bac2434c351fab0111484d27a3601b3a80d60902ad233",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

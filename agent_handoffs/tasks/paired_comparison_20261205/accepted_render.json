@@ -1,0 +1,58 @@
+{
+  "accepted": true,
+  "unresolved_blocking_findings": [],
+  "scope": "CPU-only saved output comparison and movies; no physical simulation",
+  "utc": "2026-12-05T17:22:16.623047+00:00",
+  "command": [
+    "/usr/bin/timeout",
+    "--signal=TERM",
+    "--kill-after=5s",
+    "1200s",
+    "/home/okin/MAPLE/.venv/bin/python",
+    "-I",
+    "-B",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_comparison_20261205/postprocess_pair.py",
+    "--plan",
+    "/home/okin/MASY/agent_handoffs/tasks/paired_comparison_20261205/plan_LOCAL_ONLY.json",
+    "--plan-sha256",
+    "59d93985f8d9c177c46b0c3d279c99336d49c3b84659a1e989d5ad9a3f452788"
+  ],
+  "references": [
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_comparison_20261205/postprocess_pair.py",
+      "sha256": "de093daf3da0ab8904298a6209c6d2a34e768e43c3bb9fcd3f07bcc04c3a73af"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_comparison_20261205/run_render.py",
+      "sha256": "13db26845e3d2ed91b51a3d261639fd49b1aa91194f2a35aa0540d0929383aa4"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_comparison_20261205/reference/sequential_movies.py",
+      "sha256": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_comparison_20261205/plan_LOCAL_ONLY.json",
+      "sha256": "59d93985f8d9c177c46b0c3d279c99336d49c3b84659a1e989d5ad9a3f452788"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_comparison_20261205/claude_report.md",
+      "sha256": "2caccbf6ff0837a9a0e30b5a9152bb358d324133a507e67b00e442df28ecc4cd"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_comparison_20261205/codex_review.md",
+      "sha256": "ff0f4afabc874d5acad0b27e641349f488802284f31e61a225f59d3bdbaf4aac"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_comparison_20261205/review02_stdout.json",
+      "sha256": "52e67cc7e600eb3cd6eea9f80c58cc7120a192b9e7193925842acd9ff14594c7"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_comparison_20261205/review02_launch.json",
+      "sha256": "6e4018c58cb88acdce26427f78c351f943db863e65580e7337a3e00e28424a10"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/paired_comparison_20261205/review02_submitted.json",
+      "sha256": "361c5c51d8d70fa95f5dac97b61baee3b0010ce7f828574e76127157f45aef72"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Independent acceptance
+
+Accepted for the exact completed A/B pair. All four initial findings are closed: setup inputs are required hash-bound references; the recovered A epoch must be water2-only; B requires exactly water1/water2 and one sediment class; sub-millimetre captions are checked against a full native history scan. Clock receipts bind A history/end; all native occurrence clocks and rain durations are checked. Captions/legend were corrected.
+
+Follow-up exact-sum concern: verified both actual cumulative float values convert to their exact native Fraction tallies, so the reviewer’s explicit conditional ACCEPT is satisfied. No tolerance/solver/model control was changed. Actual native audits pass; malformed occurrence/class/rain-duration records fail closed. Final clock checks can leave fresh empty directories on failure; receipt-last prevents publishing an accepted partial result and all attempts are retained. This bounded diagnostic task needs no generalized runner.
+
+A water1 remains an inventory estimate, because the retained original failure lists event IDs but contains no historical outlet tally/native audit. Recovered water2 is added once; B uses two direct tallies. The previously verified A history joins the original accepted prefix through wind2 and successful recovered water2, excluding failed water2. Source/control differences limit attribution to wind. No rerun, solver choice or saved state modification.
