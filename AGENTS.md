@@ -1,5 +1,22 @@
 # MAPLE-SYRUP project instructions
 
+## MSL GUI interaction design — 2026-12-05
+
+The user requires normal case, schedule and other MSL editing through controls:
+dropdowns containing the available native choices, individual numeric/text
+fields, checkboxes and editable tables for repeated values. Sliders may
+supplement precise text entry. Users must not have to write YAML or JSON blocks
+to configure a supported workflow; advanced settings also need controls. Offer
+an optional synchronized YAML view. Preserve native validation and meanings.
+
+Support choosing settings, inspecting real native previews, changing values and
+regenerating where the native path supports it. Keep reproducible generation
+and an explicit new random realization distinct. Runtime-only effects require
+an explicitly launched supported trial rather than an invented preview. Provide
+persistent libraries for browsing and loading prior cases, schedules and other
+reusable work, including versions and duplication without rewriting prior runs.
+See `docs/gui_interaction_design.md` for the cross-phase design and current gaps.
+
 ## Wind moisture approximation — 2026-11-12
 
 For the new persistent-water daily wind handoff, the user directs that wind

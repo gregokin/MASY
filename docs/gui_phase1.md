@@ -44,6 +44,14 @@ browser client in the requested scope.
 
 ## Case workflow
 
+The [MSL interaction design](gui_interaction_design.md) is the governing
+cross-phase requirement: supported workflows use dropdowns, individual fields
+and editable tables, with optional YAML inspection, repeatable native previews
+and saved-work browsing/loading. The current implementation below is an initial
+foundation. Its remaining JSON block editors and incomplete control coverage
+are explicit Phase 1 gaps; stored revision history still needs user-facing
+prior-version browsing. The schedule editor/library remains Phase 2 work.
+
 Create a case or import a native case directory. New cases contain a labelled,
 illustrative MAPLE landscape and wind example; they are not a calibrated
 scientific recommendation. Soil and biological response parameters start
@@ -138,7 +146,7 @@ text and resolved native numeric values, source identity and optional historical
 parent report. No fitted envelope, uncertainty or measured acceptance is invented.
 Attachment writes only the reduced parameter block and leaves native wind-model
 selection unchanged. Choose reduced physics separately in the native model
-selection controls. Windless modes refuse manual wind attachment.
+selection inputs. Windless modes refuse manual wind attachment.
 
 MAPLE `38eb2f7` now accepts the native `parameter_source: manual` schema.
 MSL detects it through the native resolver; the existing Phase 1 fields need
