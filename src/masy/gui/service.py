@@ -1,0 +1,381 @@
+"""Case authoring API; all writes stay in the selected worker library."""
+from __future__ import annotations
+
+import base64
+import io
+import json
+import math
+from pathlib import Path
+import platform
+import socket
+import zipfile
+
+import yaml
+
+from . import SCHEMA
+from .documents import (FILES, REQUIRED_FILES, MODES, GuiError, canonical, parse, plain, files_checked,
+                        mode_checked, references, render_edits, asset_name, name_checked)
+from .native import Native
+from .store import Store, digest, now
+
+
+DEFAULT_LIMITS = {
+    "max_request_bytes": 33_554_432, "max_document_bytes": 2_097_152,
+    "max_asset_bytes": 16_777_216, "max_case_asset_bytes": 67_108_864, "max_assets": 128,
+    "max_preview_cells": 262_144, "preview_side_samples": 128,
+    "native_timeout_s": 45, "native_memory_bytes": 2_147_483_648,
+    "max_native_result_bytes": 8_388_608, "max_source_snapshot_bytes": 67_108_864,
+    "max_request_workers": 8, "request_timeout_s": 30, "min_free_disk_bytes": 67_108_864,
+    "yaml_max_depth": 35, "yaml_max_values": 100_000,
+}
+
+
+class Service:
+    def __init__(self, root, roots, import_roots=(), limits=None):
+        self.limits = dict(DEFAULT_LIMITS)
+        self.limits.update(limits or {})
+        if any(type(v) is not int or v <= 0 for v in self.limits.values()):
+            raise GuiError("limits", "Every configured GUI budget must be a positive integer.")
+        # yaml bounds are documented format constraints, not adjustable model
+        # budgets; their published effective values cannot silently disagree.
+        if self.limits["yaml_max_depth"] != 35 or self.limits["yaml_max_values"] != 100_000:
+            raise GuiError("limits", "YAML format constraints are depth35/100000values in this schema.")
+        self.store = Store(root, self.limits)
+        self.native = Native(self.store, roots, self.limits)
+        self.import_roots = tuple(Path(p).resolve(strict=True) for p in import_roots)
+
+    def bootstrap(self):
+        try:
+            caps = self.native.call("capabilities")
+            if caps.get("error"):
+                raise GuiError("native", caps["error"])
+        except GuiError as exc:
+            caps = dict(manual_parameters=False, native_validation=False, details=[exc.message])
+        return dict(schema=SCHEMA, machine=dict(hostname=socket.gethostname(), platform=platform.platform(),
+                    location="worker filesystem", store=str(self.store.root)), modes=MODES, limits=self.limits,
+                    capabilities=caps, cases=self.store.list_cases(), calibrations=self.calibrations(),
+                    parameter_sets=self.store.records("parameters"), import_roots=[str(p) for p in self.import_roots],
+                    scope="Case design only. Scheduling, execution, monitoring and results are later phases.")
+
+    def calibrations(self):
+        checks = {}
+        for record in self.store.records("calibration_check"):
+            checks.setdefault(record["report_id"], record)
+        out = []
+        for record in self.store.records("calibration"):
+            value = dict(record)
+            if value["id"] in checks:
+                value.update(checks[value["id"]]["result"])
+            out.append(value)
+        return out
+
+    def editable(self, case_id, data):
+        case = self.store.get(case_id)
+        if "files" in data:
+            case["files"] = files_checked(data["files"], self.limits["max_document_bytes"])
+        if "mode" in data:
+            case["mode"] = mode_checked(data["mode"])["id"]
+        return case
+
+    def check_refs(self, case):
+        docs = {n: parse(t, n, self.limits["max_document_bytes"]) for n, t in case["files"].items()}
+        names = {a["name"] for a in case["assets"]}
+        for field, name in references(docs):
+            if name not in names:
+                raise GuiError("source_missing", f"{field}: upload or import the referenced asset {name!r} before native validation.", 422)
+        return docs
+
+    def native_case(self, operation, case, *, calibration_id=None):
+        self.check_refs(case)
+        mode = mode_checked(case["mode"])
+        names = ["maple"]
+        if mode["water"] and operation in ("validate", "preview"):
+            names.append("syrup")
+        if mode["growth"] or "leaf:" in case["files"].get("case.yaml", ""):
+            names.append("leaf")
+        report_path = None
+        if calibration_id:
+            record = self.store.get_record("calibration", calibration_id)
+            report_path = self.store.root / "blobs" / record["report_sha256"]
+            if digest(report_path.read_bytes()) != record["report_sha256"]:
+                raise GuiError("report_changed", "Saved calibration report changed.", 409)
+        with self.store.stage(case) as path:
+            result = self.native.call(operation, case_path=path, mode=case["mode"], report_path=report_path, names=names)
+        if result.get("error"):
+            raise GuiError("native_refused", result["error"], 422)
+        result["input_identity"] = digest(canonical({"mode": case["mode"], "files": case["files"], "assets": case["assets"]}))
+        return result
+
+    def validate(self, case_id, data):
+        case = self.editable(case_id, data)
+        try:
+            return self.native_case("validate", case)
+        except GuiError as exc:
+            return dict(valid=False, findings=[dict(severity="error", field="case.yaml", message=exc.message)],
+                        native={}, resolved_config={}, source_identity={}, execution_ready=False)
+
+    def put(self, case_id, data):
+        case = self.editable(case_id, data)
+        if type(data.get("base_revision")) is not int or data["base_revision"] != case["revision"]:
+            raise GuiError("revision_conflict", "This case was changed elsewhere. Reopen or duplicate your draft before saving.", 409)
+        for key in ("calibration_id", "parameter_set_id"):
+            if key in data and data[key] != case.get(key):
+                raise GuiError("parameter_binding", "Use explicit native calibration application or manual-set attachment to change a parameter-source binding.", 409)
+        allowed = {"base_revision", "name", "mode", "files", "parameter_set_id", "calibration_id"}
+        if set(data) - allowed:
+            raise GuiError("case_update", "Unknown case update fields.")
+        for key in ("name", "parameter_set_id", "calibration_id"):
+            if key in data:
+                case[key] = data[key]
+        if case.get("parameter_set_id"):
+            record = self.store.get_record("parameters", case["parameter_set_id"])
+            block = parse(case["files"]["model.yaml"]).get("reduced_detachment", {})
+            if any(block.get(k) != record[k] for k in ("coefficient_c", "impact_threshold_m_s")) or block.get("parameter_source") != "manual":
+                case["parent_parameter_set_id"] = case.pop("parameter_set_id")
+                case["parameter_set_id"] = None
+        self.reconcile_calibration(case)
+        if case.get("calibration_id"):
+            self.store.get_record("calibration", case["calibration_id"])
+        return self.store.save(case, data.get("base_revision"))
+
+    def reconcile_calibration(self, case):
+        application = case.get("calibration_application")
+        current = digest(canonical({"mode": case["mode"], "files": case["files"], "assets": case["assets"]}))
+        if application and application["input_identity"] != current:
+            case["previous_calibration_application"] = case.pop("calibration_application")
+            case["parent_calibration_id"], case["calibration_id"] = case.get("calibration_id"), None
+
+    def checked_path(self, path):
+        if not isinstance(path, str) or not path:
+            raise GuiError("import_path", "Supply an explicit worker-side path.")
+        candidate = Path(path).resolve(strict=True)
+        if not any(candidate.is_relative_to(root) for root in self.import_roots):
+            raise GuiError("import_path", "Path is outside configured read-only import roots. Upload files or restart the worker with an explicit --import-root.", 403)
+        return candidate
+
+    def import_case(self, data):
+        name, mode = name_checked(data.get("name", "Imported case")), mode_checked(data.get("mode", "maple"))["id"]
+        if "path" not in data:
+            files = files_checked(data.get("files", {}), self.limits["max_document_bytes"])
+            assets = self.store.upload_assets(data.get("assets", []))
+            return self.store.create(name, mode, files=files, assets=assets)
+        root = self.checked_path(data["path"])
+        if not root.is_dir():
+            raise GuiError("import_path", "Case import requires a directory.")
+        files = {}
+        for name_ in FILES:
+            p = root / name_
+            if p.exists():
+                if p.is_symlink() or not p.resolve().is_relative_to(root) or p.stat().st_size > self.limits["max_document_bytes"]:
+                    raise GuiError("import_file", f"Unsafe or oversized authored file: {name_}")
+                files[name_] = p.read_bytes().decode("utf-8", errors="strict")
+        files = files_checked(files, self.limits["max_document_bytes"])
+        docs = {n: parse(t) for n, t in files.items()}
+        selected = {name_ for _, name_ in references(docs)}
+        # Native LEAF automatically reads the companion, whose exact bytes
+        # must remain part of the case even though it is not a YAML reference.
+        for name_ in list(selected):
+            p = Path(name_)
+            companion = str(p.with_suffix(".metadata.json"))
+            if p.suffix.lower() == ".csv" and (root / companion).is_file():
+                selected.add(companion)
+        if len(selected) > self.limits["max_assets"]:
+            raise GuiError("asset_count", "Referenced source count exceeds the configured budget.")
+        assets, total = [], 0
+        for name_ in sorted(selected):
+            path = root / asset_name(name_)
+            resolved = path.resolve(strict=True)
+            if not resolved.is_relative_to(root) or path.is_symlink() or not resolved.is_file():
+                raise GuiError("import_source", f"Source is not a contained ordinary file: {name_}")
+            size = resolved.stat().st_size
+            total += size
+            if size > self.limits["max_asset_bytes"] or total > self.limits["max_case_asset_bytes"]:
+                raise GuiError("asset_bytes", "Referenced inputs exceed configured import budgets.", 413)
+            raw = resolved.read_bytes()
+            if len(raw) != size:
+                raise GuiError("source_changed", "Source changed while importing; retry with stable inputs.", 409)
+            assets.append(dict(name=name_, bytes=len(raw), sha256=self.store.put_blob(raw)))
+        for name_, text in files.items():
+            if (root / name_).read_bytes() != text.encode("utf-8"):
+                raise GuiError("source_changed", "Authored inputs changed during import.", 409)
+        return self.store.create(name, mode, files=files, assets=assets,
+                                 parent={"imported_from": str(root), "input_files_sha256": {k: digest(v.encode()) for k, v in files.items()}})
+
+    def export(self, case_id):
+        case = self.store.get(case_id)
+        output = io.BytesIO()
+        with self.store.stage(case) as path, zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as z:
+            for name in case["files"]:
+                z.write(path / name, name)
+            for asset in case["assets"]:
+                z.write(path / asset["name"], asset["name"])
+            provenance = {"schema": SCHEMA, "case": case, "exported_at": now(),
+                          "purpose": "Authored case, not a compiled landscape or restart checkpoint.",
+                          "documents": {k: digest(v.encode()) for k, v in case["files"].items()}}
+            for field, kind in (("calibration_id", "calibration"), ("parameter_set_id", "parameters")):
+                if case.get(field):
+                    provenance[kind] = self.store.get_record(kind, case[field])
+            z.writestr("msl_case.json", canonical(provenance))
+        return output.getvalue()
+
+    def add_parameters(self, data):
+        name = name_checked(data.get("name"))
+        values, entered = {}, {}
+        for key in ("coefficient_c", "impact_threshold_m_s"):
+            value = data.get(key)
+            if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+                raise GuiError("parameter", f"{key} must be a finite positive number.")
+            try:
+                numeric = float(value)
+            except (ValueError, OverflowError):
+                raise GuiError("parameter", f"{key} must be a finite positive number.") from None
+            if not math.isfinite(numeric) or numeric <= 0:
+                raise GuiError("parameter", f"{key} must be a finite positive native number.")
+            values[key], entered[key] = numeric, str(value)
+        parent = data.get("parent_calibration_id")
+        if parent:
+            self.store.get_record("calibration", parent)
+        record = dict(parameter_source="manual", activation_policy="impact_only", entered_values=entered,
+                      units={"coefficient_c": "dimensionless", "impact_threshold_m_s": "m/s"}, parent_calibration_id=parent, **values)
+        record["id"] = digest(canonical(record))
+        record.update(name=name, created_at=now(), evidence="User-prescribed. No fitted uncertainty, envelope or measured acceptance is claimed.")
+        return self.store.record("parameters", record)
+
+    def apply_parameters(self, case_id, data):
+        case = self.store.get(case_id)
+        if not mode_checked(case["mode"])["wind"]:
+            raise GuiError("inactive_wind", "This mode has no wind. Manual wind parameters can be attached in a wind-bearing mode.")
+        record = self.store.get_record("parameters", data.get("parameter_set_id"))
+        model = parse(case["files"]["model.yaml"])
+        if case.get("calibration_id"):
+            case["parent_calibration_id"] = case["calibration_id"]
+        # Source and numerical values are genuinely authored. The existing
+        # native validator refuses this draft until its owning extension lands.
+        model["reduced_detachment"] = {"parameter_source": "manual", "coefficient_c": record["coefficient_c"],
+            "impact_threshold_m_s": record["impact_threshold_m_s"], "activation_policy": "impact_only"}
+        case["files"]["model.yaml"] = yaml.safe_dump(model, sort_keys=False)
+        case["parameter_set_id"], case["calibration_id"] = record["id"], None
+        if case.get("calibration_application"):
+            case["previous_calibration_application"] = case.pop("calibration_application")
+        return self.store.save(case, data.get("base_revision"))
+
+    def add_calibration(self, data):
+        if "path" in data:
+            path = self.checked_path(data["path"])
+            if not path.is_file() or path.stat().st_size > self.limits["max_document_bytes"]:
+                raise GuiError("report", "Calibration report must fit the configured document byte budget.")
+            raw, name, location = path.read_bytes(), path.name, str(path)
+        else:
+            text = data.get("report_text")
+            if not isinstance(text, str) or len(text.encode()) > self.limits["max_document_bytes"]:
+                raise GuiError("report", "Supply a bounded JSON report.")
+            raw, name, location = text.encode(), data.get("name", "Calibration report"), "uploaded to worker"
+        try:
+            # Native reports can retain NaN in unused diagnostic arms. Keep
+            # original bytes; the owning report reader, not a generic document
+            # finite-number rule, validates the science actually consumed.
+            report = json.loads(raw)
+            if not isinstance(report, dict):
+                raise ValueError("report must be an object")
+        except (ValueError, TypeError, RecursionError) as exc:
+            raise GuiError("report", f"Invalid calibration JSON: {exc}") from exc
+        sha = self.store.put_blob(raw)
+        try:
+            result = self.native.call("report", report_path=self.store.root / "blobs" / sha)
+        except GuiError as exc:
+            result = {"native_supported": False, "status": "retained-unverified", "reason": exc.message}
+        family = result.get("family_id", report.get("calibration_id"))
+        if not isinstance(family, str):
+            family = None
+        record = dict(id=sha, report_sha256=sha, name=name_checked(name), family_id=family,
+                      status=result.get("status", "retained-unverified"), native_supported=result.get("native_supported", False),
+                      reason=result.get("reason", result.get("error", "Native validation unavailable.")), location=location,
+                      registered_at=now(), source_identity=result.get("source_identity", {}), request_fingerprint=None,
+                      artifact_manifest=None, evidence_scope="Exact original report bytes retained. Missing campaign fingerprint/artifact provenance remains unknown; native support is not a target-case applicability decision.")
+        stored = self.store.record("calibration", record)
+        observed = {k: record[k] for k in ("status", "native_supported", "reason", "source_identity")}
+        check = {"report_id": sha, "result": observed, "checked_at": now()}
+        check["id"] = digest(canonical(check))
+        self.store.record("calibration_check", check)
+        return {**stored, **observed}
+
+    def calibration_preview(self, case_id, data):
+        case = self.store.get(case_id)
+        report_id = data.get("calibration_id")
+        result = self.native_case("calibration_preview", case, calibration_id=report_id)
+        if result.get("compatible"):
+            token = {"case_revision_id": case["revision_id"], "calibration_id": report_id,
+                     "candidate_sha256": digest(result["candidate_text"].encode()), "source_identity": result["source_identity"]}
+            result["preview_hash"] = digest(canonical(token))
+        return result
+
+    def calibration_apply(self, case_id, data):
+        case = self.store.get(case_id)
+        if data.get("base_revision") != case["revision"]:
+            raise GuiError("revision_conflict", "Case changed after calibration preview.", 409)
+        preview = self.calibration_preview(case_id, data)
+        if not preview.get("compatible") or preview.get("preview_hash") != data.get("preview_hash"):
+            raise GuiError("calibration_preview", "Preview no longer matches the case/report/native source. Preview again.", 409)
+        result = self.native_case("calibration_apply", case, calibration_id=data["calibration_id"])
+        if (not result.get("compatible") or result["candidate_text"] != preview["candidate_text"]
+                or result["source_identity"] != preview["source_identity"]):
+            raise GuiError("calibration_changed", "Native application disagreed with its preview.", 409)
+        if result.get("already_applied") and case.get("calibration_id") == data["calibration_id"]:
+            return case
+        case["files"]["model.yaml"] = result["candidate_text"]
+        if case.get("parameter_set_id"):
+            case["parent_parameter_set_id"] = case["parameter_set_id"]
+        case["calibration_id"], case["parameter_set_id"] = data["calibration_id"], None
+        case["calibration_application"] = {"report_id": data["calibration_id"], "preview_hash": data["preview_hash"],
+            "source_identity": result["source_identity"], "input_identity": digest(canonical({"mode": case["mode"], "files": case["files"], "assets": case["assets"]}))}
+        return self.store.save(case, data["base_revision"])
+
+    def dispatch(self, method, route, data):
+        if method == "GET" and route == "/api/bootstrap":
+            return self.bootstrap()
+        if method == "POST" and route == "/api/editor/parse":
+            files = files_checked(data.get("files", {}), self.limits["max_document_bytes"])
+            return {"documents": {n: parse(t) for n, t in files.items()}}
+        if method == "POST" and route == "/api/editor/render":
+            return {"files": render_edits(data.get("files", {}), data.get("edits"), self.limits["max_document_bytes"])}
+        if method == "POST" and route == "/api/cases":
+            return self.store.create(data.get("name"), data.get("mode"))
+        if method == "POST" and route == "/api/import":
+            return self.import_case(data)
+        if method == "POST" and route == "/api/parameters":
+            return self.add_parameters(data)
+        if method == "POST" and route == "/api/calibrations":
+            return self.add_calibration(data)
+        parts = route.strip("/").split("/")
+        if len(parts) >= 3 and parts[:2] == ["api", "cases"]:
+            case_id, action = parts[2], "/".join(parts[3:])
+            if method == "GET" and not action:
+                return self.store.get(case_id)
+            if method == "PUT" and not action:
+                return self.put(case_id, data)
+            if method == "POST" and action == "duplicate":
+                old = self.store.get(case_id)
+                return self.store.create(data.get("name", old["name"] + " copy"), old["mode"], files=old["files"], assets=old["assets"],
+                                         parent={"case_id": old["id"], "revision_id": old["revision_id"]}, parameter_set_id=old.get("parameter_set_id"), calibration_id=old.get("calibration_id"),
+                                         calibration_application=old.get("calibration_application"))
+            if method == "POST" and action == "validate":
+                return self.validate(case_id, data)
+            if method == "POST" and action == "preview":
+                return self.native_case("preview", self.editable(case_id, data))
+            if method == "POST" and action == "parameters":
+                return self.apply_parameters(case_id, data)
+            if method == "POST" and action == "calibration/preview":
+                return self.calibration_preview(case_id, data)
+            if method == "POST" and action == "calibration/apply":
+                return self.calibration_apply(case_id, data)
+            if method == "POST" and action == "assets":
+                case = self.store.get(case_id)
+                assets = self.store.upload_assets([data])
+                existing = next((i for i, a in enumerate(case["assets"]) if a["name"] == assets[0]["name"]), None)
+                if existing is None:
+                    case["assets"].extend(assets)
+                else:
+                    case["assets"][existing] = assets[0]
+                self.reconcile_calibration(case)
+                return self.store.save(case, data.get("base_revision"))
+        raise GuiError("route", "Unknown Phase 1 API operation.", 404)

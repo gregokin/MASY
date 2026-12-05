@@ -1,0 +1,53 @@
+{
+  "schema": "msl.gui-phase1-qualification.v1",
+  "qualified_utc": "2026-12-05T04:53:06.074362+00:00",
+  "status": "accepted-with-explicit-native-scope",
+  "implementation_files": {
+    "src/masy/gui/native_child.py": "6c2ace3a8512cae3624c4108cd96a8f103fff0e67154a1b6b4204d05d91ba165",
+    "src/masy/gui/__init__.py": "bb22f7552c604da4bd70ba8b3bef5114cd1cde811839cd9e79bb31481123f69f",
+    "src/masy/gui/documents.py": "795b9364ad73f5413c13301a9bd73edf08f3566d983ba0de5fa9c355f2100c3c",
+    "src/masy/gui/native.py": "7123d207b3ed6210ccaf818a7fe8df841f8e76e703f8c03438a6c0cdd8a05789",
+    "src/masy/gui/service.py": "fc4cd5bd2a85e143d7e83a41895cf563f66c8a8a623660364491618534e8712d",
+    "src/masy/gui/store.py": "dd250b4312c21f85eb0bec0e28eea19efa87823cc3f65d5f55847e5daeb55710",
+    "src/masy/gui/server.py": "fb45097b0e4628cf94b30e197f13d9d6d72f77fd267a210e99bf4be7d6f296d4",
+    "src/masy/gui/static/index.html": "23d7f67723928edb89c567ebef4e8d278eb925b5120c70fdb9e43976138543c3",
+    "src/masy/gui/static/app.css": "afb84d4129b2a0a352a0f868bf67c3507b52e06839c222f38293089d7ef4b6df",
+    "src/masy/gui/static/app.js": "524f182ff3e7ddbb2c10e8ba98049fcfc0693ed93f14ec81c24e4adb04b09b0a",
+    "tools/msl_gui.py": "f3d421e28af93bd2719b797990700b97d86730788ce08aad781cc7fbede3e83d",
+    "docs/gui_phase1.md": "a459779017d53f2ed9df7bbd5cd085fdcd22819949b6bfe3ab462bba55a65004",
+    "tests/test_gui_case_designer.py": "c264511c6380a97d3925ff26e9cdc858f45f84a6a6070c70913456984246be20",
+    "tests/test_gui_http.py": "f19ed5b84f1a9975038b809a8449a9ff5768ca6b735a0263f1f496f3e128c37a"
+  },
+  "tests": {
+    "backend_api": 27,
+    "browser_checks": 18,
+    "native_calibration_api_checks": 8,
+    "native_transport_runs": 0,
+    "calibration_campaigns": 0,
+    "gpu_model_runs": 0
+  },
+  "native_validation_refs": {
+    "maple": "2f507e9889d96719a7be72fdb75500ab715acbb1",
+    "syrup": "d12ee6370950f5a643264cfee180220d598ecdda",
+    "leaf": "c4a096169136a567f0450d3cce5ba82decea8c61"
+  },
+  "source_selection": "Explicit clean MAPLE2f507e9 qualification clone after actual MAPLE runtime became dirty during independent development. Product default live-root dirty refusal retained; no dirty inputs consumed or physical runtime rebound.",
+  "review": {
+    "workflow": "Claude implementation; Codex independent verification/corrections; source-only Claude review cycles with recorded dispositions",
+    "final_verdict": "ACCEPT",
+    "session_id": "257be654-df49-4461-a9d5-4b71697349a7"
+  },
+  "scope": [
+    "Five-mode authored case library with immutable revisions and source assets",
+    "Native YAML/structured editors, import/export, bounded initial terrain and prescribed-object previews",
+    "Actual native component validators; native report reader/dry-run/application; manual source drafts"
+  ],
+  "limits": [
+    "Manual native source currently pending owning MAPLE extension",
+    "Layered subsurface authoring adapter only; other hydraulic profiles have explicit adapter gaps",
+    "No physical execution/restart/calibration-campaign support in Phase1",
+    "Trusted single-user loopback worker; private SSH connection supported; no multiuser service-authentication claim",
+    "This Linux/WSL worker and Windows Edge browser verified; native Windows worker packaging and other browser/platform qualification remain separate"
+  ],
+  "evidence_directory": "agent_handoffs/tasks/msl_gui_phase1_20261204/"
+}

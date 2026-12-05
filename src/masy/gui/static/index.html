@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>MSL — Case designer</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to workspace</a>
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">MSL</span>
+      <div class="brand-text">
+        <strong>MSL</strong>
+        <span>MAPLE–SYRUP–LEAF workspace</span>
+      </div>
+    </div>
+    <dl class="machine" id="machine" aria-label="Execution machine">
+      <div><dt>Execution machine</dt><dd id="machine-host">—</dd></div>
+      <div><dt>Platform</dt><dd id="machine-platform">—</dd></div>
+      <div><dt>Location</dt><dd id="machine-location">—</dd></div>
+      <div class="machine-store"><dt>Case store (on worker)</dt><dd id="machine-store">—</dd></div>
+    </dl>
+    <div class="header-actions">
+      <span id="conn-status" class="conn conn-pending" role="status">Connecting…</span>
+      <button type="button" class="btn btn-quiet" id="btn-limits">Service limits</button>
+      <button type="button" class="btn btn-quiet" id="btn-help">Help</button>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <nav class="sidebar" aria-label="Workspaces and library">
+      <h2 class="side-heading">Workspaces</h2>
+      <ol class="phase-list" id="phase-list"></ol>
+
+      <section class="side-section" aria-labelledby="lib-heading">
+        <div class="side-head-row">
+          <h2 class="side-heading" id="lib-heading">Case library</h2>
+          <span class="count" id="case-count">0</span>
+        </div>
+        <div class="side-actions">
+          <button type="button" class="btn btn-primary btn-small" id="btn-new">New case</button>
+          <button type="button" class="btn btn-small" id="btn-import">Import…</button>
+        </div>
+        <label class="visually-hidden" for="case-filter">Filter cases</label>
+        <input type="search" id="case-filter" class="input input-small" placeholder="Filter cases" autocomplete="off">
+        <ul class="case-list" id="case-list" aria-label="Saved cases"></ul>
+        <p class="muted small" id="case-list-empty" hidden>No saved cases on this worker yet.</p>
+      </section>
+
+      <section class="side-section" aria-labelledby="cal-heading">
+        <div class="side-head-row">
+          <h2 class="side-heading" id="cal-heading">Calibration library</h2>
+        </div>
+        <p class="small muted" id="cal-summary">—</p>
+        <button type="button" class="btn btn-small" id="btn-cal-library">Calibrations &amp; parameter sets…</button>
+      </section>
+    </nav>
+
+    <main id="workspace" class="workspace" tabindex="-1">
+      <section id="empty-state" class="empty-state" aria-labelledby="welcome-heading">
+        <h1 id="welcome-heading">Case designer</h1>
+        <p class="lead">Design MAPLE, SYRUP, MAPLE–SYRUP, SYRUP–LEAF and MAPLE–SYRUP–LEAF cases as native input documents on the execution machine.</p>
+        <div id="welcome-error" class="banner banner-error" role="alert" hidden></div>
+        <div class="welcome-actions">
+          <button type="button" class="btn btn-primary" id="btn-welcome-new">Create a case</button>
+          <button type="button" class="btn" id="btn-welcome-import">Import native case…</button>
+          <button type="button" class="btn btn-quiet" id="btn-welcome-retry" hidden>Retry connection</button>
+        </div>
+        <div class="welcome-grid">
+          <section>
+            <h2>Connecting</h2>
+            <p>This page is served by the MSL worker running on the execution machine shown in the header. Case files, assets and previews stay on that machine; uploads and downloads happen only when you choose them.</p>
+            <p>For a remote Linux worker, keep the worker bound to its loopback address and connect through an SSH tunnel using the same port on both ends, then open the forwarded address in your browser:</p>
+            <pre class="code">ssh -N -L &lt;port&gt;:127.0.0.1:&lt;port&gt; &lt;user&gt;@&lt;host&gt;
+http://127.0.0.1:&lt;port&gt;/</pre>
+            <p class="small muted">Use the worker start command documented with your MSL installation. Closing this page does not affect files on the worker.</p>
+          </section>
+          <section>
+            <h2>Phase 1 scope</h2>
+            <ul>
+              <li>Create, import, edit, duplicate and export cases.</li>
+              <li>Validate drafts and request bounded native terrain previews.</li>
+              <li>Manage calibration records and manual reduced-wind parameter sets.</li>
+              <li>No simulations are launched here. Scheduling, run setup, monitoring and results arrive in later phases; nothing shown here claims production execution readiness.</li>
+            </ul>
+          </section>
+        </div>
+      </section>
+
+      <section id="case-workspace" class="case-workspace" hidden aria-labelledby="case-title">
+        <div class="case-bar">
+          <div class="case-title-wrap">
+            <h1 id="case-title" class="case-title">—</h1>
+            <span class="badge badge-warn" id="dirty-badge" hidden>Unsaved draft</span>
+            <span class="small muted" id="case-meta"></span>
+          </div>
+          <div class="toolbar" role="toolbar" aria-label="Case actions">
+            <button type="button" class="btn btn-primary" id="btn-save" title="Save draft as a new revision (Ctrl+S)">Save</button>
+            <button type="button" class="btn" id="btn-revert">Revert</button>
+            <button type="button" class="btn" id="btn-validate" title="Validate current draft without saving (Ctrl+Enter)">Validate</button>
+            <button type="button" class="btn" id="btn-preview">Preview</button>
+            <button type="button" class="btn" id="btn-duplicate">Duplicate…</button>
+            <button type="button" class="btn" id="btn-export">Export ZIP</button>
+          </div>
+        </div>
+
+        <fieldset class="mode-selector">
+          <legend>Model mode</legend>
+          <div id="mode-options" class="mode-options" role="radiogroup" aria-label="Model mode"></div>
+          <p id="mode-detail" class="small muted mode-detail"></p>
+        </fieldset>
+
+        <div id="banners" class="banners"></div>
+
+        <div class="viz">
+          <section class="panel map-panel" aria-labelledby="map-heading">
+            <header class="panel-head">
+              <h2 id="map-heading">Terrain preview</h2>
+              <span class="small muted" id="preview-label"></span>
+              <span class="badge badge-warn" id="preview-stale" hidden>Draft changed</span>
+            </header>
+            <div class="canvas-wrap" id="map-wrap">
+              <canvas id="map-canvas" tabindex="0" role="img" aria-label="Terrain elevation map preview"></canvas>
+              <div class="canvas-empty" id="map-empty"></div>
+            </div>
+            <div class="map-footer">
+              <span class="small mono" id="map-readout" aria-live="off"></span>
+              <div class="legend" id="map-legend" hidden>
+                <span class="small" id="legend-min"></span>
+                <span class="legend-bar" aria-hidden="true"></span>
+                <span class="small" id="legend-max"></span>
+                <span class="small muted" id="legend-plants"></span>
+              </div>
+            </div>
+            <ul class="finding-list compact" id="preview-findings"></ul>
+          </section>
+
+          <section class="panel xs-panel" aria-labelledby="xs-heading">
+            <header class="panel-head">
+              <h2 id="xs-heading">Cross-section</h2>
+              <label class="row-control" for="row-slider">Row
+                <input type="range" id="row-slider" min="0" max="0" value="0" disabled>
+              </label>
+              <output id="row-output" for="row-slider" class="small mono"></output>
+            </header>
+            <div class="canvas-wrap xs-wrap" id="xs-wrap">
+              <canvas id="xs-canvas" role="img" aria-label="Elevation cross-section along the selected row"></canvas>
+              <div class="canvas-empty" id="xs-empty"></div>
+            </div>
+            <p class="small muted" id="xs-note"></p>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <aside class="inspector" aria-label="Inspector">
+      <div class="inspector-tabs" role="tablist" id="inspector-tabs" aria-label="Inspector sections"></div>
+      <div class="inspector-body" id="inspector-body" role="tabpanel" tabindex="0"></div>
+      <section class="validation" aria-labelledby="validation-heading">
+        <header class="validation-head">
+          <h2 id="validation-heading">Validation</h2>
+          <span id="validation-state" class="badge"></span>
+        </header>
+        <div id="validation-body" class="validation-body"></div>
+      </section>
+    </aside>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite" aria-relevant="additions"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
