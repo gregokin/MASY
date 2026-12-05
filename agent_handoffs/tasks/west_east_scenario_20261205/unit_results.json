@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-05T19:14:18.230493+00:00",
+  "tests_run": 53,
+  "successful": true,
+  "errors": 0,
+  "failures": 0,
+  "skipped": 0,
+  "runner_module": "/home/okin/MASY/agent_handoffs/tasks/west_east_scenario_20261205/author/src/masy/paired_terrain_runner.py",
+  "native_transport_executed": false
+}

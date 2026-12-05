@@ -1,0 +1,23 @@
+{
+  "status": "computational interface and full-domain initial state accepted; production dispatched, completion not claimed",
+  "source_branch": "integration/masy-west-east-20261205",
+  "masy_runtime_commit": "85e72476a49e6ca176499849aa24c7b70105d344",
+  "maple_runtime_commit": "cac231e92ce963ee749a413be50ae8fd5d0c1e2c",
+  "syrup_runtime_commit": "14e3c3e366a56395eaf59cd1336bad3ee77230e5",
+  "code_checks": 53,
+  "preflight_control_checks": 9,
+  "tiny_native_events_complete": 4,
+  "tiny_source_stable_reaped": true,
+  "fresh_restart_executed": [
+    "wind_2",
+    "water_2"
+  ],
+  "final_arrays_bitwise_equal": 49,
+  "scalar_accounting_routing_config_clocks_exact": true,
+  "full_domain_initial_checkpoint_verified": true,
+  "full_domain_preflight_transport_advanced": false,
+  "one_gpu_serial": true,
+  "per_event_wall_limit_h": 40,
+  "scientific_validation_claimed": false,
+  "payloads_shared": false
+}

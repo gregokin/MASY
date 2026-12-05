@@ -1,0 +1,22 @@
+{
+  "utc": "2026-12-05T19:21:37.568025+00:00",
+  "passed": [
+    "actual_declared_inputs_and_native_occurrences",
+    "reject_event_chunk_s",
+    "reject_max_event_calls",
+    "reject_max_recession_occurrences",
+    "reject_water_movie_interval_s",
+    "reject_recession_movie_interval_s",
+    "reject_wind.yaml",
+    "reject_case/wind.yaml",
+    "reject_setup_second_occurrence"
+  ],
+  "checks": 9,
+  "successful": true,
+  "native_transport_executed": false,
+  "block_field_types": {
+    "direction_deg": "float",
+    "duration_s": "float",
+    "shear_velocity_m_s": "float"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "utc": "2026-12-05T19:08:16.669546+00:00",
+  "head": "4c88be8743b2791b6eff4647a942e8ef1deda52a",
+  "sources": {
+    "src/masy/paired_terrain_runner.py": "3d99909c0e2f1689025aaca9e227522e9c0ab316c551f6296a55b54638e38685",
+    "src/masy/paired_current_runner.py": "75b9ad8c1f209879a5dcc3de7270e602781d757117aa922c43d89e2b7a55312b",
+    "src/masy/sequential_terrain_cuda.py": "91a56d549b085d0725f3bcabc53a3e3c084ee5225bd45083af84abbe2aed2aa3",
+    "src/masy/paired_restart.py": "4e48fd1951c7987b641d42a7f6292a112b7042ec0c3aff017907e3303a332a54",
+    "tests/test_paired_sequence.py": "439cad9c89c7554ce608712c288a8ae2399ea27209e739ae256d12c698029ee4",
+    "tests/test_paired_current.py": "bb260bf4999aeecbc6cf3549434d2af3d919a11dc103c2d2db99b22ea36a3d90",
+    "tests/test_paired_restart.py": "162ef19644813f2402e71fe104c277301a0557bce764aea4bf140b331212df82",
+    "docs/paired_terrain_runner.md": "7963257bf078716996ff7c13dcac7886b99c685a958f47dbfdfef433ac81f3ef"
+  },
+  "scope": "One new reduced-rotated bare west-water-east-water scenario; event-specific wind files, native APIs unchanged",
+  "data_sharing": "source only"
+}

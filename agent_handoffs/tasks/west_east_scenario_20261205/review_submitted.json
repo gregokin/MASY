@@ -1,0 +1,73 @@
+{
+  "utc": "2026-12-05T19:15:51.491113+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/west_east_scenario_20261205/review_source",
+  "files": {
+    "baseline/paired_terrain_runner.py": {
+      "sha256": "3d99909c0e2f1689025aaca9e227522e9c0ab316c551f6296a55b54638e38685",
+      "bytes": 97447
+    },
+    "changes.patch": {
+      "sha256": "bd2fe5e97529e1e91cf800d5e7f25a048ab78c9a8bfd66b24cb5c463ac4626ab",
+      "bytes": 13034
+    },
+    "docs/paired_terrain_runner.md": {
+      "sha256": "7963257bf078716996ff7c13dcac7886b99c685a958f47dbfdfef433ac81f3ef",
+      "bytes": 19202
+    },
+    "launch_scenario.py": {
+      "sha256": "7702345a80bdfc34839aef910ac6c12d53ff42d96269121944d2275da2e3ca81",
+      "bytes": 8263
+    },
+    "reference/supervisor.py": {
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    "src/masy/paired_current_runner.py": {
+      "sha256": "75b9ad8c1f209879a5dcc3de7270e602781d757117aa922c43d89e2b7a55312b",
+      "bytes": 1807
+    },
+    "src/masy/paired_restart.py": {
+      "sha256": "4e48fd1951c7987b641d42a7f6292a112b7042ec0c3aff017907e3303a332a54",
+      "bytes": 15688
+    },
+    "src/masy/paired_terrain_runner.py": {
+      "sha256": "14639e81690168ab495c145c390788ebcd70cae1864efac815841263023d18c3",
+      "bytes": 102618
+    },
+    "src/masy/sequential_terrain_cuda.py": {
+      "sha256": "91a56d549b085d0725f3bcabc53a3e3c084ee5225bd45083af84abbe2aed2aa3",
+      "bytes": 8222
+    },
+    "test_launch_scenario.py": {
+      "sha256": "d058ae04211c3a6b548262a5f5aed1fbeca1295c9ec0ad6b9f9961b22633d4a3",
+      "bytes": 4711
+    },
+    "tests/test_paired_current.py": {
+      "sha256": "bb260bf4999aeecbc6cf3549434d2af3d919a11dc103c2d2db99b22ea36a3d90",
+      "bytes": 3565
+    },
+    "tests/test_paired_event_wind.py": {
+      "sha256": "fa13b5c3b934d56c992d560ee448035f67d02429a190e63226129b7fdfce818c",
+      "bytes": 30994
+    },
+    "tests/test_paired_restart.py": {
+      "sha256": "162ef19644813f2402e71fe104c277301a0557bce764aea4bf140b331212df82",
+      "bytes": 5689
+    },
+    "tests/test_paired_sequence.py": {
+      "sha256": "439cad9c89c7554ce608712c288a8ae2399ea27209e739ae256d12c698029ee4",
+      "bytes": 3262
+    },
+    "validate_preflight.py": {
+      "sha256": "f088a411d7067ddf404cfe7970f1be81c040cab1ebaee887e8d6496caf9997db",
+      "bytes": 8068
+    }
+  },
+  "prompt_sha256": "a2d29582442bb9af1a0ccce1ff6a9b6c7f44e10d9115700d83bc308f91652027",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}
