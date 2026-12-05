@@ -140,11 +140,15 @@ Attachment writes only the reduced parameter block and leaves native wind-model
 selection unchanged. Choose reduced physics separately in the native model
 selection controls. Windless modes refuse manual wind attachment.
 
-Current MAPLE at the initial qualification revision does not accept the proposed
-native `parameter_source: manual` schema. MSL therefore saves such sets/cases as
-drafts and displays the actual native refusal. It detects support when that
-owning extension is implemented and committed; it never disguises manual values
-as calibration evidence. The reduced editor preserves impact-only behavior and
+MAPLE `38eb2f7` now accepts the native `parameter_source: manual` schema.
+MSL detects it through the native resolver; the existing Phase 1 fields need
+no redesign. A reduced case with prescribed C and u*it can pass native authoring
+validation and reports `calibration_applicability: not_assessed_user_prescribed`.
+Older configured source trees still show their actual native refusal. The
+original Phase 1 qualification remains bound to its original source revision;
+the new source has a separate integration receipt. Authoring validation does
+not qualify a transport runtime or a restart migration. MSL never disguises
+manual values as calibration evidence. The reduced editor preserves impact-only behavior and
 has no unused u*ft input. The separate initiation/continuation science task is
 unchanged. Persistent-water wind profiles disclose their temporary dry-wind
 approximation and missing moisture suppression without resetting actual water.
