@@ -157,6 +157,9 @@ def _check_profile_rules(native: SimpleNamespace, profile: Any, required: tuple[
     except (ValueError, TypeError) as exc:
         raise ProductionProfileError("invalid_model_config", str(exc)) from exc
     reduced = config.reduced_detachment
+    if getattr(reduced, "user_prescribed", False):
+        raise ProductionProfileError("calibration_declaration_refused",
+                                     "this historical calibration foundation does not admit manual parameters; use a qualified manual-parameter profile")
     if status == REVIEWED_USER_CALIBRATION and (
             reduced.calibration_schema == _SYNTHETIC_SCHEMA or reduced.calibration_id == _SYNTHETIC_CALIBRATION_ID):
         raise ProductionProfileError(

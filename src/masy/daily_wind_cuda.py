@@ -119,6 +119,10 @@ class CudaWindExecutor:
     def _additional_work_bytes(self, config):
         return 0
 
+    def _receipt_metadata(self, config, accounting):
+        """Optional source-specific scalar evidence after native transport."""
+        return {}
+
     def _validate_terrain(self, config, physical):
         return None
 
@@ -288,6 +292,7 @@ class CudaWindExecutor:
             'transfers': dataclasses.asdict(transfer), 'work_payload_device_bytes': work,
             'scope': 'bounded Dense GPU native wind; no water physics; scalar/class packets only in adapter',
             **({} if boundary is None else {'native_boundary': boundary})}
+        receipt.update(self._receipt_metadata(config, total))
         raw = dw._json(receipt)
         if len(raw.encode()) > lim.max_receipt_bytes:
             raise dw.DailyWindError('limits', 'wind scalar receipt exceeds byte cap')

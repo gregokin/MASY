@@ -249,8 +249,8 @@ class Service:
         model = parse(case["files"]["model.yaml"])
         if case.get("calibration_id"):
             case["parent_calibration_id"] = case["calibration_id"]
-        # Source and numerical values are genuinely authored. The existing
-        # native validator refuses this draft until its owning extension lands.
+        # Native MAPLE owns validation and the impact-only law. Attaching a
+        # prescribed set never creates fitted calibration evidence.
         model["reduced_detachment"] = {"parameter_source": "manual", "coefficient_c": record["coefficient_c"],
             "impact_threshold_m_s": record["impact_threshold_m_s"], "activation_policy": "impact_only"}
         case["files"]["model.yaml"] = yaml.safe_dump(model, sort_keys=False)

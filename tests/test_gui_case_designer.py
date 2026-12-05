@@ -215,15 +215,32 @@ class NativeAuthoringTests(unittest.TestCase):
         self.assertEqual(preview["elevation_m"][0][0],surface[0,0])
         self.assertEqual(preview["elevation_m"][-1][0],surface[-1,0])
 
-    def test_native_manual_gap_is_truthful(self):
+    def test_native_manual_capability_matches_real_reduced_case_validation(self):
         caps = self.service.native.call("capabilities")
         p = self.service.add_parameters({"name": "Prescribed", "coefficient_c": 3., "impact_threshold_m_s": .2})
-        c = self.service.store.create("Manual native gap", "maple")
+        c = self.service.store.create("Native manual parameters", "maple")
         c = self.service.apply_parameters(c["id"], {"base_revision": 1, "parameter_set_id": p["id"]})
+        model = parse(c["files"]["model.yaml"])
+        model["detachment_source"] = {"mode": "reduced"}
+        model["particle_transport"] = {"quantile_bins": 6, "max_active_cohorts": 4000,
+            "hop_distance_by_class": {"sand": {"median_hop_distance_m": .2, "geometric_stddev": 2.,
+                "representative_flight_speed_m_s": 2.5, "representative_impact_speed_m_s": 3.,
+                "representative_impact_angle_from_horizontal_deg": 30.}}}
+        c["files"]["model.yaml"] = yaml.safe_dump(model, sort_keys=False)
+        c = self.service.put(c["id"], {"base_revision": c["revision"], "files": c["files"]})
         check = self.service.validate(c["id"], {})
         if not caps["manual_parameters"]:
             self.assertFalse(check["valid"])
             self.assertIn("parameter_source", str(check["findings"]))
+        else:
+            self.assertTrue(check["valid"], check["findings"])
+            block = check["resolved_config"]["reduced_detachment"]
+            self.assertEqual(block["parameter_source"], "manual")
+            self.assertEqual(block["coefficient_c"], 3.)
+            self.assertEqual(block["impact_threshold_m_s"], .2)
+            self.assertEqual(block["calibration_applicability"], "not_assessed_user_prescribed")
+            self.assertFalse(check["execution_ready"])
+            self.assertEqual(self.service.store.get(c["id"]), c)
 
     def test_snapshot_manifest_cannot_relabel_modified_code_as_committed(self):
         import hashlib

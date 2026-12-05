@@ -549,6 +549,10 @@ class _Run:
     validate_inputs = staticmethod(validate_inputs)
     wind_api = staticmethod(wind_api)
 
+    def parameter_identity(self, config):
+        """Historical profiles retain their original restart identity."""
+        return None
+
     def hydraulic_control(self, controls):
         from maple_syrup.experimental_hydrology import HydraulicControl
         # Historical MASY meaning is explicit even when a newer SYRUP default changes.
@@ -1080,6 +1084,7 @@ def _prepare(run):
 
     run.stage = "native_case"
     admission = run.admission = ncp.admit_package_case(source, case)
+    reduced_parameters = run.parameter_identity(admission.compiled.config)
     # Recompile from the identical original authored terrain, then prove that
     # its regional plane is the frozen preprocessing plane in every field.
     # The relaxed surface never becomes a new aerodynamic plane fit source.
@@ -1216,6 +1221,9 @@ def _prepare(run):
         run.restart_identity["hydraulic_limiter"] = "donor"
     if hasattr(run, "hydraulic_parameters"):
         run.restart_identity["hydraulics"] = run.hydraulic_parameters["physical"]
+    if reduced_parameters is not None:
+        run.restart_identity.update(schema="masy.paired_restart_identity.v2",
+                                    reduced_parameters=reduced_parameters)
 
     run.handoff_limits = wh.WindHandoffLimits(max_cells=MAX_CELLS, max_voxels=MAX_VOXELS, max_classes=1,
         max_batch_cells=BATCH_CELLS, max_scan_bytes=MAX_DEVICE_BYTES, max_candidate_bytes=MAX_DEVICE_BYTES,
@@ -1295,7 +1303,13 @@ def _prepare(run):
         setup["hydraulic_control"] = dataclasses.asdict(run.event_control.hydraulic)
     if hasattr(run, "hydraulic_parameters"):
         setup["hydraulic_parameters"] = run.hydraulic_parameters
+    if reduced_parameters is not None:
+        setup["reduced_source"] = reduced_parameters
     if restored_setup is not None:
+        if reduced_parameters is not None and (
+                restored_setup.get("reduced_source") != reduced_parameters or
+                restored_setup.get("wind_executor_identity_sha256") != run.wind.identity_sha256):
+            raise PairedRunError("restart_identity", "saved wind parameters or executor differ from the admitted case")
         setup = restored_setup
     if args.restart_from is not None or args.legacy_wind2_evidence is not None:
         setup = {**setup, "restart_epoch": run.restart_epoch, "resumed_native_time_s_hex": float(boundary.t_s).hex(),
