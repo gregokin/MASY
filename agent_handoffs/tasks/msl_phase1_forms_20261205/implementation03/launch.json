@@ -1,0 +1,29 @@
+{
+  "command": [
+    "claude",
+    "--print",
+    "--permission-mode",
+    "auto",
+    "--restricted",
+    "--tools",
+    "Read,Write,Edit,Glob,Grep",
+    "--allowedTools",
+    "Read,Write,Edit,Glob,Grep",
+    "--strict-mcp-config",
+    "--mcp-config",
+    "{\"mcpServers\":{}}",
+    "--disable-slash-commands",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--session-id",
+    "75e47b11-d302-455f-952b-7b1285c9d464",
+    "--add-dir",
+    "/home/okin/MASY/agent_handoffs/tasks/msl_phase1_forms_20261205/reference"
+  ],
+  "session_id": "75e47b11-d302-455f-952b-7b1285c9d464",
+  "pid": 2817410,
+  "start_identity": "137387739",
+  "started_utc": "2026-12-05T23:49:46.728562+00:00",
+  "wall_limit_s": 1800
+}

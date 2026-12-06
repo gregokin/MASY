@@ -73,6 +73,86 @@ class Store:
                 raise GuiError("asset_missing", f"Saved asset is missing or changed: {asset['name']}", 409)
         return value
 
+    REVISION_PAGE = 20
+
+    @staticmethod
+    def _check_id(case_id):
+        if not isinstance(case_id, str) or len(case_id) != 32 or any(c not in "0123456789abcdef" for c in case_id):
+            raise GuiError("case_id", "Unknown case.", 404)
+
+    @contextlib.contextmanager
+    def read_snapshot(self):
+        """One consistent read transaction (head, totals and rows agree)."""
+        db = self.connect()
+        try:
+            db.execute("BEGIN")
+            yield db
+        finally:
+            db.rollback()
+            db.close()
+
+    def row_integrity(self, value):
+        """Integrity of one stored revision row, reported rather than assumed.
+
+        "ok" only when the content digest matches and every asset blob is
+        present at its recorded size; never raises, so history stays listable
+        when another revision (including the head) is damaged.
+        """
+        try:
+            if digest(canonical({k: v for k, v in value.items() if k != "revision_id"})) != value.get("revision_id"):
+                return "digest_mismatch"
+            for asset in value.get("assets", []):
+                p = self.root / "blobs" / asset["sha256"]
+                if not p.is_file() or p.stat().st_size != asset["bytes"]:
+                    return "asset_missing"
+        except Exception:
+            return "unreadable"
+        return "ok"
+
+    def list_revisions(self, case_id, page=0):
+        """Bounded newest-first revision metadata; payload documents are not returned.
+
+        Only the case row must exist: a damaged head (digest or asset) does not
+        block listing, so intact earlier revisions stay recoverable. Each item
+        reports its own verified integrity; exact loading still checks it.
+        """
+        self._check_id(case_id)
+        if type(page) is not int or page < 0 or page > 100_000:
+            raise GuiError("revision_page", "Revision page must be a nonnegative integer.")
+        with self.read_snapshot() as db:
+            row = db.execute("SELECT revision FROM cases WHERE id=?", (case_id,)).fetchone()
+            if row is None:
+                raise GuiError("case_id", "Unknown case.", 404)
+            head = row[0]
+            total, = db.execute("SELECT COUNT(*) FROM revisions WHERE case_id=?", (case_id,)).fetchone()
+            rows = db.execute("SELECT revision, revision_id, payload FROM revisions WHERE case_id=? ORDER BY revision DESC LIMIT ? OFFSET ?",
+                              (case_id, self.REVISION_PAGE, page * self.REVISION_PAGE)).fetchall()
+        items = []
+        for number, stored_id, p in rows:
+            try:
+                v = json.loads(p)
+                if not isinstance(v, dict):
+                    raise ValueError
+            except ValueError:
+                items.append({"revision": number, "revision_id": stored_id, "integrity": "unreadable", "is_head": number == head})
+                continue
+            items.append({"revision": number, "revision_id": stored_id, "updated_at": v.get("updated_at"),
+                          "name": v.get("name"), "mode": v.get("mode"), "parent": v.get("parent"),
+                          "calibration_id": v.get("calibration_id"), "parameter_set_id": v.get("parameter_set_id"),
+                          "assets": len(v.get("assets", [])) if isinstance(v.get("assets"), list) else None,
+                          "integrity": self.row_integrity(v) if v.get("revision_id") == stored_id else "digest_mismatch",
+                          "is_head": number == head})
+        return {"case_id": case_id, "head_revision": head, "total": total, "page": page,
+                "page_size": self.REVISION_PAGE, "items": items}
+
+    def head_revision(self, case_id):
+        self._check_id(case_id)
+        with self.connect() as db:
+            row = db.execute("SELECT revision FROM cases WHERE id=?", (case_id,)).fetchone()
+        if row is None:
+            raise GuiError("case_id", "Unknown case.", 404)
+        return row[0]
+
     def create(self, name, mode, *, files=None, assets=None, parent=None, parameter_set_id=None, calibration_id=None, calibration_application=None):
         name, mode = name_checked(name), mode_checked(mode)["id"]
         payload = dict(id=uuid.uuid4().hex, name=name, mode=mode, files=files if files is not None else template(name, mode),

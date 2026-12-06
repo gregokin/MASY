@@ -330,9 +330,76 @@ class Service:
             "source_identity": result["source_identity"], "input_identity": digest(canonical({"mode": case["mode"], "files": case["files"], "assets": case["assets"]}))}
         return self.store.save(case, data["base_revision"])
 
+    def metadata(self):
+        """Form metadata read from the clean committed native snapshots.
+
+        Never falls back to a remembered schema: on failure the client gets an
+        explicit unavailable result and keeps ordinary text entry plus native
+        validation.
+        """
+        syrup_gap = None
+        try:
+            try:
+                result = self.native.call("metadata", names=["maple", "syrup"])
+            except GuiError as exc:
+                # SYRUP snapshot unavailable: MAPLE metadata is still exact;
+                # the missing water metadata is an explicit gap.
+                syrup_gap = {"file": "water.yaml", "path": "soil_layers", "source": "SYRUP committed snapshot", "reason": exc.message}
+                result = self.native.call("metadata", names=["maple"])
+            if result.get("error"):
+                raise GuiError("native_metadata", result["error"], 422)
+            if syrup_gap:
+                result.setdefault("gaps", []).append(syrup_gap)
+        except GuiError as exc:
+            return {"available": False, "reason": exc.message, "choices": [], "schemas": [], "topography_bases": {},
+                    "transforms": None, "syrup_soil_layers": None, "gaps": [], "source_identity": {}}
+        result["available"] = True
+        return result
+
+    def revision(self, case_id, revision):
+        # One read transaction; the requested revision is integrity-checked
+        # exactly, while a damaged head does not block an intact older one.
+        with self.store.read_snapshot() as db:
+            value = self.store.get(case_id, revision, db)
+            head = db.execute("SELECT revision FROM cases WHERE id=?", (case_id,)).fetchone()[0]
+        return {"case": value, "is_head": value["revision"] == head, "head_revision": head, "integrity": "ok",
+                "note": "Exact saved revision. Loading does not run transport or resume any checkpoint."}
+
+    VARIANT_LINEAGE_KEYS = ("parent", "parent_calibration_id", "parent_parameter_set_id", "previous_calibration_application")
+
+    @staticmethod
+    def variant_name(name, revision, limit=160):
+        suffix = f" (from revision {revision})"
+        base = str(name)[:max(1, limit - len(suffix))].rstrip() or "Case"
+        return base + suffix
+
+    def variant(self, case_id, revision, data):
+        """Open an earlier (or current) revision as an explicit new case.
+
+        Old revisions, runs and the original case head are never rewritten.
+        Calibration/parameter bindings and the input-identity-bound
+        calibration application are retained because inputs are identical;
+        later edits invalidate them through the normal save path.
+        """
+        old = self.store.get(case_id, revision)
+        # Default name stays within the native/library name limit.
+        name = data["name"] if "name" in data else self.variant_name(old["name"], old["revision"])
+        parent = {"case_id": old["id"], "revision": old["revision"], "revision_id": old["revision_id"],
+                  "relation": "variant of saved revision"}
+        # Copy the source revision's own lineage so the variant record stands
+        # on its own; the original revision is never rewritten.
+        lineage = {k: old[k] for k in self.VARIANT_LINEAGE_KEYS if old.get(k) is not None}
+        if lineage:
+            parent["lineage"] = lineage
+        return self.store.create(name, old["mode"], files=old["files"], assets=old["assets"], parent=parent,
+                                 parameter_set_id=old.get("parameter_set_id"), calibration_id=old.get("calibration_id"),
+                                 calibration_application=old.get("calibration_application"))
+
     def dispatch(self, method, route, data):
         if method == "GET" and route == "/api/bootstrap":
             return self.bootstrap()
+        if method == "GET" and route == "/api/metadata":
+            return self.metadata()
         if method == "POST" and route == "/api/editor/parse":
             files = files_checked(data.get("files", {}), self.limits["max_document_bytes"])
             return {"documents": {n: parse(t) for n, t in files.items()}}
@@ -358,6 +425,15 @@ class Service:
                 return self.store.create(data.get("name", old["name"] + " copy"), old["mode"], files=old["files"], assets=old["assets"],
                                          parent={"case_id": old["id"], "revision_id": old["revision_id"]}, parameter_set_id=old.get("parameter_set_id"), calibration_id=old.get("calibration_id"),
                                          calibration_application=old.get("calibration_application"))
+            sub = parts[3:]
+            if method == "GET" and len(sub) == 3 and sub[:2] == ["revisions", "page"] and sub[2].isdigit() and len(sub[2]) < 7:
+                return self.store.list_revisions(case_id, int(sub[2]))
+            if len(sub) >= 2 and sub[0] == "revisions" and sub[1].isdigit() and len(sub[1]) < 10:
+                number = int(sub[1])
+                if method == "GET" and len(sub) == 2:
+                    return self.revision(case_id, number)
+                if method == "POST" and sub[2:] == ["variant"]:
+                    return self.variant(case_id, number, data)
             if method == "POST" and action == "validate":
                 return self.validate(case_id, data)
             if method == "POST" and action == "preview":

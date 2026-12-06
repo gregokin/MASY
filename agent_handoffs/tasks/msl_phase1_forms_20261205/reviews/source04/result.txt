@@ -1,0 +1,41 @@
+**Verdict: ACCEPT. R2 is closed in the code.** One condition: the new HTTP test has to pass in your final run. I suspect it may fail for a reason that has nothing to do with R2 (details below).
+
+I only used Read/Grep/Glob on the packet files and ran nothing.
+
+## R2 fix (`documents.py:182–201`): correct
+- **Numbers compare by value.** If both sides are `int` or `float` (checked with an exact `type()` test), `_same_edit_value` compares them with Python `==`. So `0 == 0.0` and `2650 == 2650.0` are accepted. Python's int/float `==` is exact, so a large int doesn't falsely match a nearby float.
+- **Booleans stay distinct.** `type(True)` is `bool`, not one of `(int, float)`. It therefore reaches the `type(expected) is not type(actual)` check and fails against `0`/`1` or `0.0`/`1.0`. Because the function recurses, this also holds inside rows and lists.
+- **Only finite numbers reach the comparison.** `expect` is passed through `plain()` first, which rejects NaN and Infinity. The stored side came from `parse()`, which also uses `plain()`.
+- **Containers.** Mappings must have equal key sets and matching values. Lists must have equal length and matching values in order. Strings and `None` still use `==`, so `null` still matches both an absent key and a present null.
+- **Stale values are still refused.** Any value that really differs still fails, and the 409 `edit_stale` response is unchanged.
+- **Nothing else changed.** `canonical()`, `plain()`, the stored YAML output and the hashing paths are untouched. The normalization only affects the guard decision, never the stored data.
+- **Every guarded operation uses it.** `_expect` is the only check, and set, remove and move all go through it (`:211, :214, :234, :237, :264`).
+
+## Tests
+- **`test_browser_guards_accept_integral_floats_but_keep_booleans_distinct`** (`test_gui_forms.py:102`) is meaningful. It covers:
+  - an int `expect` against a stored `0.0` list entry;
+  - removing a row whose `2650.0` arrives as `2650` from the browser;
+  - refusing a row whose `False` was sent as `0`, with `edit_stale`.
+- **`test_browser_numeric_guards_and_boolean_types_over_http`** (`test_gui_http.py:52`) is logically right:
+  - The set and list-delete edits use browser-style ints against float YAML.
+  - The re-parse expects `{'x':2,'values':[1.0],'flag':True}`.
+  - `expect:1` against the new `x:2` should return 409 (truly stale).
+  - `expect:1` against `flag:true` should return 409 (boolean vs number).
+  - Native is mocked only in the bootstrap step.
+
+## Possible problem in the HTTP test (unconfirmed)
+At line 55 the test sends `files={'case.yaml': ...}` with no other files. But `render_edits` begins with `files_checked` (`documents.py:269`), and that requires `case.yaml`, `model.yaml` and `wind.yaml` (`:11`, `:87–88`). If it's missing them, it raises a 400 `files` error.
+
+`service.py` isn't in the packet, so I can't tell whether the `/api/editor/render` and `/api/editor/parse` routes fill in the missing documents before calling this. If they don't, the test fails at line 60 with 400 instead of 200, and the R2 behaviour is never exercised over HTTP.
+
+**Minimal fix if your run shows a 400:**
+```python
+files={'case.yaml':'x: 1.0\nvalues: [0.0, 1.0]\nflag: true\n','model.yaml':'{}\n','wind.yaml':'{}\n'}
+```
+None of the assertions need to change, because they only look at `case.yaml`.
+
+## Non-blocking
+- If `test_gui_http.py` passes as written, ignore the note above.
+- The note about the isolated `-I` soil subprocess test from the previous review still applies, but it's outside R2.
+
+No other changes needed for R2.

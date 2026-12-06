@@ -1,0 +1,13 @@
+{
+  "files": {
+    "candidate/tests/test_gui_http.py": "f5b12b97414ec8d4cfb6726484961c81b2ef4f56633e1c719514e0662ee666b1",
+    "candidate/tests/test_gui_forms.py": "65cfa662b8278d7c0fd0de15c6cca37a8964d03c3340c18c8732672bd735e2df",
+    "candidate/src/masy/gui/documents.py": "fe937105ab52c84fdd29e303f8266a9388426692baa28c27ce97b27b3eb9c1b5"
+  },
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "actual_model_payloads_submitted": false
+}

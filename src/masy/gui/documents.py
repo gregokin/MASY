@@ -133,36 +133,148 @@ def references(documents):
     return result
 
 
+# Structured edit operations. The original strict {file, path, value} form
+# remains a "set". Other operations are explicit; none invents values.
+MAX_EDIT_PATH = 35
+EDIT_KEYS = {
+    "set": ({"file", "path", "value"}, {"op", "expect"}),
+    "remove": ({"file", "path", "op"}, {"expect"}),
+    "insert": ({"file", "path", "value", "op"}, set()),
+    "move": ({"file", "path", "op", "to"}, {"expect"}),
+}
+
+
+def _edit_checked(edit):
+    if not isinstance(edit, dict):
+        raise GuiError("edit", "An edit requires file, path and value.")
+    op = edit.get("op", "set")
+    if op not in EDIT_KEYS:
+        raise GuiError("edit", "Edit op must be set, remove, insert or move.")
+    required, optional = EDIT_KEYS[op]
+    if not required <= set(edit) or set(edit) - required - optional:
+        raise GuiError("edit", "An edit requires file, path and value." if op == "set" else f"Malformed {op} edit fields.")
+    name, path = edit["file"], edit["path"]
+    # Same depth bound as plain(): every value the parser accepts is reachable.
+    if name not in FILES or not isinstance(path, list) or not path or len(path) > MAX_EDIT_PATH:
+        raise GuiError("edit", "Use a known document and nonempty field path.")
+    if not all(type(k) in (int, str) and (not isinstance(k, int) or k >= 0) for k in path):
+        raise GuiError("edit_path", "Field paths require strings or nonnegative list indices.")
+    if op == "move" and (type(edit["to"]) is not int or edit["to"] < 0):
+        raise GuiError("edit_path", "Move target must be a nonnegative list index.")
+    return op, name, path
+
+
+def _walk(current, keys, create):
+    for key in keys:
+        if isinstance(current, dict) and isinstance(key, str):
+            if key not in current:
+                if not create:
+                    raise GuiError("edit_path", "Field path does not match the existing document structure.")
+                current[key] = {}
+            current = current[key]
+        elif isinstance(current, list) and type(key) is int and key < len(current):
+            current = current[key]
+        else:
+            raise GuiError("edit_path", "Field path does not match the existing document structure.")
+    return current
+
+
+def _same_edit_value(expected, actual):
+    # Browser JSON has one numeric type: 2650.0 arrives back as 2650.
+    # Compare finite numeric values without changing hashes or stored types;
+    # booleans remain distinct from 0/1, including inside rows and lists.
+    if type(expected) in (int, float) and type(actual) in (int, float):
+        return expected == actual
+    if type(expected) is not type(actual):
+        return False
+    if isinstance(expected, dict):
+        return expected.keys() == actual.keys() and all(_same_edit_value(expected[k], actual[k]) for k in expected)
+    if isinstance(expected, list):
+        return len(expected) == len(actual) and all(_same_edit_value(a, b) for a, b in zip(expected, actual))
+    return expected == actual
+
+
+def _expect(edit, actual):
+    # Optimistic row/field guard: an edit prepared against an older view of
+    # a list is refused rather than applied to whichever item now sits there.
+    if "expect" in edit and not _same_edit_value(plain(edit["expect"]), actual):
+        raise GuiError("edit_stale", "The field changed since this edit was prepared. Review the current values and retry.", 409)
+
+
+def apply_edit(doc, edit):
+    op, _, path = _edit_checked(edit)
+    key = path[-1]
+    if op == "set":
+        value = plain(edit["value"])
+        parent = _walk(doc, path[:-1], create=True)
+        if isinstance(parent, dict) and isinstance(key, str):
+            _expect(edit, parent.get(key))
+            parent[key] = value
+        elif isinstance(parent, list) and type(key) is int and key < len(parent):
+            _expect(edit, parent[key])
+            parent[key] = value
+        else:
+            raise GuiError("edit_path", "Field path does not match the existing document structure.")
+    elif op == "remove":
+        # Removing a field whose mapping parent is absent is a no-op (there
+        # is nothing to remove); a path that contradicts the structure that
+        # does exist (wrong container type, index outside a list) is refused.
+        parent = doc
+        for part in path[:-1]:
+            if isinstance(parent, dict) and isinstance(part, str):
+                if part not in parent:
+                    return
+                parent = parent[part]
+            elif isinstance(parent, list) and type(part) is int and part < len(parent):
+                parent = parent[part]
+            else:
+                raise GuiError("edit_path", "Field path does not match the existing document structure.")
+        if isinstance(parent, dict) and isinstance(key, str):
+            if key in parent:
+                _expect(edit, parent[key])
+                del parent[key]
+        elif isinstance(parent, list) and type(key) is int and key < len(parent):
+            _expect(edit, parent[key])
+            del parent[key]
+        else:
+            raise GuiError("edit_path", "Field path does not match the existing document structure.")
+    elif op == "insert":
+        value = plain(edit["value"])
+        if type(key) is not int:
+            raise GuiError("edit_path", "Insert requires a list index as the last path element.")
+        container_path = path[:-1]
+        if not container_path:
+            raise GuiError("edit_path", "Insert requires a list inside the document.")
+        parent, last = _walk(doc, container_path[:-1], create=True), container_path[-1]
+        if isinstance(parent, dict) and isinstance(last, str):
+            if last not in parent and key == 0:
+                parent[last] = []
+            target = parent.get(last)
+        elif isinstance(parent, list) and type(last) is int and last < len(parent):
+            target = parent[last]
+        else:
+            target = None
+        if not isinstance(target, list) or key > len(target):
+            raise GuiError("edit_path", "Insert target is not a list or the index is outside it.")
+        target.insert(key, value)
+    else:
+        target = _walk(doc, path[:-1], create=False)
+        if not isinstance(target, list) or type(key) is not int or key >= len(target) or edit["to"] >= len(target):
+            raise GuiError("edit_path", "Move requires existing list positions.")
+        _expect(edit, target[key])
+        target.insert(edit["to"], target.pop(key))
+
+
 def render_edits(files, edits, max_bytes):
     files = files_checked(files, max_bytes)
     if not isinstance(edits, list) or len(edits) > 100:
         raise GuiError("edits", "Supply a list of at most 100 structured edits.")
     docs, changed = {}, set()
     for edit in edits:
-        if not isinstance(edit, dict) or set(edit) != {"file", "path", "value"}:
-            raise GuiError("edit", "An edit requires file, path and value.")
-        name, path, value = edit["file"], edit["path"], plain(edit["value"])
-        if name not in FILES or not isinstance(path, list) or not path or len(path) > 20:
-            raise GuiError("edit", "Use a known document and nonempty field path.")
-        if not all(type(k) in (int, str) and (not isinstance(k, int) or k >= 0) for k in path):
-            raise GuiError("edit_path", "Field paths require strings or nonnegative list indices.")
+        _, name, _ = _edit_checked(edit)
         if name not in docs:
             docs[name] = parse(files.get(name, "{}\n"), name, max_bytes)
-        current = docs[name]
-        for key in path[:-1]:
-            if isinstance(current, dict) and isinstance(key, str):
-                current = current.setdefault(key, {})
-            elif isinstance(current, list) and type(key) is int and key < len(current):
-                current = current[key]
-            else:
-                raise GuiError("edit_path", "Field path does not match the existing document structure.")
-        key = path[-1]
-        if isinstance(current, dict) and isinstance(key, str):
-            current[key] = value
-        elif isinstance(current, list) and type(key) is int and key < len(current):
-            current[key] = value
-        else:
-            raise GuiError("edit_path", "Field path does not match the existing document structure.")
+        apply_edit(docs[name], edit)
         changed.add(name)
     for name in changed:
         files[name] = "# Structured edit; unedited native fields are retained.\n" + yaml.safe_dump(docs[name], sort_keys=False, allow_unicode=True)

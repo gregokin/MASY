@@ -47,10 +47,11 @@ browser client in the requested scope.
 The [MSL interaction design](gui_interaction_design.md) is the governing
 cross-phase requirement: supported workflows use dropdowns, individual fields
 and editable tables, with optional YAML inspection, repeatable native previews
-and saved-work browsing/loading. The current implementation below is an initial
-foundation. Its remaining JSON block editors and incomplete control coverage
-are explicit Phase 1 gaps; stored revision history still needs user-facing
-prior-version browsing. The schedule editor/library remains Phase 2 work.
+and saved-work browsing/loading. Native-backed selects, three-state booleans,
+typed paginated lists/tables, bounded drill-down for deep groups and a Versions
+dialog are implemented for the inputs listed in the design's status table;
+LEAF catalogue/population and unadapted model sections use generic controls and
+remain explicit adapter gaps. The schedule editor/library remains Phase 2 work.
 
 Create a case or import a native case directory. New cases contain a labelled,
 illustrative MAPLE landscape and wind example; they are not a calibrated
@@ -59,10 +60,11 @@ incomplete, so users supply the native inputs rather than inherit invented laws.
 
 The inspector provides geometry, boundaries, topography, sediment, soil/water,
 plants, wind-parameter sources, native documents and provenance/assets. Simple
-fields and structured JSON editors write through the same native YAML documents.
-Advanced fields are retained. A structured edit re-renders its document and may
-remove comments there; unedited documents retain their exact UTF-8 bytes.
-JSON fields have an explicit Apply action. Finish/apply field edits before saving.
+fields, selects, list editors and tables write through the same native YAML
+documents. Advanced and unknown fields are retained and shown. A structured
+edit re-renders its document and may remove comments there; unedited documents
+retain their exact UTF-8 bytes. Finish/apply field edits before saving; values
+typed on another list page are kept and counted.
 
 Mode changes preserve every authored document and revalidate the draft. The
 bare MAPLE–SYRUP mode refuses plant content instead of deleting it. The two
@@ -165,7 +167,21 @@ approximation and missing moisture suppression without resetting actual water.
 
 The API uses `/api/bootstrap`, `/api/cases`, revisioned case GET/PUT/duplicate,
 import/export, native validate/preview, document parse/render, source uploads,
-manual sets and native calibration preview/application. Case IDs are stable
+manual sets and native calibration preview/application. Form controls use
+`GET /api/metadata` (native choices/field descriptions from the committed
+snapshot, or an explicit `available:false`), structured render edits with
+`op` = `set` (default) / `remove` / `insert` / `move` and an optional `expect`
+stale-value guard (paths up to 35 levels; removing under an absent mapping
+parent is a no-op), and saved-version access:
+`GET /api/cases/<id>/revisions/page/<n>` (20 metadata rows per page, each with
+a verified `integrity` of `ok`, `digest_mismatch`, `asset_missing` or
+`unreadable`; listing works while the head is damaged),
+`GET /api/cases/<id>/revisions/<revision>` (exact saved version) and
+`POST /api/cases/<id>/revisions/<revision>/variant` (new case with recorded
+parent and the source revision's lineage under `parent.lineage`; the original
+case is never rewritten). Successful terrain previews include the `seed` the
+native resolver used. Loading never runs transport or
+resumes a checkpoint. Case IDs are stable
 UUIDs; revision and input hashes identify saved contents. Future jobs will bind
 those identities rather than mutable browser state.
 
@@ -190,3 +206,24 @@ whole-process RSS or a substitute for Phase 3 simulation resource accounting.
 
 Verification receipts and independent review dispositions are retained in
 `agent_handoffs/tasks/msl_gui_phase1_20261204/` on the development machine.
+
+## Controls qualification — 2026-12-05
+
+The controls update was independently reviewed with Claude and verified against
+committed MAPLE `38eb2f79f79c2fe9e506a2bbedec56404153d575`, SYRUP
+`d12ee6370950f5a643264cfee180220d598ecdda` and LEAF
+`c4a096169136a567f0450d3cce5ba82decea8c61` authoring sources. Evidence is in
+`agent_handoffs/tasks/msl_phase1_forms_20261205/verification.md`.
+
+Verification covers 53 distinct GUI/API tests, 36 subtests and 32 actual Edge
+browser checks. These include native terrain repeatability and regeneration,
+original-source import transforms, true native boolean defaults, soil layer and
+interface shapes, deep/paged controls, immutable saved-version variants, failed
+preview retention, row-edit races, pending edits across saves/uploads and a
+1200-pixel laptop layout. Native tests did not skip on this machine.
+
+Structural list operations hold the inspector inert during the render/parse
+round trip; stale value guards still reject changed data. Numeric guards accept
+the browser's equivalent integer/float representation while keeping booleans
+distinct. This changes no saved revision hashes or provenance formats. Native
+transport, combined restart and GPU execution are qualified separately.

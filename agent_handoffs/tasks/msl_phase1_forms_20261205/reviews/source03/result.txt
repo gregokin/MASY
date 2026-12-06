@@ -1,0 +1,62 @@
+**REQUEST_CHANGES.** The R1 deltas are correct and close the race. But the R1 fix now sends `expect` from every scalar field, and that exposes a number-comparison bug: any field whose value is a whole-number float (`0.0`, `1.0`) is refused as "changed" on every edit.
+
+This is a source-only review. I used only Read/Grep/Glob on the supplied packet. I did not run any tests, browser, server or native code.
+
+## Confirmed defect
+
+### R2 (MEDIUM-HIGH, blocking): whole-number floats always fail the `expect` check
+
+**Where:** `documents.py:185`. `_expect` compares `canonical(plain(edit["expect"]))` with `canonical(actual)`, and `canonical` is plain `json.dumps` (line 28). Nothing in the GUI package converts between int and float.
+
+**How it happens:**
+1. A document contains `depth_edges_m: [0.0, 0.1, …]` or `relief_m: 1.0`. YAML loads these as Python floats.
+2. The parse response serializes them as `0.0` / `1.0`. The browser's `JSON.parse` turns them into the JS numbers `0` and `1`.
+3. `numField` (`app.js:608`) now sends `expect: v`, which `JSON.stringify` writes as `0` / `1`. The server reads that as an int.
+4. `canonical(0)` is `b"0"` but `canonical(0.0)` is `b"0.0"`, so the server raises `edit_stale` (409).
+
+**Effect:** No data is lost, because the edit is refused and the draft is unchanged. But no form control can edit these fields, and the message ("The field changed since this edit was prepared") is wrong.
+- Since source02, this hits every `numField` and the `textField` fallback.
+- It also hits edits that already sent `expect` before this round. These are list and table moves and deletes whose item or row contains a whole-number float (for example, deleting entry `0.0` of `depth_edges_m`), plus `cellInput` and transform-parameter edits. So source02 missed it too.
+- Soil depth edges almost always start at `0.0`, so this will come up in normal use.
+
+The new `test_stale_scalar_set_after_a_list_index_shift_is_refused` test and the other edit tests pass Python floats straight to `edit(...)`. They never round-trip through JSON, so they can't catch this.
+
+**Minimal fix:** In `_expect`, normalize both sides before comparing. Recursively turn any `float` with `v.is_integer()` into `int` (and leave `bool` alone):
+
+```python
+def _numeric_key(v):
+    if type(v) is float and v.is_integer(): return int(v)
+    if type(v) is list: return [_numeric_key(x) for x in v]
+    if type(v) is dict: return {k: _numeric_key(x) for k, x in v.items()}
+    return v
+# _expect: canonical(_numeric_key(plain(edit["expect"]))) != canonical(_numeric_key(actual))
+```
+
+**Tests to add:** Use the HTTP path, or `json.loads(json.dumps(...))`, so the round trip is exercised:
+- A doc with `x: 1.0`: a set with `expect: 1` succeeds.
+- Removing list entry `0.0` with `expect: 0` succeeds.
+- A truly stale `expect` is still refused.
+
+## Deltas verified in source
+
+- **Captured `expect` in `numField`/`textField`:** Correct (`app.js:608`, `:631`). Both send the value captured at render time, or `null` when absent. On the server, `null` matches both absent and present-null (`parent.get(key)`). Apart from R2, this is consistent with `cellInput` and `boolSelect`.
+
+- **Freezing the inspector during structural edits:** Sufficient (`app.js:1147–1165`).
+  - `inspector-body` is a stable element. `renderInspector` only clears its children (`:1905`), so `inert` covers the re-rendered content and any tab opened meanwhile. Tab buttons sit outside the body, but whatever they render lands inside the frozen body.
+  - `inert` is set synchronously before `applyEdits` is queued. It is held through render and `parseDraft()` (which re-renders inside the chain) and released in `finally`.
+  - The ordering works: a click blurs the old input and fires its `change` before the click handler runs. That input's pending entry stays in the buffer until its edit succeeds, so `pendingUnder` refuses the structural edit. Once the edit starts, nothing inside the body can be typed into, so a pending buffer can't be reattached to a re-rendered control at a new index. Captured `expect` then covers edits that were already queued.
+  - Every index-changing edit goes through `structural`: list and table move/delete/append, transform steps, surface components, and restore re-insert. `removeWithRecovery` and `removeButton` only remove mapping keys, so they don't shift indices.
+  - Low: a second structural click while busy returns `false` silently (`:1148`). A short notice would help. Also, focus can't be restored while the body is frozen, so focus is lost after the round trip. Neither is blocking.
+
+- **O3, exact path matching in `pendingUnder`:** Fixed (`:757`), using an exact match or `prefix + '.'`. The scalar-key prefix is stripped correctly.
+
+- **`pager` with no pages:** Safe at all 7 callers. It now returns a `DocumentFragment` (`:892`). The direct `appendChild` callers are at `:1033`, `:1108` and `:1436`. The callers that pass it as a child of `h()` are at `:1192`, `:1267`, `:2020` and `:2047`; `appendKids` accepts any `Node` (`:120`).
+
+- **Stale-set test (lines 94–100):** Meaningful. It checks for `edit_stale` and that the shifted list stays unchanged.
+
+- **Isolated soil subprocess test (lines 394–411):** Meaningful and not mocked. It runs `python -I -B` with exactly the MAPLE and SYRUP snapshot paths in front of `sys.path`. It calls the real `ss.soil_layers` once with valid values (which must succeed) and twice with invalid shapes (which must raise `ValueError`). A non-zero exit fails the test with stderr shown.
+  - Low, depends on the environment: `-I` drops user site-packages. If numpy or other dependencies live only there, the test fails rather than skips. That is acceptable, but worth knowing on Root's machine.
+
+## Required before acceptance
+
+R2: the numeric normalization in `_expect` plus a test that round-trips through JSON. Nothing else is blocking.

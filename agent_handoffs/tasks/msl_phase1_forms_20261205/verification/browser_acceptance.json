@@ -1,0 +1,65 @@
+{
+  "checks_total": 32,
+  "runs": {
+    "browser_final_forms03": {
+      "success": true,
+      "checks": [
+        "worker connected",
+        "create case through controls",
+        "boundary select lists all native kinds",
+        "prescribed boundary exposes per-class flux field",
+        "terrain select lists all 14 native bases",
+        "native hill preview generated from fields",
+        "same authored seed reproduces native terrain",
+        "adjust terrain, regenerate and compare prior success",
+        "explicit random realization changes visible authored seed and terrain",
+        "failed preview retains last success with explicit failure label",
+        "elevation-threshold wind policy configurable and labelled runtime-only",
+        "inspect immutable revision and reopen old version as lineage-bound variant",
+        "YAML view is read-only by default"
+      ],
+      "browser": "Edg/158.0.4370.61",
+      "elapsed_s": 45.473681507166475,
+      "port": 8766,
+      "live_worker_touched": false
+    },
+    "browser_final_typed04": {
+      "success": true,
+      "checks": [
+        "flat import transform and true native boolean default displayed correctly",
+        "adjust import recipe and regenerate from original asset each time",
+        "remove flat transform parameter restores native default",
+        "create unset native string list and append strings through controls",
+        "soil boolean unset/false/native-default round trip",
+        "soil diffusion and drainage options use native dropdowns",
+        "soil interface lengths, scalar-only fields, disclosed collapse and value recovery",
+        "delayed row deletion blocks keyboard index races and restore reinserts exact entry",
+        "table pagination reaches row214, later-only columns and nested values",
+        "deep groups editable by bounded drill-down with breadcrumb",
+        "mixed string/boolean/nested lists retain types through controls"
+      ],
+      "browser": "Edg/158.0.4370.61",
+      "elapsed_s": 78.91815116489306,
+      "port": 8767,
+      "live_worker_touched": false
+    },
+    "browser_final_regressions03": {
+      "success": true,
+      "checks": [
+        "worker connected",
+        "create case through controls",
+        "Ctrl+S flushes focused scalar and saves",
+        "advanced YAML edits made during save survive reload",
+        "pending scalar survives asset upload and same-case reload",
+        "new scalar keystrokes survive concurrent save response",
+        "manual parameter mutation resists Escape and blocks background interactions",
+        "laptop layout fits at 1200px"
+      ],
+      "browser": "Edg/158.0.4370.61",
+      "elapsed_s": 24.20139761012979,
+      "port": 8768,
+      "live_worker_touched": false
+    }
+  },
+  "actual_saved_model_payloads_included": false
+}

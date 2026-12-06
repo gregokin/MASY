@@ -1,0 +1,47 @@
+{
+  "command": [
+    "/home/okin/MAPLE/.venv/bin/python",
+    "-I",
+    "-B",
+    "/home/okin/MASY/tools/msl_gui.py",
+    "--data-dir",
+    "/home/okin/MASY/runs/msl-gui-library",
+    "--import-root",
+    "/home/okin/MAPLE/cases",
+    "--port",
+    "8765"
+  ],
+  "pid": 2829860,
+  "start_identity": "137573344",
+  "started_utc": "2026-12-06T00:20:42.780550+00:00",
+  "url": "http://127.0.0.1:8765/",
+  "previous_gui": {
+    "pid": 2651103,
+    "start_identity": "130585553",
+    "signal": "SIGINT",
+    "stopped": true
+  },
+  "scope": "GUI worker only; no simulation/job/GPU launch or environment change",
+  "source_manifest": "final_implementation_manifest.json",
+  "ready": true,
+  "verified_utc": "2026-12-06T00:20:49.953688+00:00",
+  "existing_library_unchanged": true,
+  "saved_cases": 2,
+  "native_choice_sets": 19,
+  "native_source_identity": {
+    "maple": {
+      "head": "38eb2f79f79c2fe9e506a2bbedec56404153d575",
+      "name": "maple",
+      "package": "src/maple",
+      "package_sha256": "7ec8a3c7d5c4f57237fd3e4f5491ed3e17a6ad767fc4e5944ade675ca04b1b6b",
+      "scope": "committed source-only authoring validation; not transport/runtime qualification"
+    },
+    "syrup": {
+      "head": "d12ee6370950f5a643264cfee180220d598ecdda",
+      "name": "syrup",
+      "package": "src/maple_syrup",
+      "package_sha256": "85c8e737571deeeff9d340534fb96fd2e812edcee91f58d0c658723f865b6cac",
+      "scope": "committed source-only authoring validation; not transport/runtime qualification"
+    }
+  }
+}

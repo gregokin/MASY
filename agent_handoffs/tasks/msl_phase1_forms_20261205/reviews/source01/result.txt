@@ -1,0 +1,142 @@
+**Verdict: REQUEST_CHANGES**
+
+I reviewed the source only. I ran nothing, so none of this comes from executing the UI or the models.
+
+Most of the Root's eight concerns are real defects, though three are narrower or weaker than stated (concern 1 has no data loss, concern 6 is mostly not a defect, concern 8 is mostly sound). The two most serious problems are ones the Root did not list: transform steps written in the native "flat" form show the wrong values (F1), and several native-typed import and soil fields can't be authored correctly through the forms (F2). `documents.py` edit handling is atomic, and history/variant records do not modify earlier saved versions.
+
+---
+
+### F1 — HIGH (new): transform steps in the native "flat" form are shown wrongly, and edits to them are overridden
+`app.js` `transformsEditor` around line 1132 (`const params = (step && step.parameters) || {}`) and `transformParam` at 1145.
+
+- **Native behaviour:** `resolve_transform_step` (`reference/.../case_import.py:364-408`) says the authored form is the flat one, `{name: crop, row_start: 0, …}`. It also accepts the resolved `{name, parameters:{…}}` form. When both are present, it merges them and keys under `parameters` win (lines 377-380).
+- **What the form does:** it only reads `step.parameters`. For an imported case whose steps are flat, every required key shows as missing, and every optional key shows "default X" even though a real value is set.
+  - Picking a value writes a `parameters.<k>` entry, which silently overrides the flat value.
+  - "Default" / remove on a select sends `op:'remove'` on `[...,'parameters',k]`. On a flat step that path doesn't exist, so `_walk(create=False)` raises an error. Even if it worked, the flat value would still apply. So "use default" never takes effect.
+  - Extra flat keys are never shown, because only `params` keys go to the "not in native schema" list.
+- **Consequence:** the empirical import recipe is shown wrongly, and some edits look applied but aren't. That breaks the select → adjust → regenerate workflow for imported terrain.
+- **Minimal fix:**
+  - Compute the effective parameters as `{...flatKeys (excluding name/parameters), ...step.parameters}`.
+  - For each key, edit it where it actually lives: the flat key if it is present at step level and not shadowed, otherwise `parameters`.
+  - Removal must remove both locations, each with an `expect` guard.
+  - Show both forms in the "not in schema" list.
+  - Add a test with a flat-form step.
+
+### F2 — MEDIUM-HIGH (Root concerns 2 and 6, with concrete supported-path cases): list-typed and unset non-scalar fields are authored with the wrong type
+- **`scalarList`** (`app.js:873`) defaults to `numeric = true`, and `valueEditor:844` never passes anything else. Any list that isn't all objects therefore becomes numeric editors.
+  - String items, nested lists and mixed lists show up as `numField` boxes that can only be committed as numbers.
+  - Append converts the input with `Number()`.
+  - Concrete case: `ImportedSourceSpec.columns: tuple[str, ...]` (`case_import.py:597`), which the csv import format requires. A present `columns: [x, y, z]` cannot be edited or appended to.
+- **Unset non-scalar schema fields:** for these, `typeKind` returns `'value'`. `schemaField` then calls `valueEditor`, and because `v === undefined` that becomes a **`textField`** (`app.js:841`). Typing `x,y,z` for `columns` writes a string, which native refuses (`case_import.py:616-619`). The same applies to any unset field typed `tuple`, `list` or `dict`. `cellInput` falls through to a text input in the same way.
+- **Minimal fix:**
+  - Use `numeric = v.every(x => typeof x === 'number')`, and use `valueEditor` for each non-scalar item.
+  - Set the append type from the field's native type (`tuple[str…]` → text, `float` → number). Refuse appends of a mixed type instead of coercing.
+  - For unset `'value'` kinds, offer "Create empty list" or "Create group" (`[]` / `{}`), chosen by whether the native type string starts with `tuple`/`list` or `dict`, instead of a text box.
+- **Concern 6 (transforms):** this part is not a defect. `validate_transform_step` (`case_import.py:429-443`) requires every non-enum parameter to be a non-Boolean real or `None`, so treating them as numbers matches native. One nit: integer-only keys (`row_start` and the other crop/mark_core bounds, `width_cells`, etc.) could get `int` hints. Native catches those anyway.
+
+### F3 — MEDIUM (Root concern 4): unset optional booleans whose native default is `true` show as unchecked
+`boolField` (`app.js:602`, `checked: v === true`) and `cellInput` bool (`949`). Concrete native defaults of `True`:
+- SYRUP `gravity_drainage` (`subsurface.py:446`)
+- `ImportedSourceSpec.has_header` (`case_import.py:599`)
+- `TopographicWindSpec.enabled`, `spectral.high_wavenumber_filter` and `cache_normalized_modifier` (`topographic_wind.py:81, 130, 142`)
+
+The UI shows "off" while native runs "on". The first click writes `true` (no change in behaviour), so turning the setting off takes two clicks. The "native default true" badge is shown separately and doesn't correct the checkbox.
+
+**Fix:** pass `field.default`/`p.default` into `boolField`/`cellInput`. When unset, render `checked = default`, mark it "(native default; not authored)", and use an explicit three-state control: Unset / true / false.
+
+### F4 — MEDIUM (Root concern 7): soil per-layer / scalar conversion
+`soilLayersForm` (`app.js:1189-1192`):
+- **"Enter per-layer values"** creates `Array(L)` for every numeric parameter. But natively:
+  - `diffusivity_m2_s` and `interface_conductivity_m_s` are **per interface (L−1)** (`_interface_array`, `subsurface.py:456-460, 506, 515`).
+  - `theta_evaporation_stress`, `evaporation_factor` and `diffusion_coefficient` are **scalar only** (`_real`, lines 516, 520, 523).
+
+  The button leads users into values native will refuse.
+- **"Use one value for all layers"** replaces the whole vector with `v[0]`. It doesn't ask for confirmation, doesn't call `remember()`, and doesn't disclose the change. The other layers' values vanish from the draft (they survive only in saved versions).
+- **Minimal fix (no guessing):**
+  - Offer the per-layer conversion only for the three retention parameters, which the native docstring defines as length-L (line 450).
+  - For the two interface parameters, offer L−1 and cite the native docstring.
+  - Offer no conversion for scalar-only parameters.
+  - Before collapsing a vector, show a confirm dialog listing the values being dropped, and call `remember(file, path, v, 'collapsed to scalar')` so the restore panel can recover them.
+  - Also: switching `diffusion_mode` leaves the conflicting `diffusivity_m2_s` or `interface_conductivity_m_s` in place. That's acceptable because native refuses it with a clear message, but a note in the form would help.
+
+### F5 — MEDIUM (Root concern 5): native-defined finite lists entered as plain text
+Each of these has an authoritative native tuple, so no guessing is needed:
+- **`geometry.surface_edge_policy`:** `maple.core.parameters.geometry.SURFACE_EDGE_POLICIES` (line 34). Today the field only appears via `otherKeys` if it's already present, so an unset policy isn't discoverable at all (`panelGrid:1556`).
+- **`soil_layers.diffusion_mode` / `bottom_drainage`:** `maple_syrup.subsurface.DIFFUSION_MODES` / `BOTTOM_DRAINAGE_MODES` (lines 166 and 170). Both are rendered by `textField` (`app.js:1188`).
+- **`import.*.source.value_kind` / `value_units`:** the metadata already sends `value_units_by_kind`, but `importElevationForm` only shows it as hint text (`app.js:1107-1109`) and `choiceFor` doesn't map either key.
+
+**Fix:**
+- Add `CHOICE_SOURCES` entries for `SURFACE_EDGE_POLICIES`.
+- Add SYRUP choice entries inside `metadata()`'s syrup block.
+- Add `value_kind` (the keys of `value_units_by_kind`, or the public `*_UNIT_FACTORS` table names).
+- Make `value_units` a select whose options depend on the current `value_kind`, keeping the existing "(not a native choice)" fallback.
+- Render `surface_edge_policy` explicitly with `selectField` in `panelGrid`.
+
+LEAF and other unadapted sections should keep their current honest gap notes.
+
+### F6 — MEDIUM (Root concern 1): parts of tables and deep nesting are reachable only through raw YAML
+- `valueEditor` at depth > 6 shows a read-only `<pre>` (`app.js:838`).
+- `listTable`:
+  - caps the table at 200 rows (929);
+  - shows nested-row editors only for the **first 20** rows (`rows.slice(0, 20)`, 932), so rows 20–199 have no nested editor at all;
+  - builds columns from the **first 50** rows only (915), so a key that appears only in later rows has no editor.
+- Stratigraphy `classMap` covers only the first 20 layers (1639).
+
+Raw YAML is still available behind the toggle, so no data is lost, but this misses the design's bounded drill-down/pagination requirement.
+
+**Minimal fix:**
+- Keep a per-path `state.tablePage` with ±page buttons.
+- Build columns and nested editors from the current page only.
+- At depth > 6, show an "Open this group" button that re-roots `valueEditor` at that path with a breadcrumb, so depth is limited per view rather than in total.
+- Note: `_edit_checked` refuses paths longer than 20 (`documents.py:156`), while `plain` allows 35 levels. Raise the edit-path cap to 35, or the drill-down will hit server refusals.
+
+### F7 — LOW (Root concern 3): `addFieldRow` booleans
+`app.js:864`: any input other than exactly `true` (e.g. `yes`, `ture`, or blank) silently becomes `false`. Separately, `Number()` without the numeric regex accepts `0x10` and similar.
+
+**Fix:** accept only `true`/`false` (or use a checkbox for that kind), reject anything else, and reuse the `numField` regex.
+
+### F8 — LOW–MEDIUM (Root concern 8): history and variant integrity
+What's correct:
+- Saved revisions are immutable inserts.
+- `variant` calls `create` with a new id and an exact `parent {case_id, revision, revision_id}`.
+- Earlier records are never written to.
+- `get` re-checks `revision_id` and the asset blobs.
+- Keeping the calibration application is sound, because `input_identity` is unchanged.
+
+Defects:
+1. **`store.list_revisions`** starts with `self.get(case_id)` on the **head** (`store.py:80`). If a head asset is missing or the head digest fails, the whole history listing is refused, which blocks exactly the recovery path to older, intact revisions. **Fix:** check only that the case row exists. Optionally verify each listed row's digest and add `integrity: ok|mismatch` to the summary instead of trusting `payload.revision_id` unchecked (lines 89-94).
+2. **`variant`** drops lineage fields from the source revision: `parent_calibration_id`, `parent_parameter_set_id` and `previous_calibration_application`. They are only reachable through the parent pointer. That's acceptable, but if the design wants each variant record to stand on its own, copy them under `parent.lineage`.
+3. **Default variant name** `"… (from revision N)"` can exceed `name_checked`'s 160-character limit and turn a valid request into a 400. **Fix:** truncate the base name.
+4. **Minor:** `list_revisions` and `revision()` read the head and the rows in separate statements, so `is_head` or `total` can be inconsistent under a concurrent save. This is cosmetic; wrapping the reads in one read transaction fixes it.
+
+### F9 — LOW (new)
+- **`transformParam` select** (`app.js:1151`): a value that is present but isn't a native choice is shown as "default …". It needs the same `__current__ (not a native choice)` option that `selectField` has.
+- **`requestPreview`** records the seed from `state.parsed`, which can lag raw YAML edits by the 700 ms parse delay. After a quick raw edit, the compare table can show the wrong seed. **Fix:** `await parseDraft()` inside the flush, or take the seed from the preview response.
+- **`loadMetadata`** runs once at startup with no retry, so one transient failure turns every select into plain text for the whole session. Add a retry button to `metaGapNote`.
+
+---
+
+### Verified as sound (no change needed)
+- **`documents.render_edits`:** every edit is applied to freshly parsed copies, and any failure raises before anything is written back, so batches are atomic.
+  - `_expect` guards set, remove and move, and the client sends `expect` on row and cell operations.
+  - Insert and move are bounds-checked.
+  - `plain` enforces the allowed types and refuses non-finite numbers.
+  - The client's `applyEdits` identity check on `baseFiles` refuses edits made against a stale draft.
+- **`native_child.metadata`:** every list is read from native constants at call time, with no remembered fallbacks.
+  - Dataclass reflection is bounded (depth 3, 400 fields).
+  - LEAF and other-model gaps are reported honestly.
+  - Enum defaults are reduced to `.value`.
+  - SYRUP parameters come from `inspect.signature`.
+  - Module origins are checked.
+- **Unchanged areas:** I found no changes to CSRF, asset-path, import, calibration-binding or concurrency semantics. `put`, `reconcile_calibration` and `apply_parameters` keep their existing behaviour.
+
+### Required before accept
+Fix F1–F5 and F8.1. Add tests for:
+- flat-form transform steps;
+- `columns` list-of-strings authoring;
+- display of an unset bool whose native default is `true`;
+- interface-length and scalar-only SYRUP parameters;
+- the new `SURFACE_EDGE_POLICIES`, `DIFFUSION_MODES`/`BOTTOM_DRAINAGE_MODES` and `value_units` choices;
+- listing history when the head's asset is missing.
+
+F6 (pagination and drill-down) is required by the design, but it can be accepted as a tracked follow-up if the Root confirms raw YAML stays available. F7 and F9 are low severity.

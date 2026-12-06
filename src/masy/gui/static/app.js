@@ -34,7 +34,7 @@
     { id: 'soil', label: 'Soil & water', when: (m) => m.water },
     { id: 'plants', label: 'Plants', when: (m) => m.plants !== 'none' },
     { id: 'wind', label: 'Wind parameters', when: (m) => m.wind },
-    { id: 'files', label: 'Native files' },
+    { id: 'files', label: 'YAML' },
     { id: 'prov', label: 'Provenance & assets' },
   ];
   const COLOR_STOPS = [
@@ -76,6 +76,16 @@
     mapGeom: null,
     pendingScalars: new Map(),
     pendingJson: new Map(), // unapplied JSON editor text keyed by file|path (survives re-render)
+    meta: null,            // native form metadata (GET /api/metadata) or {available:false}
+    previewPrior: null,    // at most one prior successful preview {preview, ref, seed}
+    previewFailure: null,  // last failed preview attempt message (last success is kept)
+    showPrior: false,
+    yamlEdit: false,       // raw YAML editing is an explicit advanced toggle
+    recoverable: [],       // values removed by explicit method changes (bounded, session-only)
+    drill: null,           // {file, path, tab}: bounded drill-down view of a deep group
+    parsedFiles: null,     // the exact draft.files object state.parsed was parsed from
+    previewSeed: undefined,
+    previewSeedSource: null,
   };
 
   // ------------------------------------------------------------------
@@ -375,6 +385,7 @@
         state.validation = c.validation || null;
         state.validationRef = c.validation ? { files: state.draft.files, mode: state.draft.mode } : null;
         state.preview = null; state.previewRef = null;
+        state.previewPrior = null; state.previewFailure = null; state.showPrior = false;
       } else {
         // Only analyses that matched the previous (now saved, unchanged) draft stay current.
         const matched = (ref) => !!(ref && oldDraft && ref.files === oldDraft.files && ref.mode === oldDraft.mode);
@@ -393,6 +404,9 @@
       state.selectedCalibration = '';
       state.activeDoc = 'case.yaml';
       state.templateNotice = false;
+      state.recoverable = [];
+      state.drill = null; pageState.clear();
+      state.previewPrior = null; state.previewFailure = null; state.showPrior = false;
       if (!keepAnalysis) state.row = 0;
     }
     state.conflict = null;
@@ -437,6 +451,7 @@
       const r = await api('POST', '/api/editor/parse', { files });
       if (gen !== state.gen || files !== state.draft.files) return;
       state.parsed = (r && r.documents && typeof r.documents === 'object') ? r.documents : {};
+      state.parsedFiles = files;
       state.parseError = null;
     } catch (e) {
       if (gen !== state.gen || files !== state.draft.files) return;
@@ -536,6 +551,40 @@
   }
 
   // Structured controls --------------------------------------------
+  // Strict decimal syntax shared by every numeric control (no hex, no blanks,
+  // no Infinity); the value is never coerced from another type.
+  const NUM_RE = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+  function parseStrictNumber(raw, integer) {
+    const s = String(raw).trim();
+    if (!NUM_RE.test(s)) return { error: 'Not a finite decimal number.' };
+    const n = Number(s);
+    if (!isFinite(n)) return { error: 'Not a finite number.' };
+    if (integer && !Number.isSafeInteger(n)) return { error: 'Must be an exactly representable integer.' };
+    return { value: n };
+  }
+  // Parse a typed value for an explicit kind; never guesses a type.
+  function parseTyped(kind, raw) {
+    if (kind === 'number') return parseStrictNumber(raw, false);
+    if (kind === 'integer') return parseStrictNumber(raw, true);
+    if (kind === 'text') return { value: String(raw) };
+    if (kind === 'bool') {
+      const s = String(raw).trim();
+      if (s === 'true') return { value: true };
+      if (s === 'false') return { value: false };
+      return { error: 'Choose true or false.' };
+    }
+    if (kind === 'list') return { value: [] };
+    if (kind === 'group') return { value: {} };
+    return { error: 'Choose a value type.' };
+  }
+  // Native default description: known value, explicitly unavailable, or none.
+  function defaultText(field) {
+    if (!field) return null;
+    if (field.default_unavailable) return 'native default unavailable';
+    if (Object.prototype.hasOwnProperty.call(field, 'default')) return `native default ${display(field.default)}`;
+    return null;
+  }
+
   function numField({ file, path, label, unit, integer, help }) {
     const v = docValue(file, path);
     const input = h('input', {
@@ -551,12 +600,12 @@
     input.addEventListener('change', () => {
       const raw = input.value.trim();
       err.hidden = true; input.classList.remove('invalid');
-      if (raw === '') { showErr('Enter a value. To remove a key, use the native file editor.'); return; }
-      const n = Number(raw);
-      if (!isFinite(n) || !/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(raw)) { showErr('Not a finite number.'); return; }
-      if (integer && !Number.isSafeInteger(n)) { showErr('Must be an exactly representable integer.'); return; }
+      if (raw === '') { showErr('Enter a value. To clear it, use the Remove (use native default) button where offered.'); return; }
+      const parsedNum = parseStrictNumber(raw, integer);
+      if (parsedNum.error) { showErr(parsedNum.error); return; }
+      const n = parsedNum.value;
       const submitted = input.value;
-      applyEdits([{ file, path, value: n }], `${file} ${path.join('.')}`).then(ok => {
+      applyEdits([{ file, path, value: n, expect: v === undefined ? null : v }], `${file} ${path.join('.')}`).then(ok => {
         if (ok && state.pendingScalars.get(scalarKey) === submitted) state.pendingScalars.delete(scalarKey);
       });
     });
@@ -579,7 +628,7 @@
     input.addEventListener('input', () => { state.pendingScalars.set(scalarKey, input.value); updateDirtyUI(); });
     input.addEventListener('change', () => {
       const submitted = input.value;
-      applyEdits([{ file, path, value: submitted }], `${file} ${path.join('.')}`).then(ok => {
+      applyEdits([{ file, path, value: submitted, expect: v === undefined ? null : v }], `${file} ${path.join('.')}`).then(ok => {
         if (ok && state.pendingScalars.get(scalarKey) === submitted) state.pendingScalars.delete(scalarKey);
       });
     });
@@ -587,18 +636,37 @@
     const inl = inlineFindings(file, path); if (inl) fld.appendChild(inl);
     return fld;
   }
-  function boolField({ file, path, label }) {
-    const v = docValue(file, path);
-    const id = uid('chk');
-    const input = h('input', { type: 'checkbox', id, checked: v === true, disabled: !structuredReady(), 'data-key': `bool:${file}|${path.join('.')}` });
-    input.addEventListener('change', () => {
-      applyEdits([{ file, path, value: input.checked }], `${file} ${path.join('.')}`);
+  // Three-state boolean: not authored (native default shown when known) /
+  // true / false. Absence is never displayed as false.
+  function boolSelect({ file, path, value, field, small, ariaLabel }) {
+    const dflt = field && !field.default_unavailable && Object.prototype.hasOwnProperty.call(field, 'default') ? field.default : undefined;
+    const unsetLabel = field && field.default_unavailable ? 'not set (native default unavailable)'
+      : dflt !== undefined ? `not set (native default: ${display(dflt)})` : 'not set';
+    const sel = h('select', { class: `input${small ? ' input-small' : ''}`, disabled: !structuredReady(), 'data-key': `bool:${file}|${path.join('.')}`, 'aria-label': ariaLabel || path.join('.') },
+      h('option', { value: '', text: unsetLabel }),
+      h('option', { value: 'true', text: 'true' }),
+      h('option', { value: 'false', text: 'false' }),
+      value !== undefined && typeof value !== 'boolean' ? h('option', { value: '__current__', text: `${display(value)} (not true/false)` }) : null);
+    sel.value = value === undefined ? '' : value === true ? 'true' : value === false ? 'false' : '__current__';
+    sel.addEventListener('change', () => {
+      if (sel.value === '__current__') return;
+      if (sel.value === '') {
+        if (value === undefined) return;
+        applyEdits([{ file, path, op: 'remove', expect: value }], `remove ${path.join('.')}`);
+        return;
+      }
+      applyEdits([{ file, path, value: sel.value === 'true', expect: value === undefined ? null : value }], `${file} ${path.join('.')}`);
     });
-    const note = (v !== true && v !== false) ? h('span', { class: 'field-help', text: v === undefined ? '(not present)' : `(current: ${display(v)})` }) : null;
-    const wrap = h('div', { class: 'field' },
-      h('div', { class: 'check' }, input, h('label', { for: id }, label, ' ', h('span', { class: 'field-help mono', text: `${file} · ${path.join('.')}` })), note));
-    const inl = inlineFindings(file, path); if (inl) wrap.appendChild(inl);
-    return wrap;
+    return sel;
+  }
+  function boolField({ file, path, label, field, help }) {
+    const v = docValue(file, path);
+    const sel = boolSelect({ file, path, value: v, field });
+    const state_ = v === undefined ? (field && Object.prototype.hasOwnProperty.call(field, 'default') && !field.default_unavailable
+      ? `Not authored; native default ${display(field.default)} applies.` : 'Not authored.') : null;
+    const fld = labeled(label, sel, { help: [help, state_].filter(Boolean).join(' ') || undefined, path: `${file} · ${path.join('.')}` });
+    const inl = inlineFindings(file, path); if (inl) fld.appendChild(inl);
+    return fld;
   }
   function jsonField({ file, path, label, help, rows = 8 }) {
     const v = docValue(file, path);
@@ -646,23 +714,984 @@
     const inl = inlineFindings(file, path); if (inl) fld.appendChild(inl);
     return fld;
   }
-  function summaryTable(list, preferred, maxRows = 200) {
-    if (!Array.isArray(list) || !list.length) return null;
-    const objs = list.filter((x) => x && typeof x === 'object' && !Array.isArray(x));
-    if (!objs.length) return null;
-    const keys = new Set();
-    for (const o of objs.slice(0, 50)) Object.keys(o).forEach((k) => keys.add(k));
-    let cols = preferred.filter((k) => keys.has(k));
-    for (const k of keys) { if (cols.length >= 7) break; if (!cols.includes(k)) cols.push(k); }
-    cols = cols.slice(0, 7);
-    const body = objs.slice(0, maxRows).map((o, i) => h('tr', null, h('td', { class: 'num', text: String(i) }),
-      cols.map((c) => h('td', { class: typeof o[c] === 'number' ? 'num' : '', text: o[c] === undefined ? '' : display(o[c]) }))));
+
+  // ------------------------------------------------------------------
+  // Native-backed form controls
+  // ------------------------------------------------------------------
+  let metaLoading = null;
+  function loadMetadata() {
+    // Retryable; a failure is shown as an explicit gap, never replaced by a stale schema.
+    if (metaLoading) return metaLoading;
+    metaLoading = (async () => {
+      try {
+        const r = await api('GET', '/api/metadata');
+        state.meta = r && typeof r === 'object' ? r : { available: false, reason: 'Empty metadata response' };
+      } catch (e) {
+        state.meta = { available: false, reason: e.message || String(e) };
+      } finally {
+        metaLoading = null;
+      }
+      renderInspector();
+    })();
+    return metaLoading;
+  }
+  function metaReady() { return !!(state.meta && state.meta.available); }
+  function metaChoice(file, pathKey) {
+    if (!metaReady() || !Array.isArray(state.meta.choices)) return null;
+    return state.meta.choices.find((c) => c && c.file === file && c.path === pathKey) || null;
+  }
+  function metaSchema(file, pathKey) {
+    if (!metaReady() || !Array.isArray(state.meta.schemas)) return null;
+    return state.meta.schemas.find((c) => c && c.file === file && c.path === pathKey) || null;
+  }
+  function metaGapNote(what) {
+    const reason = state.meta ? (state.meta.reason || 'native metadata unavailable') : 'loading native metadata…';
+    return h('div', { class: 'row-actions' },
+      h('span', { class: 'small field-error', text: `${what}: native choice/schema metadata unavailable (${reason}). Generic controls are shown; native validation still decides.` }),
+      state.meta && !state.meta.available ? h('button', { type: 'button', class: 'btn btn-small', text: 'Retry native metadata', disabled: !!metaLoading,
+        onclick: () => { state.meta = null; renderInspector(); loadMetadata(); } }) : null);
+  }
+  function samePath(a, b) { return a.length === b.length && a.every((x, i) => x === b[i]); }
+  function pendingUnder(file, path) {
+    const prefix = `${file}|${path.join('.')}`;
+    const matches = (key) => key === prefix || key.startsWith(prefix + '.');
+    for (const k of state.pendingScalars.keys()) if (matches(k.split(':').slice(1).join(':'))) return true;
+    for (const k of state.pendingJson.keys()) if (matches(k)) return true;
+    return false;
+  }
+  function remember(file, path, value, why) {
+    if (value === undefined) return;
+    state.recoverable.unshift({ file, path, value: JSON.parse(JSON.stringify(value)), why, at: new Date().toISOString() });
+    state.recoverable.length = Math.min(state.recoverable.length, 20);
+  }
+  async function restoreRecoverable(i) {
+    const r = state.recoverable[i];
+    if (!r) return;
+    // A deleted list entry is re-inserted (never overwrites the entry now at that index).
+    const last = r.path[r.path.length - 1];
+    const current = docValue(r.file, r.path);
+    let edit = { file: r.file, path: r.path, value: r.value, expect: current === undefined ? null : current };
+    if (typeof last === 'number') {
+      const list = docValue(r.file, r.path.slice(0, -1));
+      const len = Array.isArray(list) ? list.length : 0;
+      if (Array.isArray(list) || list === undefined) edit = { file: r.file, path: [...r.path.slice(0, -1), Math.min(last, len)], op: 'insert', value: r.value };
+    }
+    if (pendingUnder(r.file, edit.op === 'insert' ? r.path.slice(0, -1) : r.path)) {
+      notify('warn', 'Apply or clear pending values here before restoring. Your typed values are kept.'); return;
+    }
+    if (edit.op !== 'insert' && current !== undefined && JSON.stringify(current) !== JSON.stringify(r.value)) {
+      if (!(await confirmDialog('Restore the earlier value?',
+        `${r.path.join('.')}: replace ${JSON.stringify(current)} with ${JSON.stringify(r.value)}?`, 'Restore value'))) return;
+    }
+    const action = edit.op === 'insert' ? structural(r.file, r.path.slice(0, -1), [edit], 'restore list entry')
+      : applyEdits([edit], `restore ${r.path.join('.')}`);
+    action.then((ok) => {
+      if (ok) { const at = state.recoverable.indexOf(r); if (at >= 0) state.recoverable.splice(at, 1); renderInspector(); }
+    });
+  }
+  function recoverablePanel() {
+    if (!state.recoverable.length) return null;
+    return section('Recently removed or replaced values',
+      note('Kept on this page only (and in prior saved versions). Restore puts the exact value back into the draft.'),
+      h('ul', { class: 'small' }, state.recoverable.map((r, i) => h('li', null,
+        h('span', { class: 'mono', text: `${r.file} · ${r.path.join('.')}` }), ` — ${r.why} `,
+        h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: 'Restore', onclick: () => restoreRecoverable(i) })))));
+  }
+  function requiredBadge(field, present) {
+    if (!field) return null;
+    if (field.required) return h('span', { class: `badge ${present ? 'badge-info' : 'badge-warn'}`, text: present ? 'required' : 'required · missing' });
+    // Constructor-level only: native cross-field validation may still require it.
+    if (field.default_unavailable) return h('span', { class: 'small muted', title: String(field.default_unavailable), text: 'optional · native default unavailable' });
+    if (Object.prototype.hasOwnProperty.call(field, 'default')) return h('span', { class: 'small muted', text: `optional · ${defaultText(field)}` });
+    return h('span', { class: 'small muted', text: 'optional unless native validation requires it' });
+  }
+  function removeButton(file, path, label) {
+    const present = docValue(file, path) !== undefined;
+    if (!present) return null;
+    return h('button', {
+      type: 'button', class: 'btn btn-small btn-quiet', text: label || 'Remove (use native default)', disabled: !structuredReady(),
+      onclick: () => applyEdits([{ file, path, op: 'remove', expect: docValue(file, path) }], `remove ${path.join('.')}`),
+    });
+  }
+  function selectField({ file, path, label, choiceKey, help, onPick, allowUnset = true, field }) {
+    const v = docValue(file, path);
+    const meta = metaChoice(file, choiceKey || path.join('.'));
+    if (!meta) {
+      const f = textField({ file, path, label, help });
+      f.appendChild(metaGapNote(label));
+      return f;
+    }
+    const sel = h('select', { class: 'input', disabled: !structuredReady(), 'data-key': `sel:${file}|${path.join('.')}` });
+    const dflt = defaultText(field);
+    if (v === undefined || allowUnset) sel.appendChild(h('option', { value: '', text: v === undefined ? `— not set${dflt ? ` (${dflt})` : ''} —` : `— not set (remove${dflt ? `; ${dflt}` : ''}) —` }));
+    for (const c of meta.choices) sel.appendChild(h('option', { value: c, text: c }));
+    if (v !== undefined && !meta.choices.includes(v)) sel.appendChild(h('option', { value: `__current__`, text: `${display(v)} (not a native choice)` }));
+    sel.value = v === undefined ? '' : (meta.choices.includes(v) ? v : '__current__');
+    sel.addEventListener('change', () => {
+      if (sel.value === '__current__') return;
+      if (sel.value === '') { applyEdits([{ file, path, op: 'remove', expect: v }], `remove ${path.join('.')}`); return; }
+      if (onPick) onPick(sel.value, v); else applyEdits([{ file, path, value: sel.value }], `${file} ${path.join('.')}`);
+    });
+    const fld = labeled(label, sel, { help, path: `${file} · ${path.join('.')}` });
+    fld.appendChild(h('details', { class: 'raw small' }, h('summary', { text: 'Choice source' }), h('p', { class: 'mono', text: meta.source })));
+    const inl = inlineFindings(file, path); if (inl) fld.appendChild(inl);
+    return fld;
+  }
+
+  function typeKind(t) {
+    const s = String(t || '');
+    if (/\bbool\b/.test(s)) return 'bool';
+    if (/^(int|int \| None|Optional\[int\])$/.test(s)) return 'int';
+    if (/\b(float|int)\b/.test(s) && !/(dict|tuple|list|\[)/.test(s.replace(/Optional\[(float|int)\]/, ''))) return 'number';
+    if (/^(str|str \| None|Optional\[str\])$/.test(s)) return 'text';
+    return 'value';
+  }
+  function stripOptional(t) {
+    return String(t || '').replace(/^Optional\[(.*)\]$/, '$1').replace(/\s*\|\s*None$/, '').replace(/^None\s*\|\s*/, '').trim();
+  }
+  // Container kind from a native type string: 'list' | 'group' | null.
+  function containerKind(t) {
+    const s = stripOptional(t);
+    if (/^(tuple|list|Sequence|frozenset|set)\b/i.test(s)) return 'list';
+    if (/^(dict|Mapping)\b/i.test(s)) return 'group';
+    return null;
+  }
+  // Item kind of a homogeneous native sequence type ('text' | 'number' | 'integer' | 'bool' | null).
+  function listItemKind(t) {
+    const m = /^(?:tuple|list|Sequence|frozenset|set)\[\s*([A-Za-z_]+)/.exec(stripOptional(t));
+    if (!m) return null;
+    return { str: 'text', float: 'number', int: 'integer', bool: 'bool' }[m[1]] || null;
+  }
+
+  // ------------------------------------------------------------------
+  // Pagination and bounded drill-down (no full-list or unbounded DOM)
+  // ------------------------------------------------------------------
+  const PAGE_SIZE = 25;
+  const DEPTH_LIMIT = 4;     // nesting levels rendered inline per view
+  const pageState = new Map();
+  function pageKey(file, path) { return `${file}|${JSON.stringify(path)}`; }
+  function currentPage(file, path, total) {
+    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const p = Math.min(Math.max(0, pageState.get(pageKey(file, path)) || 0), pages - 1);
+    return { page: p, pages, start: p * PAGE_SIZE, end: Math.min(total, (p + 1) * PAGE_SIZE) };
+  }
+  function pendingOutsidePage(file, path, start, end) {
+    // Pending typed values on other pages are kept; this only counts them.
+    const prefix = `${file}|${path.join('.')}.`;
+    let n = 0;
+    for (const k of state.pendingScalars.keys()) {
+      const body = k.split(':').slice(1).join(':');
+      if (!body.startsWith(prefix)) continue;
+      const idx = Number(body.slice(prefix.length).split('.')[0]);
+      if (Number.isInteger(idx) && (idx < start || idx >= end)) n++;
+    }
+    return n;
+  }
+  function pager(file, path, total, noun = 'entries') {
+    const { page, pages, start, end } = currentPage(file, path, total);
+    if (pages <= 1) return document.createDocumentFragment();
+    const go = (p) => { pageState.set(pageKey(file, path), p); renderInspector(); };
+    const jump = h('input', { class: 'input input-small', type: 'text', inputmode: 'numeric', placeholder: `go to # (0–${total - 1})`, 'aria-label': `Go to ${noun} index`, autocomplete: 'off' });
+    jump.addEventListener('change', () => {
+      const r = parseStrictNumber(jump.value, true);
+      if (r.error || r.value < 0 || r.value >= total) { jump.classList.add('invalid'); return; }
+      go(Math.floor(r.value / PAGE_SIZE));
+    });
+    const elsewhere = pendingOutsidePage(file, path, start, end);
+    return h('div', { class: 'row-actions pager' },
+      h('button', { type: 'button', class: 'btn btn-small', text: '‹ Previous', disabled: page === 0, onclick: () => go(page - 1) }),
+      h('span', { class: 'small muted', text: `${noun} ${start}–${end - 1} of ${total} · page ${page + 1}/${pages}` }),
+      h('button', { type: 'button', class: 'btn btn-small', text: 'Next ›', disabled: page + 1 >= pages, onclick: () => go(page + 1) }),
+      jump,
+      elsewhere ? h('span', { class: 'badge badge-warn', text: `${elsewhere} unapplied value(s) on other pages (kept)` }) : null);
+  }
+  // Drill-down: re-root the generic editor at a deep path with a breadcrumb.
+  function openDrill(file, path) {
+    state.drill = { file, path: [...path], tab: state.activeTab };
+    renderInspector();
+    const body = $('inspector-body'); if (body) body.scrollTop = 0;
+  }
+  function drillButton(file, path, label) {
+    const v = docValue(file, path);
+    const size = Array.isArray(v) ? `list (${v.length})` : v && typeof v === 'object' ? `group (${Object.keys(v).length} fields)` : display(v);
+    return h('div', { class: 'field' }, h('div', { class: 'field-label', text: label }),
+      h('div', { class: 'row-actions' }, h('span', { class: 'small muted', text: size }),
+        h('button', { type: 'button', class: 'btn btn-small', text: 'Open this group', onclick: () => openDrill(file, path) })));
+  }
+  function drillPanel() {
+    const d = state.drill;
+    const crumbs = [h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: `← Return to ${(TABS.find((t) => t.id === d.tab) || {}).label || 'form'}`, onclick: () => { state.drill = null; renderInspector(); } }),
+      h('span', { class: 'mono small', text: d.file })];
+    d.path.forEach((seg, i) => {
+      const sub = d.path.slice(0, i + 1);
+      crumbs.push(h('span', { class: 'small muted', text: ' › ' }));
+      crumbs.push(i === d.path.length - 1 ? h('strong', { class: 'mono small', text: String(seg) })
+        : h('button', { type: 'button', class: 'btn btn-small btn-quiet mono', text: String(seg), onclick: () => openDrill(d.file, sub) }));
+    });
+    const v = docValue(d.file, d.path);
     return h('div', null,
-      h('div', { class: 'table-scroll' }, h('table', { class: 'data' },
-        h('thead', null, h('tr', null, h('th', { text: '#' }), cols.map((c) => h('th', { text: c })))),
-        h('tbody', null, body))),
-      objs.length > maxRows ? h('p', { class: 'small muted', text: `Showing ${maxRows} of ${objs.length} entries.` }) : null,
-      keys.size > cols.length ? h('p', { class: 'small muted', text: `Table shows ${cols.length} of ${keys.size} keys; the JSON editor shows all.` }) : null);
+      h('nav', { class: 'breadcrumb row-actions', 'aria-label': 'Nested field location' }, crumbs),
+      v === undefined ? note('This field no longer exists in the draft.') : valueEditor({ file: d.file, path: d.path, label: String(d.path[d.path.length - 1]), depth: 0, open: true }));
+  }
+
+  // One field from a native dataclass description.
+  function schemaField(file, path, field, choiceFor) {
+    const p = [...path, field.name];
+    const v = docValue(file, p);
+    const label = field.name;
+    const badge = requiredBadge(field, v !== undefined);
+    let ctl;
+    const choiceKey = choiceFor ? choiceFor(field.name) : null;
+    if (choiceKey && metaChoice(file, choiceKey)) ctl = selectField({ file, path: p, label, choiceKey, field });
+    else if (field.schema && !field.repeated) {
+      ctl = h('details', { class: 'subform', open: v !== undefined },
+        h('summary', null, label, ' ', badge || ''),
+        v === undefined
+          ? h('div', null, h('p', { class: 'small muted', text: 'Not set.' }),
+            h('button', { type: 'button', class: 'btn btn-small', text: `Add ${label}`, onclick: () => applyEdits([{ file, path: p, value: {} }], `add ${label}`) }))
+          : objectForm({ file, path: p, schema: field.schema, choiceFor: (n) => choiceFor ? choiceFor(`${field.name}.${n}`) : null }),
+        removeButton(file, p, `Remove ${label}`));
+      return ctl;
+    } else if (field.schema && field.repeated) {
+      return h('div', { class: 'field' }, h('div', { class: 'field-label', text: label }), badge, listTable({ file, path: p, schema: field.schema }));
+    } else {
+      const kind = typeKind(field.type);
+      const unit = field.dimension ? String(field.dimension) : (/_m$/.test(field.name) ? 'm' : undefined);
+      const cont = containerKind(field.type);
+      if (kind === 'bool') ctl = boolField({ file, path: p, label, field });
+      else if (kind === 'int') ctl = numField({ file, path: p, label, integer: true, unit });
+      else if (kind === 'number') ctl = numField({ file, path: p, label, unit });
+      else if (kind === 'text') ctl = textField({ file, path: p, label });
+      else if (v === undefined && cont) {
+        // Unset native list/group: create the native container type, never a string.
+        ctl = h('div', { class: 'field' }, h('div', { class: 'field-label', text: label }),
+          h('div', { class: 'row-actions' }, h('span', { class: 'small muted', text: `Not set${defaultText(field) ? ` (${defaultText(field)})` : ''}.` }),
+            h('button', { type: 'button', class: 'btn btn-small', disabled: !structuredReady(), text: cont === 'list' ? 'Create empty list' : 'Create group',
+              onclick: () => applyEdits([{ file, path: p, value: cont === 'list' ? [] : {}, expect: null }], `create ${label}`) })));
+      } else if (Array.isArray(v)) {
+        ctl = h('div', { class: 'field' }, h('div', { class: 'field-label', text: label }), listEditor({ file, path: p, itemKind: listItemKind(field.type), depth: 1 }));
+      } else if (v === undefined) {
+        // Native type not mapped to one control: explicit type choice, no coercion.
+        ctl = h('div', { class: 'field' }, h('div', { class: 'field-label', text: label }),
+          h('span', { class: 'small muted', text: 'Not set. The native type does not map to a single control; choose the value type explicitly.' }),
+          addValueRow(file, p));
+      } else ctl = valueEditor({ file, path: p, label, depth: 1 });
+    }
+    const wrap = h('div', { class: 'schema-field' }, ctl, h('div', { class: 'row-actions' }, badge, field.required ? null : removeButton(file, p),
+      h('span', { class: 'small muted mono', text: field.type })));
+    return wrap;
+  }
+
+  function objectForm({ file, path, schema, choiceFor, skip }) {
+    const v = docValue(file, path);
+    const out = h('div', { class: 'object-form' });
+    const known = new Set();
+    for (const field of (schema && schema.fields) || []) {
+      known.add(field.name);
+      if (skip && skip.has(field.name)) continue;
+      out.appendChild(schemaField(file, path, field, choiceFor));
+    }
+    if (schema && schema.truncated) out.appendChild(h('p', { class: 'small field-error', text: 'Native schema description was truncated at the metadata field budget.' }));
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const extra = Object.keys(v).filter((k) => !known.has(k) && !(skip && skip.has(k)));
+      if (extra.length) {
+        out.appendChild(h('div', { class: 'banner banner-info', role: 'note' },
+          h('p', { text: `Not described by the native ${schema ? schema.type : ''} adapter (${extra.length}); preserved and editable here, validated natively:` }),
+          extra.map((k) => valueEditor({ file, path: [...path, k], label: k, depth: 1 }))));
+      }
+    }
+    return out;
+  }
+
+  // Generic recursive editor for advanced/unknown structures. Inline depth is
+  // bounded per view; deeper groups open as a drill-down with a breadcrumb.
+  function valueEditor({ file, path, label, depth = 0, group = false, open = false }) {
+    const v = docValue(file, path);
+    if (group && (v === undefined || v === null)) {
+      return h('details', { class: 'subform', open: true }, h('summary', { text: `${label} (not set)` }),
+        v === undefined ? h('button', { type: 'button', class: 'btn btn-small', disabled: !structuredReady(), text: `Create ${label}`,
+          onclick: () => applyEdits([{ file, path, value: {}, expect: null }], `create ${label}`) }) : addFieldRow(file, path));
+    }
+    if (v && typeof v === 'object' && depth > DEPTH_LIMIT) return drillButton(file, path, label);
+    if (typeof v === 'number') return numField({ file, path, label });
+    if (typeof v === 'boolean') return boolField({ file, path, label });
+    if (typeof v === 'string') return textField({ file, path, label });
+    if (v === null || v === undefined) {
+      // Present-null or absent: explicit type choice, never a guessed type.
+      return h('div', { class: 'field' }, h('div', { class: 'field-label' }, label, h('span', { class: 'path', text: `${file} · ${path.join('.')}` })),
+        h('span', { class: 'small muted', text: v === null ? 'Currently null. Replace with a typed value:' : 'Not set. Choose a value type:' }),
+        addValueRow(file, path, v === null ? null : undefined),
+        inlineFindings(file, path));
+    }
+    if (Array.isArray(v)) {
+      if (v.length && v.every((x) => x && typeof x === 'object' && !Array.isArray(x))) return h('div', { class: 'field' }, h('div', { class: 'field-label', text: label }), listTable({ file, path, schema: null, depth }));
+      return h('div', { class: 'field' }, h('div', { class: 'field-label', text: label }), listEditor({ file, path, depth }));
+    }
+    const keys = Object.keys(v);
+    const box = h('details', { class: 'subform', open: open || depth < 2 }, h('summary', { text: `${label} (${keys.length} field${keys.length === 1 ? '' : 's'})` }));
+    const { start, end } = currentPage(file, path, keys.length);
+    box.appendChild(pager(file, path, keys.length, 'fields'));
+    for (const k of keys.slice(start, end)) {
+      box.appendChild(h('div', { class: 'row-actions generic-field' },
+        valueEditor({ file, path: [...path, k], label: k, depth: depth + 1 }),
+        h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: 'Remove', 'aria-label': `Remove ${k}`, disabled: !structuredReady(),
+          onclick: () => removeWithRecovery(file, [...path, k], `removed field ${k}`) })));
+    }
+    box.appendChild(addFieldRow(file, path));
+    return box;
+  }
+  function removeWithRecovery(file, path, why) {
+    const cur = docValue(file, path);
+    if (cur === undefined) return Promise.resolve(false);
+    if (pendingUnder(file, path)) { notify('warn', 'Apply or clear pending typed values inside this field first. Your typed values are kept.'); return Promise.resolve(false); }
+    remember(file, path, cur, why);
+    return applyEdits([{ file, path, op: 'remove', expect: cur }], `remove ${path.join('.')}`).then((ok) => { renderInspector(); return ok; });
+  }
+
+  // Typed value entry with an explicit kind (number/integer/text/true-false/list/group).
+  function typedValueInputs(defaultKind) {
+    const kinds = [['number', 'number'], ['integer', 'integer'], ['text', 'text'], ['bool', 'true/false'], ['list', 'empty list'], ['group', 'empty group']];
+    const kind = h('select', { class: 'input input-small', 'aria-label': 'Value type' }, kinds.map(([k, l]) => h('option', { value: k, text: l })));
+    kind.value = defaultKind || 'number';
+    const val = h('input', { class: 'input input-small', type: 'text', placeholder: 'value', autocomplete: 'off', 'aria-label': 'Value' });
+    const boolSel = h('select', { class: 'input input-small', 'aria-label': 'true or false' }, h('option', { value: '', text: 'choose…' }), h('option', { value: 'true', text: 'true' }), h('option', { value: 'false', text: 'false' }));
+    const sync = () => {
+      val.hidden = ['bool', 'list', 'group'].includes(kind.value);
+      boolSel.hidden = kind.value !== 'bool';
+      val.inputMode = kind.value === 'number' || kind.value === 'integer' ? 'decimal' : 'text';
+    };
+    kind.addEventListener('change', sync); sync();
+    return {
+      nodes: [kind, val, boolSel],
+      read() { return parseTyped(kind.value, kind.value === 'bool' ? boolSel.value : val.value); },
+      reset() { val.value = ''; boolSel.value = ''; },
+    };
+  }
+  function addValueRow(file, path, expected) {
+    const t = typedValueInputs();
+    const btn = h('button', { type: 'button', class: 'btn btn-small', text: 'Set value', disabled: !structuredReady() });
+    btn.addEventListener('click', () => {
+      const r = t.read();
+      if (r.error) { notify('warn', r.error); return; }
+      applyEdits([{ file, path, value: r.value, expect: expected === undefined ? null : expected }], `set ${path.join('.')}`);
+    });
+    return h('div', { class: 'row-actions add-field' }, ...t.nodes, btn);
+  }
+
+  function addFieldRow(file, path) {
+    const name = h('input', { class: 'input input-small', type: 'text', placeholder: 'new field name', autocomplete: 'off', 'aria-label': 'New field name' });
+    const t = typedValueInputs();
+    const add = h('button', { type: 'button', class: 'btn btn-small', text: 'Add field', disabled: !structuredReady() });
+    add.addEventListener('click', () => {
+      const n = name.value.trim();
+      if (!n) { notify('warn', 'Enter a field name.'); return; }
+      if (docValue(file, [...path, n]) !== undefined) { notify('warn', `${n} already exists.`); return; }
+      const r = t.read();
+      if (r.error) { notify('warn', r.error); return; }
+      applyEdits([{ file, path: [...path, n], value: r.value }], `add ${n}`);
+    });
+    return h('div', { class: 'row-actions add-field' }, name, ...t.nodes, add);
+  }
+
+  // Typed, paginated list editor for scalar, string, boolean, nested and mixed
+  // lists. Each item keeps its own type; appends use an explicit type (default
+  // from the native item type or the list's homogeneous items), never coercion.
+  function listEditor({ file, path, itemKind = null, depth = 0 }) {
+    const v = docValue(file, path);
+    const list = Array.isArray(v) ? v : [];
+    const box = h('div', { class: 'scalar-list' });
+    if (v !== undefined && !Array.isArray(v)) {
+      box.appendChild(h('p', { class: 'small field-error', text: `Current value is not a list (${display(v)}); native validation decides. Remove it to author a list.` }));
+      return box;
+    }
+    const { start, end } = currentPage(file, path, list.length);
+    box.appendChild(pager(file, path, list.length));
+    for (let i = start; i < end; i++) {
+      const item = list[i];
+      const ip = [...path, i];
+      let ctl;
+      if (typeof item === 'number') ctl = numField({ file, path: ip, label: '', integer: itemKind === 'integer' });
+      else if (typeof item === 'string') ctl = textField({ file, path: ip, label: '' });
+      else if (typeof item === 'boolean') ctl = boolSelect({ file, path: ip, value: item, small: true, ariaLabel: `${path.join('.')} ${i}` });
+      else if (item === null) ctl = h('div', null, h('span', { class: 'small muted', text: 'null' }), addValueRow(file, ip, null));
+      else if (depth + 1 > DEPTH_LIMIT) ctl = drillButton(file, ip, `#${i}`);
+      else ctl = valueEditor({ file, path: ip, label: Array.isArray(item) ? `#${i} list (${item.length})` : `#${i}`, depth: depth + 1 });
+      box.appendChild(h('div', { class: 'row-actions list-item' },
+        h('span', { class: 'small muted', text: `#${i}` }), ctl,
+        h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: '↑', 'aria-label': `Move entry ${i} up`, disabled: i === 0,
+          onclick: () => structural(file, path, [{ file, path: ip, op: 'move', to: i - 1, expect: item }], 'move entry') }),
+        h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: '↓', 'aria-label': `Move entry ${i} down`, disabled: i === list.length - 1,
+          onclick: () => structural(file, path, [{ file, path: ip, op: 'move', to: i + 1, expect: item }], 'move entry') }),
+        h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: 'Delete', 'aria-label': `Delete entry ${i}`,
+          onclick: () => structural(file, path, [{ file, path: ip, op: 'remove', expect: item }], 'delete entry').then((ok) => { if (ok) { remember(file, ip, item, `deleted list entry ${i}`); renderInspector(); } }) })));
+    }
+    const kinds = new Set(list.map((x) => (x === null ? 'null' : Array.isArray(x) ? 'list' : typeof x)));
+    const homogeneous = kinds.size === 1 ? [...kinds][0] : null;
+    const guess = itemKind || ({ number: 'number', string: 'text', boolean: 'bool', list: 'list', object: 'group' })[homogeneous] || 'number';
+    const t = typedValueInputs(guess);
+    const btn = h('button', { type: 'button', class: 'btn btn-small', text: 'Append', disabled: !structuredReady() });
+    btn.addEventListener('click', () => {
+      const r = t.read();
+      if (r.error) { notify('warn', r.error); return; }
+      structural(file, path, [{ file, path: [...path, list.length], op: 'insert', value: r.value }], 'append entry').then((ok) => { if (ok) { pageState.set(pageKey(file, path), Math.floor(list.length / PAGE_SIZE)); t.reset(); renderInspector(); } });
+    });
+    box.appendChild(h('div', { class: 'row-actions' }, h('span', { class: 'small muted', text: itemKind ? `Native item type: ${itemKind}` : kinds.size > 1 ? 'Mixed item types; each keeps its own type.' : 'Append:' }), ...t.nodes, btn));
+    return box;
+  }
+  // Back-compatible name used by the soil forms.
+  function scalarList(opts) { return listEditor(opts); }
+
+  // Structural list changes are refused while a field inside the list has an
+  // unapplied value: indices would move under the pending input.
+  let structuralInFlight = false;
+  function structural(file, path, edits, description) {
+    if (structuralInFlight) return Promise.resolve(false);
+    if (pendingUnder(file, path)) {
+      notify('warn', 'Apply or clear the pending field edits in this table before adding, deleting or reordering rows. Your typed values are kept.');
+      return Promise.resolve(false);
+    }
+    // Freeze the inspector synchronously: a user cannot type into old row
+    // indices during the render/parse round trip. Inert applies to replacement
+    // descendants too, including a different inspector tab opened meanwhile.
+    structuralInFlight = true;
+    const body = $('inspector-body');
+    body.inert = true;
+    body.setAttribute('aria-busy', 'true');
+    return applyEdits(edits, description).finally(() => {
+      structuralInFlight = false;
+      body.inert = false;
+      body.removeAttribute('aria-busy');
+    });
+  }
+
+  // Editable table for lists of objects; columns from the native schema plus
+  // any keys present in the rows (preserved even when unknown to the schema).
+  function listTable({ file, path, schema, depth = 0 }) {
+    const v = docValue(file, path);
+    const rows = Array.isArray(v) ? v : [];
+    const { start, end } = currentPage(file, path, rows.length);
+    const pageRows = rows.slice(start, end);
+    const cols = [];
+    for (const f of (schema && schema.fields) || []) if (!f.schema) cols.push({ name: f.name, field: f });
+    const nested = ((schema && schema.fields) || []).filter((f) => f.schema);
+    // Columns from the schema plus every key present on the CURRENT page, so a
+    // key that appears only in a later row is shown when that page is shown.
+    for (const r of pageRows) if (r && typeof r === 'object' && !Array.isArray(r)) for (const k of Object.keys(r)) if (!cols.find((c) => c.name === k) && !nested.find((f) => f.name === k)) cols.push({ name: k, field: null });
+    const table = h('table', { class: 'data editable' },
+      h('thead', null, h('tr', null, h('th', { text: '#' }), cols.map((c) => h('th', { title: c.field ? `${c.field.type}${c.field.required ? ' · required' : ''}${defaultText(c.field) ? ` · ${defaultText(c.field)}` : ''}` : 'not in native schema adapter (preserved)' }, c.name, c.field && c.field.required ? ' *' : '', c.field ? '' : ' †')), h('th', { text: '' }))),
+      h('tbody', null, pageRows.map((row, j) => { const i = start + j; return h('tr', null,
+        h('td', { class: 'num', text: String(i) }),
+        cols.map((c) => h('td', null, cellInput(file, [...path, i, c.name], row && typeof row === 'object' ? row[c.name] : undefined, c.field, depth))),
+        h('td', { class: 'row-actions' },
+          h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: '↑', 'aria-label': `Move row ${i} up`, disabled: i === 0,
+            onclick: () => structural(file, path, [{ file, path: [...path, i], op: 'move', to: i - 1, expect: row }], 'move row') }),
+          h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: '↓', 'aria-label': `Move row ${i} down`, disabled: i === rows.length - 1,
+            onclick: () => structural(file, path, [{ file, path: [...path, i], op: 'move', to: i + 1, expect: row }], 'move row') }),
+          h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: 'Delete', 'aria-label': `Delete row ${i}`,
+            onclick: () => structural(file, path, [{ file, path: [...path, i], op: 'remove', expect: row }], 'delete row').then((ok) => { if (ok) { remember(file, [...path, i], row, `deleted row ${i}`); renderInspector(); } }) }))); })));
+    const out = h('div', null, pager(file, path, rows.length, 'rows'), h('div', { class: 'table-scroll' }, table));
+    if (cols.some((c) => !c.field) && schema) out.appendChild(h('p', { class: 'small muted', text: '† not described by the native schema adapter; preserved and validated natively.' }));
+    if (nested.length) {
+      pageRows.forEach((row, j) => {
+        const i = start + j;
+        out.appendChild(h('details', { class: 'subform' }, h('summary', { text: `Row ${i} nested settings` }),
+          nested.map((f) => schemaField(file, [...path, i], f, null))));
+      });
+    }
+    out.appendChild(h('div', { class: 'row-actions' },
+      h('button', { type: 'button', class: 'btn btn-small', text: 'Add row', disabled: !structuredReady() || (v !== undefined && !Array.isArray(v)),
+        onclick: () => structural(file, path, [{ file, path: [...path, rows.length], op: 'insert', value: {} }], 'add row').then((ok) => { if (ok) { pageState.set(pageKey(file, path), Math.floor(rows.length / PAGE_SIZE)); renderInspector(); } }) }),
+      schema && schema.fields && schema.fields.some((f) => f.required) ? h('span', { class: 'small muted', text: 'New rows start empty; * marks native required fields, flagged until entered. No values are invented.' }) : null));
+    const inl = inlineFindings(file, path); if (inl) out.appendChild(inl);
+    return out;
+  }
+
+  function cellInput(file, path, value, field, depth = 0) {
+    // Typed by the native field when known, else by the current value. An
+    // absent value of unknown type gets an explicit type choice.
+    let kind = field ? typeKind(field.type) : (typeof value === 'number' ? 'number' : typeof value === 'boolean' ? 'bool' : typeof value === 'string' ? 'text' : 'value');
+    if (kind === 'value' && typeof value === 'number') kind = 'number';
+    if (kind === 'value' && typeof value === 'string') kind = 'text';
+    const key = `cell:${file}|${path.join('.')}`;
+    if (kind === 'bool') return boolSelect({ file, path, value, field, small: true });
+    if (kind === 'value' && value !== undefined && value !== null && typeof value === 'object') {
+      if (depth + 2 > DEPTH_LIMIT) return h('button', { type: 'button', class: 'btn btn-small', text: Array.isArray(value) ? `Open list (${value.length})` : 'Open group', onclick: () => openDrill(file, path) });
+      return h('details', { class: 'raw' }, h('summary', { text: Array.isArray(value) ? `list (${value.length})` : 'group' }),
+        Array.isArray(value) ? listEditor({ file, path, itemKind: field ? listItemKind(field.type) : null, depth: depth + 2 }) : valueEditor({ file, path, label: String(path[path.length - 1]), depth: depth + 2 }));
+    }
+    if (kind === 'value') {
+      const cont = field ? containerKind(field.type) : null;
+      if (value === undefined && cont) {
+        return h('button', { type: 'button', class: 'btn btn-small', disabled: !structuredReady(), text: cont === 'list' ? 'Create list' : 'Create group',
+          onclick: () => applyEdits([{ file, path, value: cont === 'list' ? [] : {}, expect: null }], path.join('.')) });
+      }
+      return h('details', { class: 'raw' }, h('summary', { text: value === null ? 'null — set…' : 'not set — set…' }), addValueRow(file, path, value === null ? null : undefined));
+    }
+    const numeric = kind === 'number' || kind === 'int';
+    const input = h('input', {
+      class: `input input-small${value === undefined && field && field.required ? ' invalid' : ''}`, type: 'text', autocomplete: 'off', spellcheck: 'false',
+      inputmode: numeric ? 'decimal' : undefined, 'data-key': key, 'aria-label': path.join('.'),
+      value: value === undefined || value === null ? '' : String(value),
+      placeholder: value === undefined ? (field && field.default !== undefined ? `default ${display(field.default)}` : (field && field.required ? 'required' : '')) : '',
+      disabled: !structuredReady(),
+    });
+    if (state.pendingScalars.has(key)) input.value = state.pendingScalars.get(key);
+    input.addEventListener('input', () => { state.pendingScalars.set(key, input.value); updateDirtyUI(); });
+    input.addEventListener('change', () => {
+      const raw = input.value.trim();
+      const submitted = input.value;
+      let edit;
+      if (raw === '') {
+        if (value === undefined) { state.pendingScalars.delete(key); updateDirtyUI(); return; }
+        edit = { file, path, op: 'remove', expect: value };
+      } else if (numeric) {
+        const r = parseStrictNumber(raw, kind === 'int');
+        if (r.error) { input.classList.add('invalid'); input.title = kind === 'int' ? 'Enter an integer.' : r.error; return; }
+        input.classList.remove('invalid'); input.title = '';
+        edit = { file, path, value: r.value, expect: value === undefined ? null : value };
+      } else edit = { file, path, value: submitted, expect: value === undefined ? null : value };
+      applyEdits([edit], path.join('.')).then((ok) => { if (ok && state.pendingScalars.get(key) === submitted) { state.pendingScalars.delete(key); updateDirtyUI(); } });
+    });
+    return input;
+  }
+
+  // Mapping keyed by grain class (grain_mixture.fractions, inflow fluxes).
+  function classMap({ file, path, label, unit }) {
+    const v = docValue(file, path);
+    const ids = (docValue('case.yaml', ['grain_classes']) || []).map((c) => c && c.class_id).filter((x) => typeof x === 'string');
+    const keys = [...ids];
+    if (v && typeof v === 'object' && !Array.isArray(v)) for (const k of Object.keys(v)) if (!keys.includes(k)) keys.push(k);
+    if (!keys.length) return h('p', { class: 'small muted', text: `${label}: add grain classes first.` });
+    const { start, end } = currentPage(file, path, keys.length);
+    return h('div', { class: 'field' }, h('div', { class: 'field-label' }, label, unit ? h('span', { class: 'unit', text: unit }) : null),
+      pager(file, path, keys.length, 'classes'),
+      h('table', { class: 'data editable' }, h('tbody', null, keys.slice(start, end).map((k) => h('tr', null,
+        h('th', { text: k, title: ids.includes(k) ? 'grain class' : 'not a current grain class — native validation will refuse it' }, ids.includes(k) ? '' : ' ⚠'),
+        h('td', null, cellInput(file, [...path, k], v && typeof v === 'object' ? v[k] : undefined, { type: 'float', required: true })))))),
+      inlineFindings(file, path));
+  }
+
+  // Boundary x/y: native string or {kind, inflow_flux_kg_m_s} mapping.
+  function boundaryField(axis) {
+    const file = 'case.yaml'; const path = ['geometry', `boundary_${axis}`];
+    const v = docValue(file, path);
+    const isMap = v && typeof v === 'object' && !Array.isArray(v);
+    const kind = isMap ? v.kind : v;
+    const meta = metaChoice(file, `geometry.boundary_${axis}`);
+    const out = h('div', { class: 'subform' }, h('h4', { text: `${axis.toUpperCase()} boundary` }));
+    if (!meta) { out.appendChild(valueEditor({ file, path, label: `boundary_${axis}` })); out.appendChild(metaGapNote('Boundary kind')); return out; }
+    const sel = h('select', { class: 'input', disabled: !structuredReady(), 'data-key': `sel:${file}|${path.join('.')}` },
+      kind === undefined ? h('option', { value: '', text: '— not set —' }) : null,
+      meta.choices.map((c) => h('option', { value: c, text: c })),
+      kind !== undefined && !meta.choices.includes(kind) ? h('option', { value: '__current__', text: `${display(kind)} (not a native choice)` }) : null);
+    sel.value = kind === undefined ? '' : meta.choices.includes(kind) ? kind : '__current__';
+    sel.addEventListener('change', async () => {
+      const next = sel.value;
+      if (!next || next === '__current__') return;
+      if (next === 'prescribed') {
+        // Mapping form so per-class inflow can be entered; existing mapping keys kept.
+        if (isMap) applyEdits([{ file, path: [...path, 'kind'], value: next }], `boundary_${axis}`);
+        else applyEdits([{ file, path, value: { kind: next }, expect: v === undefined ? null : v }], `boundary_${axis}`);
+        return;
+      }
+      if (isMap && v.inflow_flux_kg_m_s !== undefined) {
+        const ok = await confirmDialog(`Make ${axis} boundary ${next}?`, `A ${next} boundary does not accept inflow fluxes. The current inflow values will be removed from the draft; they remain restorable on this page and in earlier saved versions.`, 'Remove inflow and switch');
+        if (!ok) { sel.value = kind; return; }
+        remember(file, [...path, 'inflow_flux_kg_m_s'], v.inflow_flux_kg_m_s, `inflow removed when ${axis} boundary became ${next}`);
+        applyEdits([{ file, path: [...path, 'inflow_flux_kg_m_s'], op: 'remove', expect: v.inflow_flux_kg_m_s }, { file, path: [...path, 'kind'], value: next }], `boundary_${axis}`);
+      } else if (isMap) applyEdits([{ file, path: [...path, 'kind'], value: next }], `boundary_${axis}`);
+      else applyEdits([{ file, path, value: next, expect: v === undefined ? null : v }], `boundary_${axis}`);
+    });
+    out.appendChild(labeled('Kind', sel, { path: `${file} · ${path.join('.')}`, help: isMap ? 'Stored as a mapping.' : 'Stored as a plain value.' }));
+    out.appendChild(h('details', { class: 'raw small' }, h('summary', { text: 'Choice source' }), h('p', { class: 'mono', text: meta.source })));
+    if (kind === 'prescribed') {
+      if (isMap) out.appendChild(classMap({ file, path: [...path, 'inflow_flux_kg_m_s'], label: 'Inflow flux per grain class (required, ≥ 0)', unit: 'kg/m/s' }));
+      else out.appendChild(h('button', { type: 'button', class: 'btn btn-small', text: 'Enter inflow fluxes', onclick: () => applyEdits([{ file, path, value: { kind: 'prescribed' }, expect: v }], `boundary_${axis}`) }));
+    }
+    if (isMap) {
+      const extra = Object.keys(v).filter((k) => k !== 'kind' && k !== 'inflow_flux_kg_m_s');
+      extra.forEach((k) => out.appendChild(valueEditor({ file, path: [...path, k], label: `${k} (preserved; not in native boundary adapter)` })));
+    }
+    const inl = inlineFindings(file, path); if (inl) out.appendChild(inl);
+    return out;
+  }
+
+  // A base-surface method selector (primary topography or additional base):
+  // a method change keeps a structurally native draft (exactly one matching
+  // parameter section) and makes the previous section restorable.
+  function baseSections() { return metaReady() && state.meta.topography_bases ? state.meta.topography_bases : {}; }
+  function basePicker({ path, choiceKey, label }) {
+    const file = 'case.yaml';
+    const sections = baseSections();
+    return selectField({ file, path: [...path, 'base'], label, choiceKey, allowUnset: false, onPick: (next, prev) => {
+      const obj = docValue(file, path) || {};
+      const edits = [];
+      for (const name of Object.keys(sections)) {
+        if (name !== next && obj[name] !== undefined) {
+          remember(file, [...path, name], obj[name], `section removed when base changed from ${prev} to ${next}`);
+          edits.push({ file, path: [...path, name], op: 'remove', expect: obj[name] });
+        }
+      }
+      edits.push({ file, path: [...path, 'base'], value: next });
+      if (sections[next] && obj[next] === undefined) edits.push({ file, path: [...path, next], value: {} });
+      applyEdits(edits, `${path.join('.')}.base`);
+    } });
+  }
+  function baseParams(path) {
+    const file = 'case.yaml';
+    const base = docValue(file, [...path, 'base']);
+    const sec = baseSections()[base];
+    if (!base || base === 'flat') return note('Flat base: no parameter section.');
+    if (base === 'imported') return note('Imported base: parameters come from the elevation import below.');
+    if (!sec) return metaReady() ? h('p', { class: 'small field-error', text: `No native parameter description for base “${base}”.` }) : metaGapNote('Base parameters');
+    return h('div', null, h('p', { class: 'small muted', text: `Parameters of ${base} (${sec.source})` }), objectForm({ file, path: [...path, base], schema: sec }));
+  }
+
+  function newRealization() {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    const seed = buf[0] & 0x7fffffff;
+    const old = docValue('case.yaml', ['seed']);
+    applyEdits([{ file: 'case.yaml', path: ['seed'], value: seed, expect: old === undefined ? null : old }], 'seed').then((ok) => {
+      if (ok) { notify('info', `Case seed changed ${display(old)} → ${seed}. Save to keep it; Preview to see the new realization.`); renderInspector(); }
+    });
+  }
+
+  function importElevationForm() {
+    const file = 'case.yaml'; const path = ['import', 'elevation'];
+    const v = docValue(file, path);
+    const out = h('div');
+    if (v === undefined) {
+      out.appendChild(note('No elevation import is authored.'));
+      out.appendChild(h('button', { type: 'button', class: 'btn btn-small', text: 'Add elevation import', onclick: () => applyEdits([{ file, path, value: { source: {} } }], 'import.elevation') }));
+      return out;
+    }
+    const assets = (state.saved.assets || []).map((a) => a.name);
+    const cur = docValue(file, [...path, 'source', 'path']);
+    const sel = h('select', { class: 'input', disabled: !structuredReady(), 'data-key': `sel:${file}|import.elevation.source.path` },
+      h('option', { value: '', text: assets.length ? '— choose an uploaded source —' : 'No uploaded sources (upload in Provenance & assets)' }),
+      assets.map((a) => h('option', { value: a, text: a })),
+      cur && !assets.includes(cur) ? h('option', { value: '__current__', text: `${cur} (not uploaded)` }) : null);
+    sel.value = cur ? (assets.includes(cur) ? cur : '__current__') : '';
+    sel.addEventListener('change', () => { if (sel.value && sel.value !== '__current__') applyEdits([{ file, path: [...path, 'source', 'path'], value: sel.value }], 'import source'); });
+    out.appendChild(labeled('Original source file', sel, { path: `${file} · import.elevation.source.path`, help: 'Generation always reads the original uploaded source and this recipe, never a previous processed result.' }));
+    const srcSchema = metaSchema(file, 'import.*.source');
+    const choiceFor = (n) => ({ format: 'import.*.source.format', row_order: 'import.*.source.row_order', horizontal_units: 'import.*.source.horizontal_units', value_kind: 'import.*.source.value_kind' })[n] || null;
+    if (srcSchema) out.appendChild(objectForm({ file, path: [...path, 'source'], schema: srcSchema, choiceFor, skip: new Set(['path', 'value_units']) }));
+    else out.appendChild(metaGapNote('Import source settings'));
+    if (srcSchema) {
+      const f = srcSchema.fields.find((x) => x.name === 'value_units');
+      out.appendChild(h('div', { class: 'schema-field' }, valueUnitsField([...path, 'source'], f, srcSchema.fields.find((x) => x.name === 'value_kind')),
+        h('div', { class: 'row-actions' }, requiredBadge(f, docValue(file, [...path, 'source', 'value_units']) !== undefined), removeButton(file, [...path, 'source', 'value_units']))));
+    }
+    out.appendChild(transformsEditor([...path, 'transforms']));
+    out.appendChild(removeButton(file, path, 'Remove elevation import'));
+    return out;
+  }
+
+  // value_units options depend on the effective value_kind (native kind ->
+  // unit table). An incompatible current value is shown, never cleared.
+  function valueUnitsField(srcPath, field, kindField) {
+    const file = 'case.yaml';
+    const p = [...srcPath, 'value_units'];
+    const v = docValue(file, p);
+    const tables = metaReady() && state.meta.transforms ? state.meta.transforms.value_units_by_kind : null;
+    const authoredKind = docValue(file, [...srcPath, 'value_kind']);
+    const kind = authoredKind !== undefined ? authoredKind : (kindField && kindField.default);
+    const units = tables && typeof kind === 'string' ? tables[kind] : null;
+    if (!tables || !Array.isArray(units)) {
+      const f = textField({ file, path: p, label: 'value_units' });
+      f.appendChild(tables ? h('p', { class: 'small field-error', text: `No native unit table for value kind ${display(kind)}; native validation decides.` }) : metaGapNote('Value units'));
+      return f;
+    }
+    const dflt = defaultText(field);
+    const sel = h('select', { class: 'input', disabled: !structuredReady(), 'data-key': `sel:${file}|${p.join('.')}` },
+      h('option', { value: '', text: `— not set${dflt ? ` (${dflt})` : ''} —` }),
+      units.map((u) => h('option', { value: u, text: u })),
+      v !== undefined && !units.includes(v) ? h('option', { value: '__current__', text: `${display(v)} (not a native ${kind} unit)` }) : null);
+    sel.value = v === undefined ? '' : units.includes(v) ? v : '__current__';
+    sel.addEventListener('change', () => {
+      if (sel.value === '__current__') return;
+      if (sel.value === '') { if (v !== undefined) applyEdits([{ file, path: p, op: 'remove', expect: v }], 'value_units'); return; }
+      applyEdits([{ file, path: p, value: sel.value, expect: v === undefined ? null : v }], 'value_units');
+    });
+    const effective = v !== undefined ? v : field && field.default;
+    const fld = labeled('value_units', sel, { path: `${file} · ${p.join('.')}`, help: `Units for value kind “${kind}”${authoredKind === undefined ? ' (native default kind)' : ''}.` });
+    if (effective !== undefined && !units.includes(effective)) {
+      fld.appendChild(h('p', { class: 'small field-error', text: `${display(effective)}${v === undefined ? ' (native default)' : ''} is not a native ${kind} unit. It is kept; choose a ${kind} unit or change value kind. Native validation decides.` }));
+    }
+    fld.appendChild(h('details', { class: 'raw small' }, h('summary', { text: 'Choice source' }), h('p', { class: 'mono', text: state.meta.transforms.value_units_source || 'native unit tables' })));
+    const inl = inlineFindings(file, p); if (inl) fld.appendChild(inl);
+    return fld;
+  }
+
+  function transformsEditor(path) {
+    const file = 'case.yaml';
+    const reg = metaReady() ? state.meta.transforms : null;
+    const steps = docValue(file, path);
+    const list = Array.isArray(steps) ? steps : [];
+    const out = h('div', { class: 'subform' }, h('h4', { text: 'Transforms (applied in order to the original source)' }));
+    if (!reg) { out.appendChild(metaGapNote('Transform steps')); out.appendChild(valueEditor({ file, path, label: 'transforms' })); return out; }
+    const { start, end } = currentPage(file, path, list.length);
+    out.appendChild(pager(file, path, list.length, 'transforms'));
+    list.slice(start, end).forEach((step, j) => {
+      const i = start + j;
+      const name = step && step.name;
+      const spec = reg.steps[name];
+      const box = h('div', { class: 'list-card' }, h('header', null, h('span', { class: 'title', text: `${i + 1}. ${display(name)}` }),
+        h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: '↑', disabled: i === 0, onclick: () => structural(file, path, [{ file, path: [...path, i], op: 'move', to: i - 1, expect: step }], 'move step') }),
+        h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: '↓', disabled: i === list.length - 1, onclick: () => structural(file, path, [{ file, path: [...path, i], op: 'move', to: i + 1, expect: step }], 'move step') }),
+        h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: 'Delete', onclick: () => structural(file, path, [{ file, path: [...path, i], op: 'remove', expect: step }], 'delete step') })));
+      if (!step || typeof step !== 'object' || Array.isArray(step)) {
+        box.appendChild(h('p', { class: 'small field-error', text: 'Not a transform mapping; preserved. Native validation decides.' }));
+        box.appendChild(valueEditor({ file, path: [...path, i], label: `step ${i}`, depth: 1 }));
+      } else if (!spec) {
+        box.appendChild(h('p', { class: 'small field-error', text: 'Not a native authorable transform; preserved and editable below.' }));
+        box.appendChild(valueEditor({ file, path: [...path, i], label: `step ${i}`, depth: 1 }));
+      } else {
+        const loc = transformLocations(step);
+        for (const k of spec.required) box.appendChild(transformParam(file, [...path, i], k, spec, loc, true));
+        for (const k of Object.keys(spec.optional)) box.appendChild(transformParam(file, [...path, i], k, spec, loc, false));
+        const known = new Set([...spec.required, ...Object.keys(spec.optional)]);
+        const unknownFlat = Object.keys(loc.flat).filter((k) => !known.has(k));
+        const unknownNested = loc.nested ? Object.keys(loc.nested).filter((k) => !known.has(k)) : [];
+        if (unknownFlat.length || unknownNested.length || loc.badNested) {
+          box.appendChild(h('div', { class: 'banner banner-warn', role: 'note' },
+            h('p', { text: 'Keys not in the native schema for this transform (preserved; native validation refuses unknown keys):' }),
+            unknownFlat.map((k) => valueEditor({ file, path: [...path, i, k], label: `${k} (step level)`, depth: 2 })),
+            unknownNested.map((k) => valueEditor({ file, path: [...path, i, 'parameters', k], label: `parameters.${k}`, depth: 2 })),
+            loc.badNested ? valueEditor({ file, path: [...path, i, 'parameters'], label: 'parameters (not a mapping)', depth: 2 }) : null));
+        }
+        box.appendChild(h('p', { class: 'small muted', text: loc.nested
+          ? 'Resolved form: values under “parameters” override step-level values (native resolve_transform_step).'
+          : 'Authored flat form (native): parameters are stored at step level.' }));
+      }
+      out.appendChild(box);
+    });
+    const pick = h('select', { class: 'input input-small', 'aria-label': 'Transform to add' }, Object.keys(reg.steps).map((s) => h('option', { value: s, text: s })));
+    out.appendChild(h('div', { class: 'row-actions' }, pick, h('button', { type: 'button', class: 'btn btn-small', text: 'Add step',
+      onclick: () => structural(file, path, [{ file, path: [...path, list.length], op: 'insert', value: { name: pick.value } }], 'add transform').then((ok) => {
+        if (ok) { pageState.set(pageKey(file, path), Math.floor(list.length / PAGE_SIZE)); renderInspector(); }
+      }) }),
+      h('span', { class: 'small muted', text: `Automatic (not authorable): ${reg.automatic.join(', ')}` })));
+    return out;
+  }
+  // Flat {name, k: v} and resolved {name, parameters: {k: v}} are both native;
+  // parameters keys win. This adapter only reads/writes the recipe.
+  function transformLocations(step) {
+    const flat = {};
+    for (const [k, val] of Object.entries(step)) if (k !== 'name' && k !== 'parameters') flat[k] = val;
+    const hasParams = Object.prototype.hasOwnProperty.call(step, 'parameters');
+    const nested = hasParams && step.parameters && typeof step.parameters === 'object' && !Array.isArray(step.parameters) ? step.parameters : null;
+    if (!nested && hasParams) flat.parameters = step.parameters; // not a mapping: native treats it as an unknown key
+    return { flat, nested, badNested: hasParams && !nested };
+  }
+  function transformParam(file, stepPath, k, spec, loc, required) {
+    const inFlat = Object.prototype.hasOwnProperty.call(loc.flat, k);
+    const inNested = !!loc.nested && Object.prototype.hasOwnProperty.call(loc.nested, k);
+    const v = inNested ? loc.nested[k] : inFlat ? loc.flat[k] : undefined;
+    // Write where the effective value lives; new values follow the step's form.
+    const target = inNested || (!inFlat && loc.nested) ? [...stepPath, 'parameters', k] : [...stepPath, k];
+    const removeAll = () => {
+      const edits = [];
+      if (inNested) edits.push({ file, path: [...stepPath, 'parameters', k], op: 'remove', expect: loc.nested[k] });
+      if (inFlat) edits.push({ file, path: [...stepPath, k], op: 'remove', expect: loc.flat[k] });
+      return edits;
+    };
+    const setTo = (value) => [{ file, path: target, value, expect: v === undefined ? null : v }];
+    const choices = spec.choices[k];
+    const integer = Array.isArray(spec.integer) && spec.integer.includes(k);
+    let ctl;
+    if (choices) {
+      const dflt = required ? '— required —' : `— not set (native default ${display(spec.optional[k])}) —`;
+      const sel = h('select', { class: 'input input-small', disabled: !structuredReady(), 'aria-label': k },
+        h('option', { value: '', text: dflt }), choices.map((c) => h('option', { value: c, text: c })),
+        v !== undefined && !choices.includes(v) ? h('option', { value: '__current__', text: `${display(v)} (not a native choice)` }) : null);
+      sel.value = v === undefined ? '' : choices.includes(v) ? v : '__current__';
+      sel.addEventListener('change', () => {
+        if (sel.value === '__current__') return;
+        const edits = sel.value ? setTo(sel.value) : removeAll();
+        if (edits.length) applyEdits(edits, k);
+      });
+      ctl = sel;
+    } else {
+      const key = `tf:${file}|${[...stepPath, k].join('.')}`;
+      const input = h('input', {
+        class: `input input-small${v === undefined && required ? ' invalid' : ''}`, type: 'text', autocomplete: 'off', spellcheck: 'false',
+        inputmode: 'decimal', 'data-key': key, 'aria-label': k, disabled: !structuredReady(),
+        value: v === undefined || v === null ? '' : String(v),
+        placeholder: v === undefined ? (required ? 'required' : `native default ${display(spec.optional[k])}`) : v === null ? 'null (unset)' : '',
+      });
+      if (state.pendingScalars.has(key)) input.value = state.pendingScalars.get(key);
+      input.addEventListener('input', () => { state.pendingScalars.set(key, input.value); updateDirtyUI(); });
+      input.addEventListener('change', () => {
+        const raw = input.value.trim();
+        const submitted = input.value;
+        let edits;
+        if (raw === '') {
+          edits = removeAll();
+          if (!edits.length) { state.pendingScalars.delete(key); updateDirtyUI(); return; }
+        } else {
+          const r = parseStrictNumber(raw, integer);
+          if (r.error) { input.classList.add('invalid'); input.title = integer ? 'Native validation requires an integer here.' : r.error; return; }
+          edits = setTo(r.value);
+        }
+        applyEdits(edits, k).then((ok) => { if (ok && state.pendingScalars.get(key) === submitted) { state.pendingScalars.delete(key); updateDirtyUI(); } });
+      });
+      ctl = input;
+    }
+    const shadow = inFlat && inNested ? h('span', { class: 'small field-error', text: `step-level ${display(loc.flat[k])} is overridden by parameters value ${display(loc.nested[k])}` }) : null;
+    return h('div', { class: 'row-actions' }, h('span', { class: 'small', text: `${k}${required ? ' *' : ''}${integer ? ' (integer)' : ''}` }), ctl,
+      !required && v !== undefined ? h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: 'Use native default', disabled: !structuredReady(), onclick: () => applyEdits(removeAll(), `remove ${k}`) }) : null,
+      shadow);
+  }
+
+  // Native topographic-wind update policy.
+  function updatePolicyForm() {
+    const file = 'model.yaml'; const path = ['topographic_wind', 'update_policy'];
+    const mode = docValue(file, [...path, 'mode']);
+    const needsCadence = mode === 'commit_cadence' || mode === 'cadence_or_threshold';
+    const needsThreshold = mode === 'elevation_threshold' || mode === 'cadence_or_threshold';
+    return h('div', { class: 'subform' }, h('h4', { text: 'Topographic wind update policy' }),
+      selectField({ file, path: [...path, 'mode'], label: 'Recompute when', choiceKey: 'topographic_wind.update_policy.mode' }),
+      needsCadence ? numField({ file, path: [...path, 'recompute_every_n_surface_changes'], label: 'Recompute every N surface changes', integer: true, help: 'Required by this policy (positive integer).' }) : null,
+      needsThreshold ? numField({ file, path: [...path, 'max_elevation_change_since_recompute_m'], label: 'Elevation change threshold (Δ elevation since last recompute)', unit: 'm', help: 'Required by this policy (≥ 0).' }) : null,
+      !needsCadence && docValue(file, [...path, 'recompute_every_n_surface_changes']) !== undefined ? h('div', { class: 'row-actions' }, h('span', { class: 'small muted', text: 'Cadence value is ignored by this policy.' }), removeButton(file, [...path, 'recompute_every_n_surface_changes'])) : null,
+      !needsThreshold && docValue(file, [...path, 'max_elevation_change_since_recompute_m']) !== undefined ? h('div', { class: 'row-actions' }, h('span', { class: 'small muted', text: 'Threshold value is ignored by this policy.' }), removeButton(file, [...path, 'max_elevation_change_since_recompute_m'])) : null,
+      h('p', { class: 'small muted', text: 'Runtime-only: this policy acts during wind transport. The terrain preview does not evaluate it.' }));
+  }
+
+  function soilLayersForm() {
+    const file = 'water.yaml';
+    const meta = metaReady() ? state.meta.syrup_soil_layers : null;
+    const edges = docValue(file, ['soil_layers', 'depth_edges_m']);
+    const L = Array.isArray(edges) ? Math.max(0, edges.length - 1) : 0;
+    const out = h('div');
+    if (!meta) { out.appendChild(metaGapNote('SYRUP soil layer parameters')); out.appendChild(valueEditor({ file, path: ['soil_layers'], label: 'soil_layers' })); return out; }
+    out.appendChild(h('p', { class: 'small muted', text: `Fields from ${meta.source}. ${L} layer(s) from depth_edges_m. Shapes follow the native docstring: retention values per layer (L), diffusivity/conductivity per interface (L−1), stress/factor/coefficient scalar only.` }));
+    const choices = meta.choices || {};
+    const diffusionMode = docValue(file, ['soil_layers', 'diffusion_mode']);
+    for (const p of meta.parameters) {
+      const path = ['soil_layers', p.name];
+      const v = docValue(file, path);
+      const badge = requiredBadge(p, v !== undefined);
+      let ctl;
+      if (p.name === 'depth_edges_m') ctl = h('div', { class: 'field' }, h('div', { class: 'field-label' }, 'depth_edges_m', h('span', { class: 'unit', text: 'm, from 0, increasing' })), listEditor({ file, path, itemKind: 'number' }));
+      else if (choices[p.name]) ctl = selectField({ file, path, label: p.name, choiceKey: `soil_layers.${p.name}`, field: p });
+      else if (typeof p.default === 'boolean' || typeof v === 'boolean') ctl = boolField({ file, path, label: p.name, field: p });
+      else if (typeof p.default === 'string' || typeof v === 'string') ctl = textField({ file, path, label: p.name });
+      else ctl = shapedSoilField(file, path, p, v, L);
+      out.appendChild(h('div', { class: 'schema-field' }, ctl, h('div', { class: 'row-actions' }, badge, p.required ? null : removeButton(file, path))));
+    }
+    if (meta.diffusion_note) {
+      const effMode = diffusionMode !== undefined ? diffusionMode : (meta.parameters.find((x) => x.name === 'diffusion_mode') || {}).default;
+      const present = (n) => docValue(file, ['soil_layers', n]) !== undefined;
+      const conflict = (effMode === 'constant' && (present('interface_conductivity_m_s') || present('diffusion_coefficient')))
+        || (effMode === 'tietjen_donor_depth' && present('diffusivity_m2_s'));
+      out.appendChild(h('p', { class: `small ${conflict ? 'field-error' : 'muted'}`, text: `${conflict ? 'Current diffusion fields conflict with the selected diffusion mode; they are kept and native validation will refuse them. ' : ''}Native rule: ${meta.diffusion_note}` }));
+    }
+    const sl = docValue(file, ['soil_layers']);
+    if (sl && typeof sl === 'object') {
+      const known = new Set(meta.parameters.map((p) => p.name));
+      Object.keys(sl).filter((k) => !known.has(k)).forEach((k) => out.appendChild(valueEditor({ file, path: ['soil_layers', k], label: `${k} (not a native soil_layers parameter)` })));
+    }
+    return out;
+  }
+
+  // A soil parameter whose native shape is known: 'layer' (L), 'interface'
+  // (L-1) or 'scalar'. Conversions are offered only where native accepts the
+  // resulting shape; collapsing a vector is confirmed and the removed values
+  // stay restorable.
+  function shapedSoilField(file, path, p, v, L) {
+    const shape = p.shape || null;
+    const n = shape === 'layer' ? L : shape === 'interface' ? Math.max(0, L - 1) : 0;
+    const what = shape === 'layer' ? `one value per layer (${L})` : shape === 'interface' ? `one value per interface between layers (L−1 = ${n})` : 'one number (scalar only)';
+    const label = `${p.name}${shape ? ` — ${shape === 'scalar' ? 'scalar' : shape === 'layer' ? 'per layer or one for all' : 'per interface or one for all'}` : ''}`;
+    if (Array.isArray(v)) {
+      const lenNote = shape && shape !== 'scalar' && v.length !== n ? h('p', { class: 'small field-error', text: `Native expects ${what}; this list has ${v.length}. Kept as entered; native validation decides.` }) : null;
+      const scalarNote = shape === 'scalar' ? h('p', { class: 'small field-error', text: 'Native accepts a single number here, not a list. Kept as entered; native validation will refuse it.' }) : null;
+      return h('div', { class: 'field' }, h('div', { class: 'field-label', text: label }),
+        listEditor({ file, path, itemKind: 'number' }), lenNote, scalarNote,
+        h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: 'Use one value for all…', disabled: !v.length || typeof v[0] !== 'number' || !structuredReady(),
+          onclick: () => collapseToScalar(file, path, v) }));
+    }
+    const offerVector = shape && shape !== 'scalar' && typeof v === 'number' && n > 0;
+    return h('div', null, numField({ file, path, label, help: shape ? `Native shape: ${what}.` : 'Native shape not described by the adapter; native validation decides.' }),
+      offerVector ? h('button', { type: 'button', class: 'btn btn-small btn-quiet', disabled: !structuredReady(),
+        text: shape === 'layer' ? `Enter per-layer values (${n})` : `Enter per-interface values (${n})`,
+        onclick: () => applyEdits([{ file, path, value: Array(n).fill(v), expect: v }], p.name) }) : null);
+  }
+  async function collapseToScalar(file, path, v) {
+    if (pendingUnder(file, path)) { notify('warn', 'Apply or clear the pending values in this list first. Your typed values are kept.'); return; }
+    const kept = v[0];
+    const dropped = v.slice(1);
+    const differs = dropped.filter((x) => x !== kept);
+    const ok = await confirmDialog(`Use one value for ${path[path.length - 1]}?`,
+      `The list [${v.map(display).join(', ')}] will become the single value ${display(kept)}. ` +
+      (differs.length ? `${differs.length} differing value(s) will be removed from the draft: ${differs.map(display).join(', ')}. ` : 'All entries are equal; no distinct value is lost. ') +
+      'The full list stays restorable on this page (Recently removed) and in earlier saved versions.', 'Replace with one value');
+    if (!ok) return;
+    remember(file, path, v, `list collapsed to ${display(kept)}`);
+    applyEdits([{ file, path, value: kept, expect: v }], path.join('.')).then(() => renderInspector());
+  }
+
+  // ------------------------------------------------------------------
+  // Saved versions
+  // ------------------------------------------------------------------
+  async function openVersions(page, target) {
+    if (!target && !state.saved) return;
+    const caseId = target ? target.caseId : state.saved.id;
+    const caseName = target ? target.name : state.saved.name;
+    let data;
+    try { data = await api('GET', `/api/cases/${enc(caseId)}/revisions/page/${page}`); } catch (e) { reportError('Could not list versions', e); return; }
+    const items = Array.isArray(data.items) ? data.items : [];
+    const pages = Math.max(1, Math.ceil((data.total || 0) / (data.page_size || 20)));
+    await openModal({
+      title: `Saved versions — ${caseName}`, wide: true,
+      body: (ctx) => h('div', null,
+        note('Saved versions are immutable. Open latest edits the current head. An earlier version opens as a new variant case; the original case, its versions and any runs are never rewritten. Nothing is simulated or resumed.'),
+        h('div', { class: 'table-scroll' }, h('table', { class: 'data' },
+          h('thead', null, h('tr', null, ['Version', 'Saved', 'Name', 'Mode', 'Calibration / set', 'Assets', 'Integrity', ''].map((t) => h('th', { text: t })))),
+          h('tbody', null, items.map((it) => {
+            const intact = it.integrity === 'ok';
+            const integrityText = intact ? 'verified' : ({ digest_mismatch: 'content changed — cannot load', asset_missing: 'source asset missing — cannot load', unreadable: 'unreadable — cannot load' })[it.integrity] || `${display(it.integrity)} — not verified`;
+            return h('tr', null,
+              h('td', { class: 'num', text: `${it.revision}${it.is_head ? ' (latest)' : ''}` }),
+              h('td', { text: fmtTime(it.updated_at) }), h('td', { text: display(it.name) }), h('td', { text: it.mode ? modeLabel(it.mode) : '—' }),
+              h('td', { class: 'mono small', text: it.calibration_id ? `cal ${String(it.calibration_id).slice(0, 12)}…` : it.parameter_set_id ? `set ${String(it.parameter_set_id).slice(0, 12)}…` : '—' }),
+              h('td', { class: 'num', text: display(it.assets) }),
+              h('td', null, h('span', { class: `badge ${intact ? 'badge-info' : 'badge-warn'}`, text: integrityText })),
+              h('td', { class: 'row-actions' },
+                h('button', { type: 'button', class: 'btn btn-small', text: 'Inspect', disabled: !intact, onclick: () => inspectVersion(caseId, it.revision) }),
+                it.is_head ? h('button', { type: 'button', class: 'btn btn-small', text: 'Open latest', disabled: !intact, onclick: async () => { ctx.close(); await openCase(caseId); } })
+                  : h('button', { type: 'button', class: 'btn btn-small btn-primary', text: 'Open as new variant', disabled: !intact, onclick: async () => { ctx.close(); await openVariant(caseId, it.revision); } })));
+          })))),
+        h('div', { class: 'row-actions' },
+          h('span', { class: 'small muted', text: `Page ${page + 1} of ${pages} · ${data.total} version(s)` }),
+          page > 0 ? h('button', { type: 'button', class: 'btn btn-small', text: 'Newer', onclick: () => { ctx.close(); openVersions(page - 1, target); } }) : null,
+          page + 1 < pages ? h('button', { type: 'button', class: 'btn btn-small', text: 'Older', onclick: () => { ctx.close(); openVersions(page + 1, target); } }) : null)),
+      actions: [{ label: 'Close' }],
+    });
+  }
+  async function inspectVersion(caseId, revision) {
+    let r;
+    try { r = await api('GET', `/api/cases/${enc(caseId)}/revisions/${revision}`); } catch (e) { reportError('Could not load version', e); return; }
+    const c = r.case || {};
+    await openModal({
+      title: `Version ${revision}${r.is_head ? ' (latest)' : ''} — read only`, wide: true,
+      body: h('div', null,
+        h('p', { class: 'small mono', text: `revision_id ${display(c.revision_id)} · parent ${display(c.parent)}` }),
+        Object.entries(c.files || {}).map(([f, text]) => h('details', { class: 'raw' }, h('summary', { text: f }), h('pre', { text: String(text) })))),
+      actions: [{ label: 'Close' }],
+    });
+  }
+  async function openVariant(caseId, revision) {
+    if (!(await guardDiscard())) return;
+    try {
+      const c = await api('POST', `/api/cases/${enc(caseId)}/revisions/${revision}/variant`, {});
+      notify('success', `Opened version ${revision} as new case “${c.name}”. The original case is unchanged.`);
+      loadCase(c);
+    } catch (e) { reportError('Could not open version as a variant', e); }
   }
 
   // ------------------------------------------------------------------
@@ -853,6 +1882,7 @@
     $('inspector-body').setAttribute('aria-labelledby', `tab-${state.activeTab}`);
   }
   function selectTab(id) {
+    if (id !== state.activeTab) state.drill = null;
     state.activeTab = id;
     renderTabs();
     renderInspector();
@@ -886,7 +1916,8 @@
     if (state.activeTab !== 'files' && state.activeTab !== 'prov' && state.activeTab !== 'case') {
       const s = parseStatusBanner(); if (s) body.appendChild(s);
     }
-    body.appendChild(panel());
+    if (state.drill && state.drill.tab === state.activeTab && state.parsed) body.appendChild(drillPanel());
+    else body.appendChild(panel());
     body.scrollTop = scroll;
     restore();
   }
@@ -960,26 +1991,83 @@
         h('div', { class: 'derived', text: derived }),
         cellLimits.length ? h('p', { class: 'small muted', text: `Worker limits: ${cellLimits.map(([k, v]) => `${k} = ${fmtLimit(k, v)}`).join('; ')}` }) : null),
       section('Boundaries',
-        jsonField({ file: f, path: ['geometry', 'boundary_x'], label: 'x boundary (native string or mapping)', rows: 3 }),
-        jsonField({ file: f, path: ['geometry', 'boundary_y'], label: 'y boundary (native string or mapping)', rows: 3 }),
-        note('Other native boundary and mask settings are edited in the native case document.'),
-        openDocButton('case.yaml')),
-      section('Full geometry block',
-        jsonField({ file: f, path: ['geometry'], label: 'geometry', rows: 10 })));
+        note('Choices come from the native boundary definition. Prescribed boundaries need an inflow flux for each grain class.'),
+        boundaryField('x'),
+        boundaryField('y')),
+      section('Surface edge policy',
+        note('How creep and avalanching treat the outer domain edges (native choice list). Not set means the native default applies.'),
+        selectField({ file: f, path: ['geometry', 'surface_edge_policy'], label: 'Surface edge policy', choiceKey: 'geometry.surface_edge_policy',
+          field: geometryField('surface_edge_policy') })),
+      section('Other geometry settings',
+        note('Remaining native geometry fields (including masks where authored) are edited here; unknown fields are preserved.'),
+        otherKeys(f, ['geometry'], new Set(['nx', 'ny', 'dx_m', 'dy_m', 'voxel_dz_m', 'boundary_x', 'boundary_y', 'surface_edge_policy'])),
+        addFieldRow(f, ['geometry'])),
+      recoverablePanel());
+  }
+
+  function geometryField(name) {
+    const s = metaSchema('case.yaml', 'geometry');
+    return s && Array.isArray(s.fields) ? s.fields.find((x) => x.name === name) || null : null;
+  }
+
+  function otherKeys(file, path, skip) {
+    const v = docValue(file, path);
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+    const keys = Object.keys(v).filter((k) => !skip.has(k));
+    if (!keys.length) return h('p', { class: 'small muted', text: 'No other fields.' });
+    const pk = [...path, '#other'];
+    const { start, end } = currentPage(file, pk, keys.length);
+    return h('div', null, pager(file, pk, keys.length, 'fields'),
+      keys.slice(start, end).map((k) => h('div', { class: 'row-actions generic-field' },
+        valueEditor({ file, path: [...path, k], label: k, depth: 1 }),
+        h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: 'Remove', 'aria-label': `Remove ${k}`, disabled: !structuredReady(),
+          onclick: () => removeWithRecovery(file, [...path, k], `removed field ${k}`) }))));
   }
 
   function panelTerrain() {
     const f = 'case.yaml';
+    const topoSchema = metaSchema(f, 'topography');
+    const pertSchema = metaSchema(f, 'topography.perturbation');
+    const compSchema = metaSchema(f, 'topography.additional_bases[]');
+    const adds = docValue(f, ['topography', 'additional_bases']);
+    const addList = Array.isArray(adds) ? adds : [];
+    const addPath = ['topography', 'additional_bases'];
+    const addPage = currentPage(f, addPath, addList.length);
+    const sections = new Set(Object.keys(baseSections()));
+    const topoSkip = new Set(['base', 'perturbation', 'additional_bases', 'nz', ...sections]);
+    const base = docValue(f, ['topography', 'base']);
     return h('div', null,
-      section('Topography',
-        note('Terrain is defined natively. To use a terrain file, upload it under Provenance & assets, then reference its native path here or in the native editor.'),
-        jsonField({ file: f, path: ['topography', 'base'], label: 'Base surface (topography.base)', rows: 6 }),
-        numField({ file: f, path: ['topography', 'perturbation', 'relief_m'], label: 'Perturbation relief', unit: 'm' })),
-      section('Full topography block',
-        jsonField({ file: f, path: ['topography'], label: 'topography', rows: 12 })),
+      section('Base surface',
+        note('Base forms and their parameters come from the native topography definitions. Changing the form keeps exactly one matching parameter section; required values are flagged, never invented.'),
+        basePicker({ path: ['topography'], choiceKey: 'topography.base', label: 'Base form' }),
+        baseParams(['topography'])),
+      base === 'imported' ? section('Empirical terrain source', importElevationForm()) : null,
+      section('Additional surfaces',
+        note('Optional native components summed onto the base.'),
+        pager(f, addPath, addList.length, 'components'),
+        addList.slice(addPage.start, addPage.end).map((item, j) => { const i = addPage.start + j; return h('div', { class: 'list-card' },
+          h('header', null, h('span', { class: 'title', text: `Component ${i + 1}` }),
+            h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: 'Delete', onclick: () => structural(f, ['topography', 'additional_bases'], [{ file: f, path: ['topography', 'additional_bases', i], op: 'remove', expect: item }], 'delete component') })),
+          basePicker({ path: ['topography', 'additional_bases', i], choiceKey: 'topography.additional_bases[].base', label: 'Form' }),
+          baseParams(['topography', 'additional_bases', i])); }),
+        h('button', { type: 'button', class: 'btn btn-small', text: 'Add surface component', disabled: !structuredReady() || !compSchema,
+          onclick: () => structural(f, addPath, [{ file: f, path: [...addPath, addList.length], op: 'insert', value: {} }], 'add component').then((ok) => {
+            if (ok) { pageState.set(pageKey(f, addPath), Math.floor(addList.length / PAGE_SIZE)); renderInspector(); }
+          }) })),
+      section('Random perturbation',
+        pertSchema ? objectForm({ file: f, path: ['topography', 'perturbation'], schema: pertSchema }) : metaGapNote('Perturbation fields')),
+      section('Other topography settings',
+        topoSchema ? objectForm({ file: f, path: ['topography'], schema: topoSchema, skip: topoSkip }) : metaGapNote('Topography fields')),
+      section('Realization',
+        numField({ file: f, path: ['seed'], label: 'Case seed', integer: true, help: 'Same inputs and seed reproduce the same native terrain.' }),
+        h('div', { class: 'row-actions' },
+          h('button', { type: 'button', class: 'btn btn-small', text: 'New random realization', onclick: newRealization, disabled: !structuredReady() }),
+          h('span', { class: 'small muted', text: 'Writes a new visible seed into the draft; save to keep it.' }))),
       section('Preview',
-        note('The map and cross-section show a bounded native preview of the current draft; request it with Preview. MSL never draws synthesized terrain.'),
-        h('button', { type: 'button', class: 'btn btn-small', text: 'Preview current draft', onclick: requestPreview })));
+        note('Preview runs native terrain generation for the current draft from the original sources and recipe. It does not test wind, water or other runtime-only policies.'),
+        h('button', { type: 'button', class: 'btn btn-small', text: 'Preview current draft', onclick: requestPreview }),
+        previewComparePanel()),
+      recoverablePanel());
   }
 
   function panelSediment() {
@@ -994,17 +2082,38 @@
         sumNote = h('p', { class: 'small muted', text: `Arithmetic sum of ${vals.length} listed numeric fractions: ${fmtNum(sum, 8)} (informational; native validation decides acceptability).` });
       }
     }
+    void classes;
+    const gc = metaSchema(f, 'grain_classes[]');
+    const strat = metaSchema(f, 'stratigraphy.layers[]');
+    const layers = docValue(f, ['stratigraphy', 'layers']);
     return h('div', null,
       section('Grain classes',
-        note('Class order and properties are native. Units follow the native field names.'),
-        summaryTable(classes, ['class_id', 'diameter_m', 'particle_density_kg_m3', 'is_aggregate']),
-        jsonField({ file: f, path: ['grain_classes'], label: 'grain_classes', rows: 10 })),
+        note('Class order and properties are native; * marks constructor-required fields. Adding, deleting or reordering rows never renames a class ID.'),
+        gc ? listTable({ file: f, path: ['grain_classes'], schema: gc }) : h('div', null, metaGapNote('Grain class fields'), listTable({ file: f, path: ['grain_classes'], schema: null }))),
       section('Mixture',
         sumNote,
-        jsonField({ file: f, path: ['grain_mixture', 'fractions'], label: 'grain_mixture.fractions', rows: 6 })),
-      section('Stratigraphy and other sediment settings',
-        note('Additional stratigraphy settings remain in the native case document.'),
-        openDocButton('case.yaml')));
+        classMap({ file: f, path: ['grain_mixture', 'fractions'], label: 'Fraction by grain class' })),
+      section('Stratigraphy',
+        note('Optional native layers. Each layer has its own per-class fractions.'),
+        Array.isArray(layers) ? listTable({ file: f, path: ['stratigraphy', 'layers'], schema: strat }) : h('div', null,
+          h('p', { class: 'small muted', text: 'No stratigraphy layers authored.' }),
+          h('button', { type: 'button', class: 'btn btn-small', text: 'Add stratigraphy', disabled: !structuredReady(),
+            onclick: () => applyEdits([{ file: f, path: ['stratigraphy', 'layers'], value: [] }], 'stratigraphy') })),
+        // Per-layer class maps follow the layer table's current page (bounded DOM, all layers reachable).
+        Array.isArray(layers) ? (() => {
+          const { start, end } = currentPage(f, ['stratigraphy', 'layers'], layers.length);
+          const out = [];
+          for (let i = start; i < end; i++) out.push(classMap({ file: f, path: ['stratigraphy', 'layers', i, 'fractions'], label: `Layer ${i} fractions` }));
+          return out;
+        })() : null),
+      section('Other sediment settings',
+        otherKeys(f, ['grain_mixture'], new Set(['fractions'])),
+        h('p', { class: 'small muted', text: 'Other case sections (availability, threshold modifiers, imports) appear in Advanced below.' })),
+      section('Advanced case settings',
+        note('All other case.yaml sections, edited with generic controls. Fields are preserved even when MSL has no native adapter for them.'),
+        otherKeys(f, [], new Set(['run_name', 'seed', 'geometry', 'grain_classes', 'topography', 'grain_mixture', 'vegetation', 'location', 'stratigraphy'])),
+        addFieldRow(f, [])),
+      recoverablePanel());
   }
 
   function panelSoil() {
@@ -1014,13 +2123,17 @@
     const edges = docValue(f, ['soil_layers', 'depth_edges_m']);
     return h('div', null,
       empty ? h('div', { class: 'banner banner-warn', role: 'note', text: 'water.yaml is empty or a draft. Author native soil and water values; MSL does not supply scientific defaults. Validation will report required fields.' }) : null,
-      section('Soil layers (water.yaml)',
+      section('Soil layers',
         Array.isArray(edges) ? h('div', { class: 'derived', text: `Depth edges (m): ${edges.map((e) => display(e)).join(', ')} → ${Math.max(0, edges.length - 1)} layer(s)` }) : null,
-        jsonField({ file: f, path: ['soil_layers', 'depth_edges_m'], label: 'depth_edges_m (m)', rows: 3 }),
-        jsonField({ file: f, path: ['soil_layers'], label: 'soil_layers (all native fields: theta_residual, theta_field_capacity, theta_saturation, diffusivity_m2_s, …)', rows: 12 })),
+        soilLayersForm()),
       section('Starting water',
-        jsonField({ file: f, path: ['initial_theta'], label: 'initial_theta (volumetric, per layer)', rows: 4 })),
-      section('Other water settings', openDocButton('water.yaml')));
+        note('Volumetric water content, one value per layer. No values are supplied by MSL.'),
+        scalarList({ file: f, path: ['initial_theta'], itemKind: 'number' })),
+      section('Water profile',
+        note('This authoring adapter supports the layered_subsurface profile only; other water.yaml keys are refused by native validation and kept.'),
+        textField({ file: f, path: ['profile'], label: 'profile' }),
+        otherKeys(f, [], new Set(['soil_layers', 'initial_theta', 'profile']))),
+      recoverablePanel());
   }
 
   function panelPlants() {
@@ -1032,19 +2145,21 @@
         note(m.plants === 'prescribed'
           ? 'Prescribed plants are present; growth is disabled. The native vegetation treatment applies; MSL defines no burial, damage or mortality law.'
           : 'Growing plants: LEAF population inputs and species traits are configured in leaf.yaml. Native case vegetation imports use vegetation.leaf; avoid authoring two competing populations.'),
-        textField({ file: f, path: ['vegetation', 'source'], label: 'vegetation.source' }),
-        summaryTable(plants, ['id', 'species', 'x_m', 'y_m', 'height_m', 'semi_major_m', 'semi_minor_m', 'orientation_deg']),
-        jsonField({ file: f, path: ['vegetation', 'plants'], label: 'vegetation.plants', rows: 10 })));
+        selectField({ file: f, path: ['vegetation', 'source'], label: 'Vegetation source', choiceKey: 'vegetation.source' }),
+        Array.isArray(plants) || docValue(f, ['vegetation', 'source']) === 'objects'
+          ? listTable({ file: f, path: ['vegetation', 'plants'], schema: metaSchema(f, 'vegetation.plants[]') }) : null,
+        otherKeys(f, ['vegetation'], new Set(['source', 'plants']))));
     if (m.growth) {
       const lf = 'leaf.yaml';
       const doc = state.parsed ? state.parsed[lf] : undefined;
       const empty = state.parsed && (doc === null || doc === undefined || (typeof doc === 'object' && Object.keys(doc).length === 0));
-      out.appendChild(section('Growth (leaf.yaml)',
-        empty ? h('div', { class: 'banner banner-warn', role: 'note', text: 'leaf.yaml is empty or a draft. Author native species and population values; MSL does not invent them.' }) : null,
-        jsonField({ file: lf, path: ['species_catalog'], label: 'species_catalog', rows: 10 }),
-        jsonField({ file: lf, path: ['population'], label: 'population', rows: 8 }),
-        openDocButton('leaf.yaml')));
+      out.appendChild(section('Growth inputs',
+        empty ? h('div', { class: 'banner banner-warn', role: 'note', text: 'Species and population inputs are empty. Author native values; MSL does not invent them.' }) : null,
+        note('Validated natively as inputs only; no plants are generated or grown here. No native schema adapter exists for these fields yet, so generic controls are used and all fields are preserved.'),
+        valueEditor({ file: lf, path: ['species_catalog'], label: 'Species catalogue', group: true }),
+        valueEditor({ file: lf, path: ['population'], label: 'Population', group: true })));
     }
+    const rec = recoverablePanel(); if (rec) out.appendChild(rec);
     return out;
   }
 
@@ -1070,8 +2185,18 @@
     }
     out.appendChild(section('Native wind model selection',
       note('Choose physics independently of parameter source. Attaching a manual set changes only reduced_detachment; it does not switch this model selection.'),
-      jsonField({ file: 'model.yaml', path: ['aeolian_process_mode'], label: 'aeolian_process_mode (native block)', rows: 3 }),
-      jsonField({ file: 'model.yaml', path: ['detachment_source'], label: 'detachment_source (native block)', rows: 3 })));
+      selectField({ file: 'model.yaml', path: ['aeolian_process_mode', 'mode'], label: 'Aeolian process mode', choiceKey: 'aeolian_process_mode.mode' }),
+      selectField({ file: 'model.yaml', path: ['detachment_source', 'mode'], label: 'Detachment source', choiceKey: 'detachment_source.mode' }),
+      note('Clearing a choice removes it so the native default applies. Changing a method does not add or alter scientific parameters.')));
+    const tw = metaSchema('model.yaml', 'topographic_wind');
+    const twChoice = (n) => ({ model: 'topographic_wind.model', 'filter.kind': 'topographic_wind.filter.kind', 'spectral.low_wavenumber_policy': 'topographic_wind.spectral.low_wavenumber_policy' })[n] || null;
+    out.appendChild(section('Topographic wind',
+      tw ? objectForm({ file: 'model.yaml', path: ['topographic_wind'], schema: tw, choiceFor: twChoice, skip: new Set(['update_policy']) }) : metaGapNote('Topographic wind fields'),
+      updatePolicyForm()));
+    out.appendChild(section('Advanced model settings',
+      note('Other model.yaml sections with generic controls; unknown fields are preserved and validated natively. Reduced-wind parameters are edited only through the parameter-source workflow below.'),
+      otherKeys('model.yaml', [], new Set(['aeolian_process_mode', 'detachment_source', 'topographic_wind', 'reduced_detachment'])),
+      addFieldRow('model.yaml', [])));
     const linkedPs = state.saved.parameter_set_id ? parameterSets().find((p) => p.id === state.saved.parameter_set_id) : null;
     const linkedCal = state.saved.calibration_id ? calibrations().find((c) => c.id === state.saved.calibration_id) : null;
     out.appendChild(section('Currently bound to this case (saved revision)',
@@ -1282,7 +2407,13 @@
       'aria-label': `Native YAML document ${f}`,
     });
     ta.value = exists ? state.draft.files[f] : '';
+    ta.readOnly = !state.yamlEdit;
+    const editToggle = h('input', { type: 'checkbox', id: uid('yaml-edit'), checked: state.yamlEdit });
+    editToggle.addEventListener('change', () => { state.yamlEdit = editToggle.checked; renderInspector(); });
+    const toggleRow = h('div', { class: 'check' }, editToggle, h('label', { for: editToggle.id, text: 'Advanced: edit YAML directly' }),
+      h('span', { class: 'small muted', text: state.yamlEdit ? ' Raw edits update the forms after parsing; unrecognised settings are kept.' : ' Read-only view, synchronized with the forms.' }));
     ta.addEventListener('input', () => {
+      if (!state.yamlEdit) return;
       const next = Object.assign({}, state.draft.files, { [f]: ta.value });
       setDraftFiles(next);
       scheduleParse();
@@ -1311,8 +2442,9 @@
       renderInspector();
       parseDraft();
     });
-    wrap.appendChild(section('Native documents',
-      note('Authoritative native input. Structured controls edit these documents through the worker, which keeps unedited text unchanged. Tab inserts spaces; press Esc then Tab to leave the editor.'),
+    wrap.appendChild(section('YAML view',
+      note('The native documents behind the forms. Read-only unless advanced editing is switched on. In edit mode Tab inserts spaces; press Esc then Tab to leave the editor.'),
+      toggleRow,
       tabs,
       used(f, m) ? null : h('div', { class: 'banner banner-info', role: 'note', text: `${f} is preserved but not used by ${m.label}.` }),
       exists ? null : h('p', { class: 'small muted', text: `${f} is not present in this case; typing here creates it in the draft.` }),
@@ -1581,17 +2713,49 @@
     state.previewing = true;
     $('btn-preview').disabled = true;
     $('map-empty').textContent = 'Requesting bounded native preview…';
+    // The seed shown must be the one for these exact submitted files: prefer
+    // the seed the native resolver reports; otherwise read it from a parse of
+    // exactly these files (never a parse that lags a raw YAML edit).
+    let parsedSeed;
+    try {
+      if (state.parsedFiles !== files) {
+        const pr = await api('POST', '/api/editor/parse', { files });
+        const d = pr && pr.documents && pr.documents['case.yaml'];
+        parsedSeed = d && typeof d === 'object' ? d.seed : undefined;
+      } else parsedSeed = docValue('case.yaml', ['seed']);
+    } catch (_) { parsedSeed = undefined; }
+    const success = (p) => !!(p && p.available !== false && Array.isArray(p.elevation_m) && p.elevation_m.length);
     try {
       const r = await api('POST', `/api/cases/${enc(state.saved.id)}/preview`, { files, mode });
       if (gen !== state.gen) return;
-      state.preview = r || { available: false, reason: 'Empty response' };
-      state.previewRef = { files, mode };
-      const ny = Array.isArray(r && r.elevation_m) ? r.elevation_m.length : 0;
+      const result = r || { available: false, reason: 'Empty response' };
+      if (success(result)) {
+        // Keep exactly one prior successful preview for comparison (immutable copy of its labels).
+        if (success(state.preview)) state.previewPrior = Object.freeze({ preview: state.preview, ref: state.previewRef, seed: state.previewSeed, seedSource: state.previewSeedSource, at: state.previewAt });
+        state.preview = result;
+        state.previewRef = { files, mode };
+        const nativeSeed = Object.prototype.hasOwnProperty.call(result, 'seed');
+        state.previewSeed = nativeSeed ? result.seed : parsedSeed;
+        state.previewSeedSource = nativeSeed ? 'native resolver' : parsedSeed === undefined ? 'unknown' : 'submitted case.yaml';
+        state.previewAt = new Date().toISOString();
+        state.previewFailure = null; state.showPrior = false;
+      } else if (success(state.preview)) {
+        // Failure never replaces or relabels the last success.
+        state.previewFailure = result.reason || 'no reason given';
+      } else {
+        state.preview = result; state.previewRef = { files, mode }; state.previewFailure = null;
+      }
+      const shown = state.preview;
+      const ny = Array.isArray(shown && shown.elevation_m) ? shown.elevation_m.length : 0;
       state.row = ny ? Math.min(Math.max(0, state.row || Math.floor(ny / 2)), ny - 1) : 0;
-      if (r && r.available === false) notify('warn', `Preview unavailable: ${r.reason || 'no reason given'}`);
+      if (result.available === false) notify('warn', `Preview unavailable: ${result.reason || 'no reason given'}${success(state.preview) ? ' The last successful preview is still shown and marked as not matching the draft.' : ''}`);
     } catch (e) {
-      if (gen === state.gen) reportError('Preview request failed', e);
+      if (gen === state.gen) {
+        if (success(state.preview)) state.previewFailure = e.message || String(e);
+        reportError('Preview request failed', e);
+      }
     } finally {
+      if (state.activeTab === 'terrain' && gen === state.gen) setTimeout(renderInspector, 0);
       if (gen === state.gen) state.previewing = false;
       $('btn-preview').disabled = state.previewing;
       if (gen === state.gen) renderPreview();
@@ -1599,11 +2763,45 @@
   }
 
   function updatePreviewStale() {
-    $('preview-stale').hidden = !(state.preview && !previewCurrent());
+    const el = $('preview-stale');
+    if (state.showPrior && state.previewPrior) { el.hidden = false; el.textContent = 'Prior preview (comparison)'; return; }
+    el.textContent = state.previewFailure ? 'Last success — newer attempt failed' : 'Draft changed';
+    el.hidden = !(state.preview && (!previewCurrent() || state.previewFailure));
+  }
+  function shownPreview() {
+    return state.showPrior && state.previewPrior ? state.previewPrior.preview : state.preview;
+  }
+  function previewStats(p) {
+    if (!p || !Array.isArray(p.elevation_m)) return null;
+    let min = Infinity; let max = -Infinity; let sum = 0; let n = 0;
+    for (const row of p.elevation_m) for (const v of (row || [])) if (typeof v === 'number' && isFinite(v)) { min = Math.min(min, v); max = Math.max(max, v); sum += v; n++; }
+    return n ? { min, max, mean: sum / n, n } : null;
+  }
+  function previewComparePanel() {
+    const cur = state.preview && state.preview.available !== false ? state.preview : null;
+    const prior = state.previewPrior;
+    if (!cur && !state.previewFailure) return null;
+    const rows = [];
+    const line = (label, p, seed, at, status) => {
+      const s = previewStats(p);
+      rows.push(h('tr', null, h('td', { text: label }), h('td', { text: status }), h('td', { class: 'num', text: seed === undefined ? 'unknown' : display(seed) }),
+        h('td', { class: 'num', text: s ? fmtNum(s.min) : '—' }), h('td', { class: 'num', text: s ? fmtNum(s.max) : '—' }), h('td', { class: 'num', text: s ? fmtNum(s.mean) : '—' }), h('td', { text: fmtTime(at) })));
+    };
+    if (cur) line('Latest success', cur, state.previewSeed, state.previewAt, previewCurrent() ? 'matches draft' : 'draft changed since');
+    if (prior) line('Prior success', prior.preview, prior.seed, prior.at, prior.ref && prior.ref.files === state.draft.files && prior.ref.mode === state.draft.mode ? 'matches draft' : 'different inputs');
+    return h('div', null,
+      state.previewFailure ? h('div', { class: 'banner banner-warn', role: 'status', text: `Latest attempt failed: ${state.previewFailure}. The last successful preview is still shown and is not a new result.` }) : null,
+      h('div', { class: 'table-scroll' }, h('table', { class: 'data' },
+        h('thead', null, h('tr', null, ['Preview', 'Status', 'Seed', 'Min elev. (m)', 'Max elev. (m)', 'Mean (m)', 'Generated'].map((t) => h('th', { text: t })))),
+        h('tbody', null, rows))),
+      prior ? h('div', { class: 'row-actions' },
+        h('button', { type: 'button', class: 'btn btn-small', text: state.showPrior ? 'Show latest preview' : 'Show prior preview on map', onclick: () => { state.showPrior = !state.showPrior; renderPreview(); renderInspector(); } })) : null,
+      cur ? h('details', { class: 'raw small' }, h('summary', { text: 'Native and input provenance' }),
+        h('pre', { text: JSON.stringify({ input_identity: cur.input_identity, source_identity: cur.source_identity, native_environment: cur.native_environment }, null, 2) })) : null);
   }
 
   function previewGrid() {
-    const p = state.preview;
+    const p = shownPreview();
     if (!p || p.available === false || !Array.isArray(p.elevation_m) || !p.elevation_m.length) return null;
     const E = p.elevation_m;
     const ny = E.length;
@@ -1654,13 +2852,13 @@
   }
 
   function plantsShown() {
-    const p = state.preview;
+    const p = shownPreview();
     return currentMode().plants !== 'none' && p && Array.isArray(p.plants) ? p.plants.filter((q) => q && typeof q.x_m === 'number' && typeof q.y_m === 'number') : [];
   }
 
   function renderPreview() {
     if (!state.saved) return;
-    const p = state.preview;
+    const p = shownPreview();
     const g = previewGrid();
     const mapEmpty = $('map-empty'); const xsEmpty = $('xs-empty');
     const findings = $('preview-findings'); clear(findings);
@@ -1914,7 +3112,14 @@
       }
       loadCase(c);
       requestPreview();
-    } catch (e) { reportError('Could not open case', e); }
+    } catch (e) {
+      reportError('Could not open case', e);
+      // A damaged latest version must not hide intact earlier versions.
+      if (e && (e.code === 'asset_missing' || e.code === 'revision_changed')) {
+        const summary = ((state.boot && state.boot.cases) || []).find((x) => x.id === id);
+        openVersions(0, { caseId: id, name: summary ? summary.name : id });
+      }
+    }
   }
 
   function modeSelect(value) {
@@ -2469,6 +3674,7 @@
       applyBootstrap(b);
       setConn(true);
       renderAll();
+      loadMetadata();
     } catch (e) {
       setConn(false, 'Not connected');
       const err = $('welcome-error');
@@ -2495,6 +3701,7 @@
     $('btn-validate').addEventListener('click', validateDraft);
     $('btn-preview').addEventListener('click', requestPreview);
     $('btn-duplicate').addEventListener('click', duplicateCase);
+    $('btn-versions').addEventListener('click', () => openVersions(0));
     $('btn-export').addEventListener('click', exportCase);
     $('case-filter').addEventListener('input', renderLibrary);
 

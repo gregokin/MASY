@@ -1,0 +1,73 @@
+# Verdict: REQUEST_CHANGES
+
+F1–F9 and the Root's added restore and pagination changes are correctly implemented in source. The verdict rests on one confirmed defect: a race that can silently overwrite the wrong entry in a plain list. The fix is about two lines. Everything else I found is low severity or optional.
+
+**Source-review only.** I used Read/Grep/Glob on the supplied packet and nothing else. I did not run any tests, browser, server or native code. The 38+34 test counts and the Edge checks come from the Root, not from me.
+
+## Confirmed defect
+
+### R1 — MEDIUM: list-item edits can write to the wrong entry after a delete or move
+**Where:** `app.js` `listEditor` (lines 1112–1113) creates its items with `numField`/`textField`. Those two functions (lines 608 and 631) send `{file, path, value}` with **no `expect` guard**. The same unguarded fields are also used for nested-row settings under `listTable` (via `schemaField` at line 1184), where the path contains a row index.
+
+**How it happens:**
+1. The user clicks Delete (or ↑/↓) on entry 2 of a numeric or string list, for example `soil_layers.depth_edges_m`, `initial_theta`, an import `columns` list, or a list inside a LEAF group.
+2. `structural()` checks for pending input only at click time, so it lets the delete through. The delete is queued and waits for the server's render and parse round trip.
+3. During that wait, the old form is still on screen. The user types into entry #5. `pendingScalars` stores the text under the key `num:file|…​.5`.
+4. When the delete finishes, `renderInspector()` (lines 1883–1888) finds the field with that same key and puts the pending text back into it. That field is now the **old entry #6**.
+5. On blur, the edit `{path:[…,5], value}` is applied without a guard. `apply_edit` (documents.py:198–200) overwrites the old #6. Its value is lost with no warning and no restore entry.
+
+The table cells (`cellInput`), `boolSelect`, `transformParam`, moves and deletes all send `expect`, so this unguarded path is inconsistent with them. It also contradicts the claim that "pending input prevents index shifts".
+
+**Minimal fix:**
+- Add an optional `expect` to `numField`/`textField` and send `expect: v === undefined ? null : v`. Doing this always is simplest; at minimum do it whenever the path contains a numeric index.
+- Optionally, when a structural edit succeeds, clear `pendingScalars`/`pendingJson` keys under that list path, or re-key them.
+- Add a test: a stale `set` at a shifted index must be refused with `edit_stale`.
+
+## Low severity / optional (not blocking)
+- **O1 — remembered before the edit succeeds.** `removeWithRecovery` (line 1046), `basePicker` (1317), `boundaryField` (1286) and `collapseToScalar` (1620) call `remember()` before the edit is confirmed. If the edit is refused, a misleading "Recently removed" entry appears. Restoring it is a guarded no-op (current value equals the remembered one, so no confirmation and no change), so nothing is lost. The generic list and table deletes do this correctly (remember only when `ok`).
+- **O2 — inconsistent delete for transform steps and surface components.** Deleting a transform step (line 1430) or an additional surface component (line 2036) uses `expect` correctly. However, it asks for no confirmation, does not call `remember()`, and the buttons are not disabled while documents are unparsed. The deleted data still exists in saved versions. For consistency, add `remember` after success.
+- **O3 — `pendingUnder` prefix match is too broad.** The prefix check (line 757) does not stop at a path-segment boundary, so `soil_layers.diffusivity` also matches `…diffusivity_m2_s`. The effect is only an over-cautious refusal. Fix: compare against `prefix` or `prefix + '.'`.
+- **O4 — `requestPreview`** does not re-check `gen` after the pre-parse `await`. This is harmless because `gen` is checked after the preview response, and the native `seed` takes precedence.
+
+## Corrections verified in source
+
+- **F1 — flat and resolved transform steps.** Correct.
+  - `transformLocations` and `transformParam` show the effective value with `parameters` taking precedence, matching `resolve_transform_step` (case_import.py:377–380).
+  - New values are written where the effective value lives. "Use native default" removes the key from both locations, each with `expect`, in one atomic batch.
+  - A shadowed step-level value is flagged. Unknown keys and a non-mapping `parameters` are shown and kept.
+  - Integer hints match the `_need_int` keys (case_import.py:459–524).
+  - A value that is not a native choice is shown as `__current__`, never as the default.
+- **F2 — typed lists and unset containers.** Correct.
+  - `listEditor` gives each item its own type; mixed lists are supported.
+  - The append type comes from the native item type (for example `tuple[str…]` gives text). `parseTyped` never coerces, and booleans accept only `true`/`false`.
+  - Unset tuple/list/dict fields get "Create empty list" / "Create group" with `expect:null`. Other unset types get an explicit type choice.
+- **F3 — booleans whose native default is true.** Correct. `boolSelect` is three-state: unset shows "not set (native default: true)", and present-null or non-bool values are kept as `__current__`. Soil booleans pass the signature default (`gravity_drainage=True`, subsurface.py:446).
+- **F4 — soil value shapes.** Correct.
+  - `SYRUP_LAYER_SHAPES` matches native: `_layer_array` (lines 485–487), `_interface_array` (506, 515) and `_real` (516, 520, 523).
+  - Names are checked against the live signature, and any mismatch is reported as a gap.
+  - Conversion is offered only for layer and interface shapes, with length L or L−1.
+  - Collapsing a vector asks for confirmation, lists the values being dropped, remembers the old list and is guarded with `expect`.
+- **F5 — native choice lists.** Correct.
+  - `SURFACE_EDGE_POLICIES` (geometry.py:34), `DIFFUSION_MODES`/`BOTTOM_DRAINAGE_MODES` (subsurface.py:166/170) and `value_kind` from `_UNIT_TABLES` (case_import.py:169) are read at call time.
+  - `value_units` options follow the authored kind, or the native default kind when none is authored. An incompatible current value is kept and flagged.
+  - `surface_edge_policy` is now rendered explicitly.
+- **F6 — deep and paged authoring.** Correct, apart from R1.
+  - Pages hold 25 entries for lists, tables, columns, nested rows, class maps, stratigraphy, "other keys", surface components and transforms. Newly added entries jump to their page.
+  - Deep groups open in a drill-down view with a breadcrumb.
+  - `MAX_EDIT_PATH = 35` now matches `plain`.
+- **F7 — typed value entry.** Correct. It uses the strict `NUM_RE` number check and an explicit bool selector.
+- **F8 — history and variants.** Correct.
+  - `list_revisions` only requires the case row to exist. It reads everything in one snapshot transaction and gives each row its own integrity status (`ok`, `digest_mismatch`, `asset_missing` or `unreadable`), never assuming ok.
+  - `revision()` checks the requested revision exactly, inside the same snapshot.
+  - Variants copy the source revision's lineage under `parent.lineage`, and the default name fits within 160 characters.
+  - The UI disables loading for any revision that is not intact.
+- **F9 — preview seed and metadata retry.** Correct. The preview seed comes from the native resolver (`package.config.seed`, native_child.py:390). If that is missing, it comes from a parse of exactly the submitted files. The previous successful preview is kept frozen. Metadata loading can be retried.
+- **Root's `restoreRecoverable` changes.** Correct.
+  - Pending input under the target path blocks a restore.
+  - Replacing a different current value asks for confirmation and is guarded with `expect`.
+  - Deleted list entries are re-inserted at `min(index, len)` rather than overwriting. The server creates a missing list when the insert index is 0 (documents.py:235–236).
+  - The restore entry is removed only after the edit succeeds.
+
+I found no changes to scientific response laws or upstream native code. LEAF uses generic controls, with the gap noted honestly. The UI preview is described as terrain-only and is not evidence of any wind or hydrology run.
+
+**Required before acceptance:** R1, with its test.

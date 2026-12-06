@@ -1,0 +1,27 @@
+{
+  "files": {
+    "candidate/tests/test_gui_case_designer.py": "11beca17c0821ee946c0ec87d7861e7b0bf2ba3b4a9c88d0029544cfeb298541",
+    "candidate/tests/test_gui_http.py": "f19ed5b84f1a9975038b809a8449a9ff5768ca6b735a0263f1f496f3e128c37a",
+    "candidate/tests/test_gui_forms.py": "05e61b452a8a795162b2cd9d96955b35a1c9d80492f70c36cb60ce92001459d7",
+    "candidate/docs/gui_phase1.md": "068c56de1374b36e6540d005ab184baaa1b000bb80d5759cbaded7396c00f666",
+    "candidate/docs/gui_interaction_design.md": "f1d86710e41532fa8e5703ea59d8ec825245be01a35936eb6fc61e6c379c97b7",
+    "candidate/tools/msl_gui.py": "f3d421e28af93bd2719b797990700b97d86730788ce08aad781cc7fbede3e83d",
+    "candidate/src/masy/__init__.py": "2cfdf467e9ecf6dbb04d205a56af2c2289ed82d136abc5b14690c903370f2522",
+    "candidate/src/masy/gui/native_child.py": "f1f1296a684a410a1a01cd2319724c487e65f408652600ce1e3da92bdfa014f2",
+    "candidate/src/masy/gui/__init__.py": "bb22f7552c604da4bd70ba8b3bef5114cd1cde811839cd9e79bb31481123f69f",
+    "candidate/src/masy/gui/documents.py": "64eccd7b7f2c91e58b1a8889d50c862f9f713690e79e1e5ede756a68377a5d47",
+    "candidate/src/masy/gui/native.py": "7123d207b3ed6210ccaf818a7fe8df841f8e76e703f8c03438a6c0cdd8a05789",
+    "candidate/src/masy/gui/service.py": "fb667824e66f6362b75d63d1ac14d98d46ddc7a4552b6f347ee93f24ad3261f9",
+    "candidate/src/masy/gui/store.py": "d1d70fa1f0aea4ec1ab08a457744db9bacd9dc3480a6efc7845d4c6b8d7c627c",
+    "candidate/src/masy/gui/server.py": "fb45097b0e4628cf94b30e197f13d9d6d72f77fd267a210e99bf4be7d6f296d4",
+    "candidate/src/masy/gui/static/index.html": "3caa7d330899df8c39846ae166d6d1dc49162af509ca20a94bf28e44e3b3fc0c",
+    "candidate/src/masy/gui/static/app.css": "dcaa249187f119ac46b4cc370e5efd57dc3c29fedc5f9340b492f615658d0aa5",
+    "candidate/src/masy/gui/static/app.js": "d8ac90a3395502fc97a6414ea0498bd22cd6ee22cff524573c6cd3532dfb3aaa"
+  },
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "actual_model_payloads_submitted": false
+}

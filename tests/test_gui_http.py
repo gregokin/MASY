@@ -49,6 +49,23 @@ class HttpTests(unittest.TestCase):
             self.assertEqual(status,403)
         self.assertEqual(self.service.store.list_cases(),[])
 
+    def test_browser_numeric_guards_and_boolean_types_over_http(self):
+        # JavaScript JSON.stringify writes parsed 1.0/0.0 as 1/0. Send those
+        # browser values through the real endpoint against float-authored YAML.
+        files={'case.yaml':'x: 1.0\nvalues: [0.0, 1.0]\nflag: true\n','model.yaml':'{}\n','wind.yaml':'{}\n'}
+        status,result=self.request('POST','/api/editor/render',{'files':files,'edits':[
+            {'file':'case.yaml','path':['x'],'value':2,'expect':1},
+            {'file':'case.yaml','path':['values',0],'op':'remove','expect':0},
+        ]})
+        self.assertEqual(status,200,result)
+        status,parsed=self.request('POST','/api/editor/parse',{'files':result['files']})
+        self.assertEqual(status,200)
+        self.assertEqual(parsed['documents']['case.yaml'],{'x':2,'values':[1.0],'flag':True})
+        for path,expected in ((['x'],1),(['flag'],1)):
+            status,_=self.request('POST','/api/editor/render',{'files':result['files'],'edits':[
+                {'file':'case.yaml','path':path,'value':3,'expect':expected}]})
+            self.assertEqual(status,409)
+
     def test_get_has_no_mutating_route_and_static_traversal_is_refused(self):
         for path in ('/api/cases','/../store.py','/api/cases/../../export'):
             status,_=self.request('GET',path);self.assertEqual(status,404)

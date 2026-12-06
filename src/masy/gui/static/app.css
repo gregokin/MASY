@@ -381,6 +381,22 @@ button.finding:hover { border-color: var(--line-strong); background: var(--panel
 .list-card header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .list-card .title { font-weight: 600; overflow-wrap: anywhere; }
 
+/* Native-backed form controls */
+.subform { border-left: 2px solid var(--line); padding: 4px 0 4px 10px; margin: 6px 0; }
+.subform > summary { cursor: pointer; font-weight: 600; }
+.subform h4 { margin: 4px 0; font-size: 0.95em; }
+.schema-field { margin-bottom: 6px; }
+.schema-field .row-actions { gap: 6px; align-items: center; }
+table.data.editable td { padding: 2px 4px; vertical-align: top; }
+table.data.editable .input-small { min-width: 6em; width: 100%; }
+.add-field .input-small { width: auto; min-width: 7em; }
+.scalar-list .field { margin: 0; }
+.list-item, .generic-field { align-items: flex-start; flex-wrap: wrap; }
+.generic-field > .field, .generic-field > .subform { flex: 1 1 260px; min-width: 0; }
+.pager { align-items: center; gap: 6px; margin: 4px 0; flex-wrap: wrap; }
+.pager .input-small { width: 9em; }
+.breadcrumb { align-items: center; gap: 2px; flex-wrap: wrap; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+
 .choice-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .choice-row label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .choice-row input { accent-color: var(--forest); }

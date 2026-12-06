@@ -1,0 +1,27 @@
+{
+  "command": [
+    "claude",
+    "--print",
+    "--permission-mode",
+    "auto",
+    "--restricted",
+    "--tools",
+    "Read,Glob,Grep",
+    "--allowedTools",
+    "Read,Glob,Grep",
+    "--strict-mcp-config",
+    "--mcp-config",
+    "{\"mcpServers\":{}}",
+    "--disable-slash-commands",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--session-id",
+    "7f944be4-f08d-4dc5-9f18-c2634027b0b4"
+  ],
+  "session_id": "7f944be4-f08d-4dc5-9f18-c2634027b0b4",
+  "pid": 2827839,
+  "start_identity": "137535153",
+  "started_utc": "2026-12-06T00:14:20.869740+00:00",
+  "wall_limit_s": 900
+}

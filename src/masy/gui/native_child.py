@@ -27,6 +27,223 @@ def safe(value):
     return str(value)
 
 
+# Narrow, source-version-aware adapter: authoring field -> owning native
+# definition. Values are READ from the committed snapshot at call time; a
+# missing definition is reported as an explicit gap, never replaced by a
+# remembered list.
+CHOICE_SOURCES = [
+    ("case.yaml", "geometry.boundary_x", "maple.core.boundaries", "BoundaryKind", "enum"),
+    ("case.yaml", "geometry.boundary_y", "maple.core.boundaries", "BoundaryKind", "enum"),
+    ("case.yaml", "topography.base", "maple.core.parameters.case_initialization", "_VALID_TOPOGRAPHY_BASES", "set"),
+    ("case.yaml", "topography.additional_bases[].base", "maple.core.parameters.case_initialization", "_TOPOGRAPHY_BASE_SECTION_NAMES", "set"),
+    ("case.yaml", "vegetation.source", "maple.core.parameters.case_initialization", "_VALID_VEGETATION_SOURCES", "set"),
+    ("case.yaml", "import.*.source.format", "maple.core.parameters.case_import", "VALID_IMPORT_FORMATS", "set"),
+    ("case.yaml", "import.*.source.row_order", "maple.core.parameters.case_import", "VALID_ROW_ORDERS", "set"),
+    ("case.yaml", "import.*.source.horizontal_units", "maple.core.parameters.case_import", "LENGTH_UNIT_FACTORS", "keys"),
+    ("case.yaml", "import.domain.label", "maple.core.parameters.case_import", "VALID_EMPIRICAL_LABELS", "set"),
+    # value_kind decides which native unit table applies (validate_imported_source).
+    ("case.yaml", "import.*.source.value_kind", "maple.core.parameters.case_import", "_UNIT_TABLES", "keys"),
+    ("case.yaml", "geometry.surface_edge_policy", "maple.core.parameters.geometry", "SURFACE_EDGE_POLICIES", "ordered"),
+    ("model.yaml", "aeolian_process_mode.mode", "maple.core.parameters.aeolian_process_mode", "_VALID_MODES", "set"),
+    ("model.yaml", "detachment_source.mode", "maple.core.parameters.detachment_source", "_VALID_MODES", "set"),
+    ("model.yaml", "topographic_wind.model", "maple.core.parameters.topographic_wind", "_VALID_MODELS", "set"),
+    ("model.yaml", "topographic_wind.filter.kind", "maple.core.parameters.topographic_wind", "_VALID_FILTER_KINDS", "set"),
+    ("model.yaml", "topographic_wind.spectral.low_wavenumber_policy", "maple.core.parameters.topographic_wind", "_VALID_LOW_WAVENUMBER_POLICIES", "set"),
+    ("model.yaml", "topographic_wind.update_policy.mode", "maple.core.parameters.topographic_wind", "_VALID_UPDATE_POLICY_MODES", "set"),
+]
+SCHEMA_SOURCES = [
+    ("case.yaml", "geometry", "maple.core.parameters.geometry", "GeometrySpec"),
+    ("case.yaml", "grain_classes[]", "maple.core.parameters.grain_classes", "GrainClass"),
+    ("case.yaml", "topography", "maple.core.parameters.case_initialization", "TopographySpec"),
+    ("case.yaml", "topography.perturbation", "maple.core.parameters.case_initialization", "RandomPerturbationSpec"),
+    ("case.yaml", "topography.additional_bases[]", "maple.core.parameters.case_initialization", "SurfaceComponentSpec"),
+    ("case.yaml", "grain_mixture", "maple.core.parameters.case_initialization", "GrainMixtureSpec"),
+    ("case.yaml", "stratigraphy.layers[]", "maple.core.parameters.case_initialization", "StratigraphicLayerSpec"),
+    ("case.yaml", "vegetation.plants[]", "maple.core.parameters.case_initialization", "PlantSpec"),
+    ("case.yaml", "import.elevation", "maple.core.parameters.case_import", "ImportedFieldSpec"),
+    ("case.yaml", "import.*.source", "maple.core.parameters.case_import", "ImportedSourceSpec"),
+    ("case.yaml", "import.domain", "maple.core.parameters.case_import", "EmpiricalDomainSpec"),
+    ("model.yaml", "topographic_wind", "maple.core.parameters.topographic_wind", "TopographicWindSpec"),
+]
+MAX_SCHEMA_FIELDS = 400
+
+# SYRUP soil_layers value shapes, transcribed from the committed native
+# source (maple_syrup.subsurface.soil_layers docstring and its use of
+# _layer_array (length L), _interface_array (length L-1) and _real
+# (scalar only)). Every name is checked against the live signature; a
+# mismatch is reported as a gap instead of being trusted.
+SYRUP_LAYER_SHAPES = {
+    "theta_residual": "layer", "theta_field_capacity": "layer", "theta_saturation": "layer",
+    "diffusivity_m2_s": "interface", "interface_conductivity_m_s": "interface",
+    "theta_evaporation_stress": "scalar", "evaporation_factor": "scalar", "diffusion_coefficient": "scalar",
+}
+SYRUP_CHOICES = (("diffusion_mode", "DIFFUSION_MODES"), ("bottom_drainage", "BOTTOM_DRAINAGE_MODES"))
+
+# Integer-only transform parameters: the keys passed to _need_int in
+# maple.core.parameters.case_import.validate_transform_step. Hints only;
+# native validation decides. Keys absent from the live schema are dropped.
+TRANSFORM_INTEGER_HINTS = {
+    "crop": ("row_start", "row_stop", "col_start", "col_stop"),
+    "mark_core": ("row_start", "row_stop", "col_start", "col_stop"),
+    "aggregate_conservative": ("target_ny", "target_nx"),
+    "interpolate_refine": ("target_ny", "target_nx"),
+    "pad": ("target_ny", "target_nx"),
+    "periodicize": ("width_cells", "target_ny", "target_nx"),
+    "gap_fill": ("search_radius_cells", "max_iterations"),
+    "despike": ("window_cells",),
+}
+
+
+def _type_name(tp):
+    text = getattr(tp, "__name__", None) if isinstance(tp, type) else None
+    return text or str(tp).replace("typing.", "")
+
+
+def describe_dataclass(cls, budget, depth=0):
+    import typing
+    try:
+        hints = typing.get_type_hints(cls)
+    except Exception:
+        hints = {}
+    out = {"type": cls.__qualname__, "module": cls.__module__, "fields": []}
+    for f in dataclasses.fields(cls):
+        budget[0] += 1
+        if budget[0] > MAX_SCHEMA_FIELDS:
+            out["truncated"] = True
+            break
+        tp = hints.get(f.name, f.type)
+        item = {"name": f.name, "type": _type_name(tp)}
+        if f.default is not dataclasses.MISSING:
+            item.update(required=False, default=safe(getattr(f.default, "value", f.default)))
+        elif f.default_factory is not dataclasses.MISSING:
+            try:
+                item.update(required=False, default=safe(f.default_factory()))
+            except Exception as exc:
+                # Never invent a default (e.g. None) for a factory that failed.
+                item.update(required=False, default_unavailable=f"{type(exc).__name__}: {exc}")
+        else:
+            item["required"] = True
+        if f.metadata and "dimension" in f.metadata:
+            item["dimension"] = safe(getattr(f.metadata["dimension"], "value", f.metadata["dimension"]))
+        args = [a for a in typing.get_args(tp) if a is not type(None)] or [tp]
+        nested = next((a for a in args if dataclasses.is_dataclass(a) and isinstance(a, type)), None)
+        if nested is None:
+            for a in args:
+                inner = next((b for b in typing.get_args(a) if dataclasses.is_dataclass(b) and isinstance(b, type)), None)
+                if inner is not None:
+                    nested, item["repeated"] = inner, True
+                    break
+        if nested is not None and depth < 3:
+            item["schema"] = describe_dataclass(nested, budget, depth + 1)
+        out["fields"].append(item)
+    return out
+
+
+def metadata(sources):
+    """Authoring metadata read from the committed native snapshot only."""
+    import importlib
+    import inspect
+    choices, schemas, gaps = [], [], []
+    for document, path, module, name, kind in CHOICE_SOURCES:
+        try:
+            value = getattr(importlib.import_module(module), name)
+            if kind == "enum":
+                values = [m.value for m in value]
+            elif kind in ("keys", "ordered"):
+                values = list(value)
+            else:
+                values = sorted(value)
+            if not all(isinstance(v, str) for v in values):
+                raise TypeError("non-string native choice")
+            choices.append({"file": document, "path": path, "choices": values, "source": f"{module}.{name}"})
+        except Exception as exc:
+            gaps.append({"file": document, "path": path, "source": f"{module}.{name}", "reason": f"{type(exc).__name__}: {exc}"})
+    budget = [0]
+    for document, path, module, name in SCHEMA_SOURCES:
+        try:
+            cls = getattr(importlib.import_module(module), name)
+            schemas.append({"file": document, "path": path, "source": f"{module}.{name}", **describe_dataclass(cls, budget)})
+        except Exception as exc:
+            gaps.append({"file": document, "path": path, "source": f"{module}.{name}", "reason": f"{type(exc).__name__}: {exc}"})
+    # Per-base parameter sections, resolved from the native TopographySpec
+    # annotations rather than an authored list.
+    bases = {}
+    try:
+        import typing
+        ci = importlib.import_module("maple.core.parameters.case_initialization")
+        hints = typing.get_type_hints(ci.TopographySpec)
+        for section in ci._TOPOGRAPHY_BASE_SECTION_NAMES:
+            cls = next(a for a in typing.get_args(hints[section]) if dataclasses.is_dataclass(a))
+            bases[section] = {"source": f"{cls.__module__}.{cls.__qualname__}", **describe_dataclass(cls, budget)}
+    except Exception as exc:
+        gaps.append({"file": "case.yaml", "path": "topography.<base>", "source": "TopographySpec annotations", "reason": f"{type(exc).__name__}: {exc}"})
+    transforms = None
+    try:
+        ci = importlib.import_module("maple.core.parameters.case_import")
+        enums = {}
+        for (step, key), values in ci._TRANSFORM_ENUMS.items():
+            enums.setdefault(step, {})[key] = list(values)
+        steps = {}
+        for step, (req, opt) in ci.TRANSFORM_PARAMETER_SCHEMA.items():
+            if step in ci.AUTOMATIC_TRANSFORMS:
+                continue
+            known = set(req) | set(opt)
+            steps[step] = {"required": sorted(req), "optional": safe(opt), "choices": enums.get(step, {}),
+                           "integer": [k for k in TRANSFORM_INTEGER_HINTS.get(step, ()) if k in known]}
+        transforms = {"source": "maple.core.parameters.case_import.TRANSFORM_PARAMETER_SCHEMA",
+                      "automatic": sorted(ci.AUTOMATIC_TRANSFORMS), "steps": steps,
+                      "integer_source": "maple.core.parameters.case_import.validate_transform_step (_need_int keys)",
+                      "forms": "Authored flat {name, key: value} and resolved {name, parameters: {...}} are both native; "
+                               "parameters keys win (resolve_transform_step)."}
+        # Unit names per value kind, read from the native kind -> table map.
+        transforms["value_units_by_kind"] = {str(k): list(v) for k, v in ci._UNIT_TABLES.items()}
+        transforms["value_units_source"] = "maple.core.parameters.case_import._UNIT_TABLES"
+    except Exception as exc:
+        gaps.append({"file": "case.yaml", "path": "import.*.transforms[]", "source": "case_import transform registry", "reason": f"{type(exc).__name__}: {exc}"})
+    syrup = None
+    if "syrup" in sources:
+        try:
+            from maple_syrup import subsurface as ss
+            params = []
+            signature = inspect.signature(ss.soil_layers).parameters
+            for p in signature.values():
+                entry = {"name": p.name, "required": p.default is inspect.Parameter.empty}
+                if not entry["required"]:
+                    entry["default"] = safe(p.default)
+                if p.name in SYRUP_LAYER_SHAPES:
+                    entry["shape"] = SYRUP_LAYER_SHAPES[p.name]
+                params.append(entry)
+            for name in sorted(set(SYRUP_LAYER_SHAPES) - set(signature)):
+                gaps.append({"file": "water.yaml", "path": f"soil_layers.{name}", "source": "maple_syrup.subsurface.soil_layers",
+                             "reason": "Shape adapter names a parameter absent from the native signature; not used."})
+            syrup_choices = {}
+            for key, const in SYRUP_CHOICES:
+                try:
+                    values = list(getattr(ss, const))
+                    if not all(isinstance(v, str) for v in values):
+                        raise TypeError("non-string native choice")
+                    syrup_choices[key] = values
+                    choices.append({"file": "water.yaml", "path": f"soil_layers.{key}", "choices": values,
+                                    "source": f"maple_syrup.subsurface.{const}"})
+                except Exception as exc:
+                    gaps.append({"file": "water.yaml", "path": f"soil_layers.{key}", "source": f"maple_syrup.subsurface.{const}",
+                                 "reason": f"{type(exc).__name__}: {exc}"})
+            syrup = {"source": "maple_syrup.subsurface.soil_layers", "parameters": params, "choices": syrup_choices,
+                     "shape_source": "maple_syrup.subsurface.soil_layers docstring; _layer_array (L), _interface_array (L-1), _real (scalar)",
+                     "initial_theta": "maple_syrup.subsurface.uniform_state theta_by_layer (one value per layer)",
+                     "diffusion_note": "diffusion_mode 'constant' requires diffusivity_m2_s and refuses interface_conductivity_m_s/diffusion_coefficient; "
+                                       "'tietjen_donor_depth' requires both of those and refuses diffusivity_m2_s (native soil_layers)."}
+        except Exception as exc:
+            gaps.append({"file": "water.yaml", "path": "soil_layers", "source": "maple_syrup.subsurface.soil_layers", "reason": f"{type(exc).__name__}: {exc}"})
+    gaps.append({"file": "leaf.yaml", "path": "species_catalog/population", "source": "leaf.traits / leaf.initialization",
+                 "reason": "No dataclass/schema metadata adapter for LEAF catalogue/population; fields are edited generically and validated natively."})
+    gaps.append({"file": "model.yaml", "path": "(other native sections)", "source": "maple.core.parameters",
+                 "reason": "Only the sections listed in this metadata have native choice/schema adapters; other sections are preserved and edited generically."})
+    return {"choices": choices, "schemas": schemas, "topography_bases": bases, "transforms": transforms,
+            "syrup_soil_layers": syrup, "gaps": gaps,
+            "scope": "Authoring metadata only; no compilation, transport or cross-field validation. Native validation remains authoritative."}
+
+
 def dispatch(request):
     import yaml
     import numpy as np
@@ -38,6 +255,12 @@ def dispatch(request):
         raise ValueError("Unexpected MAPLE module origin")
     from maple.experiment.schema import resolve_case_package
     operation, limits = request["operation"], request["limits"]
+    if operation == "metadata":
+        if "syrup" in request["sources"]:
+            import maple_syrup
+            if not Path(maple_syrup.__file__).resolve().is_relative_to(Path(request["sources"]["syrup"]["path"]).resolve()):
+                raise ValueError("Unexpected SYRUP module origin")
+        return metadata(request["sources"])
     if operation == "capabilities":
         from maple.core.parameters.reduced_detachment import resolve_reduced_detachment, validate_reduced_detachment
         try:
@@ -163,7 +386,8 @@ def dispatch(request):
         stride = max(1, math.ceil(max(g.nx, g.ny) / limits["preview_side_samples"]))
         cols, rows = np.arange(0, g.nx, stride), np.arange(0, g.ny, stride)
         plants = vegetation.get("plants", []) if mode != "maple_syrup" else []
-        return {"available": True, "nx": g.nx, "ny": g.ny, "dx_m": g.dx_m, "dy_m": g.dy_m, "stride": stride,
+        # The seed the native resolver actually used for these submitted files.
+        return {"available": True, "seed": safe(package.config.seed), "nx": g.nx, "ny": g.ny, "dx_m": g.dx_m, "dy_m": g.dy_m, "stride": stride,
                 "x_m": ((cols + .5) * g.dx_m).tolist(), "y_m": ((rows + .5) * g.dy_m).tolist(),
                 "elevation_m": terrain[np.ix_(rows, cols)].tolist(), "plants": safe(plants),
                 "soil_edges_m": safe(layers.depth_edges_m) if layers else [],
