@@ -47,6 +47,10 @@ EVENT_WIND_FILES = ("wind_1.yaml", "wind_2.yaml")
 # schema and the sequence schema are admitted only together; neither is reachable from a
 # v1/v2 manifest or sequence, and no fourth row exists to append or to drop.
 WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.wtw.v1"
+SHALLOW_WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wtw.v1"
+WTW_INPUT_SCHEMAS = (WTW_INPUT_SCHEMA, SHALLOW_WTW_INPUT_SCHEMA)
+SHALLOW_SOIL_CONTROLS = dict(diffusion_mode="constant", diffusivity_source="nominal_equal_layer_mapping",
+                             bottom_drainage="open_through_base", exposed_bed_infiltration="zero")
 WTW_SEQUENCE_SCHEMA = "masy.bare_wind_water_wind_sequence.v1"
 WTW_EVENT_ROWS = (("wind_1", "wind"), ("water_1", "water"), ("wind_2", "wind"))
 WTW_REQUIRED_FILES = tuple(n for n in REQUIRED_FILES if n not in ("wind.yaml", "null.yaml")) + EVENT_WIND_FILES
@@ -206,8 +210,8 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
     if sha != expected_sha256:
         raise PairedRunError("input", "input manifest does not match its external SHA256")
     record = json.loads(raw)
-    wtw = schema == WTW_INPUT_SCHEMA
-    if (schema not in (INPUT_SCHEMA, CURRENT_INPUT_SCHEMA, WTW_INPUT_SCHEMA)
+    wtw = schema in WTW_INPUT_SCHEMAS
+    if (schema not in (INPUT_SCHEMA, CURRENT_INPUT_SCHEMA, *WTW_INPUT_SCHEMAS)
             or type(record) is not dict or record.get("schema") != schema
             or not {"schema", "files", "genesis", "scenario_kind", "controls"} <= set(record)
             or set(record) - {"schema", "files", "genesis", "scenario_kind", "controls", "provenance"}):
@@ -258,9 +262,13 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
         raise PairedRunError("input", "the wind-water-wind input schema has only the 'wind' scenario")
     controls = record["controls"]
     expected_controls = {"friction_factor"} if schema == INPUT_SCHEMA else {"friction_factor", "hydraulics"}
+    if schema == SHALLOW_WTW_INPUT_SCHEMA:
+        expected_controls.add("soil")
     if type(controls) is not dict or set(controls) != expected_controls:
         raise PairedRunError("input", "controls must hold exactly " + ", ".join(sorted(expected_controls)))
-    if schema in (CURRENT_INPUT_SCHEMA, WTW_INPUT_SCHEMA):
+    if schema == SHALLOW_WTW_INPUT_SCHEMA and controls["soil"] != SHALLOW_SOIL_CONTROLS:
+        raise PairedRunError("soil", "the shallow wind-water-wind profile requires its explicit approved soil controls")
+    if schema in (CURRENT_INPUT_SCHEMA, *WTW_INPUT_SCHEMAS):
         hydraulic = controls["hydraulics"]
         if type(hydraulic) is not dict or type(hydraulic.get("kind")) is not str or len(hydraulic) > 8:
             raise PairedRunError("input", "bounded native hydraulic parameters with an explicit kind required")
@@ -367,7 +375,7 @@ def parse_sequence(raw, scenario_kind, *, input_schema=None, files=None):
         raise PairedRunError("sequence", "every declared sequencing control and the exact schema are required")
     per_event = values["schema"] == PER_EVENT_SEQUENCE_SCHEMA
     wtw = values["schema"] == WTW_SEQUENCE_SCHEMA
-    if wtw != (input_schema == WTW_INPUT_SCHEMA):
+    if wtw != (input_schema in WTW_INPUT_SCHEMAS):
         raise PairedRunError("sequence", "the three-event wind-water-wind sequence and its own input schema are admitted "
                              "only together; a four-event sequence is never truncated and a three-event one never padded")
     declared = () if files is None else tuple(n for n in EVENT_WIND_FILES if n in files)
@@ -578,7 +586,7 @@ def _bits_equal(np, a, b):
 
 # --- native parameter helpers (no physics; values come from the frozen inputs) --------------------
 
-def native_soil_config(root, context, n_cells):
+def native_soil_config(root, context, n_cells, *, bottom_drainage="open"):
     """Parameter-only extraction of the existing three-layer equal-depth soil mapping.
 
     Same Jorn preset/reference hash check, the owning donor-depth law for the
@@ -618,7 +626,7 @@ def native_soil_config(root, context, n_cells):
         latent_theta_saturation=np.array(layers["theta_saturation"]),
         theta_residual=float(layers["theta_residual"][0]), theta_evaporation_stress=p["theta_evaporation_stress"],
         evaporation_factor=p["evaporation_factor"], diffusivity_m2_s=np.array(law.diffusivity_down_m2_s),
-        bottom_drainage="open", matrix_conductivity_mode="texture_ks",
+        bottom_drainage=bottom_drainage, matrix_conductivity_mode="texture_ks",
         latent_saturated_conductivity_m_s=ks[-1], matrix_suction_m=reference["matrix"]["suction_m"],
         matrix_vegetation_factor=reference["matrix"]["local_conductivity_factor"],
         initial_wetting_m=0.0, initial_cumulative_intake_m=0.0, overrides=override, backend="cuda",
@@ -702,9 +710,26 @@ class _Run:
         if np.min(owner.depth_m[mask.reshape(-1)]) < 0.3:
             raise PairedRunError("soil", "the equal nominal-layer diffusion mapping requires the full modeled soil depth")
 
+    def soil_configuration(self, root, context, n_cells):
+        """The historical soil mapping; separately versioned profiles may select native options."""
+        return native_soil_config(root, context, n_cells)
+
+    def validate_water_soil_depth(self, depth):
+        """Historical full-profile guard, also applied before every water occurrence."""
+        import numpy as np
+        if type(depth) is not np.ndarray or depth.shape != (self.mask.size,) or np.any(depth[self.mask.reshape(-1)] < 0.3):
+            raise PairedRunError("soil", "soil became shallower than the admitted equal three-layer mapping (0.3 m)")
+
     def profile_record(self):
         """Extra schedule identity for the result and history provenance. Historical profiles add nothing."""
         return {}
+
+    def water_cumulative(self, native_ledger):
+        """Historical scalar summary, with no geometry-boundary loss folded into storm drainage."""
+        return dict(rain_m3=self.rain_m3, drainage_m3=self.drainage_m3, outlet_export_m3=self.export_m3,
+            outlet_export_m3_exact=_plain(self.water_export_exact),
+            sediment_export_by_class_kg=[float(v) for v in self.sediment_export_exact],
+            sediment_export_by_class_kg_exact=[_plain(v) for v in self.sediment_export_exact])
 
     def __init__(self, out, args, facts, runtime):
         self.out, self.args, self.facts, self.runtime = out, args, facts, runtime
@@ -1001,8 +1026,7 @@ class _Run:
         seq = self.sequence
         head = self.close_outlets(self.lineage.head)
         depth = head.root.host_depth
-        if type(depth) is not np.ndarray or depth.shape != (self.mask.size,) or np.any(depth[self.mask.reshape(-1)] < 0.3):
-            raise PairedRunError("soil", "soil became shallower than the admitted equal three-layer mapping (0.3 m)")
+        self.validate_water_soil_depth(depth)
         before = self.inventory(head.bed)
         start = float(head.t_s)
         self.stage = "water_" + kind
@@ -1319,7 +1343,7 @@ def _prepare(run):
     run.inactive_flat = cp.asarray(~mask.reshape(-1))
     run.vegetation = to_device_tree(vegetation, cp)
     run.static = footprint(run.vegetation, context.fixed_base, context.domain, context.initial_available_fraction)
-    config, soil_law, _reference = native_soil_config(root, context, mask.size)
+    config, soil_law, _reference = run.soil_configuration(root, context, mask.size)
     quota = dict(available_bytes_fn=policy.device_available_bytes_fn, reserve_bytes=policy.device_reserve_bytes,
         memory_budget_bytes=policy.max_device_bytes, host_available_bytes_fn=policy.host_available_bytes_fn,
         host_reserve_bytes=policy.host_reserve_bytes, host_memory_budget_bytes=policy.max_host_bytes)
@@ -1373,6 +1397,8 @@ def _prepare(run):
         # sealed beside the sequence digest, so no four-event record can rebind to it.
         run.restart_identity.update(profile=run.profile, input_schema=manifest["schema"],
                                     sequence_schema=WTW_SEQUENCE_SCHEMA)
+        if manifest["schema"] == SHALLOW_WTW_INPUT_SCHEMA:
+            run.restart_identity["soil_policy"] = dict(SHALLOW_SOIL_CONTROLS)
 
     run.handoff_limits = wh.WindHandoffLimits(max_cells=MAX_CELLS, max_voxels=MAX_VOXELS, max_classes=1,
         max_batch_cells=BATCH_CELLS, max_scan_bytes=MAX_DEVICE_BYTES, max_candidate_bytes=MAX_DEVICE_BYTES,
@@ -1639,9 +1665,7 @@ def _execute(run, run_dir):
         accepted_events=run.accepted, realized_native_clocks=dict(start_s_hex=(0.0).hex(), end_s_hex=float(head.t_s).hex(),
             end_s=float(head.t_s), events=run.accepted),
         water=dict(per_event=per_event, occurrences=run.occurrences,
-            cumulative=dict(rain_m3=run.rain_m3, drainage_m3=run.drainage_m3, outlet_export_m3=run.export_m3,
-                outlet_export_m3_exact=_plain(run.water_export_exact), sediment_export_by_class_kg=water_sediment,
-                sediment_export_by_class_kg_exact=[_plain(v) for v in run.sediment_export_exact]),
+            cumulative=run.water_cumulative(head.ledger),
             native_lifecycle_ledger=_plain(dict(head.ledger))),
         wind=dict(receipts=run.winds, cumulative=dict(
             boundary_export_by_class_kg=[float(v) for v in run.wind_export_exact],

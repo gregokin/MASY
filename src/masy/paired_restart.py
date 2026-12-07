@@ -29,6 +29,8 @@ _EVENTS = ("wind_1", "water_1", "wind_2", "water_2")
 # envelope keeps the four historical events above, byte for byte.
 WTW_PROFILE = "masy.paired_wtw_runner.cuda.v1"
 WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.wtw.v1"
+SHALLOW_WTW_PROFILE = "masy.paired_shallow_wtw_runner.cuda.v1"
+SHALLOW_WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wtw.v1"
 WTW_SEQUENCE_SCHEMA = "masy.bare_wind_water_wind_sequence.v1"
 _WTW_ROWS = (("wind_1", "wind", "wind_1.yaml"), ("water_1", "water", ""), ("wind_2", "wind", "wind_2.yaml"))
 _WTW_EVENTS = tuple(row[0] for row in _WTW_ROWS)
@@ -186,12 +188,20 @@ def schedule_events(value):
         return _EVENTS  # the historical layout check refuses this record
     sequence = setup.get("sequence")
     listed = sequence.get("events") if type(sequence) is dict else None
-    markers = (identity.get("profile") == WTW_PROFILE, identity.get("input_schema") == WTW_INPUT_SCHEMA,
+    families = ((WTW_PROFILE, WTW_INPUT_SCHEMA), (SHALLOW_WTW_PROFILE, SHALLOW_WTW_INPUT_SCHEMA))
+    selected_family = (identity.get("profile"), identity.get("input_schema"))
+    markers = (identity.get("profile") in (WTW_PROFILE, SHALLOW_WTW_PROFILE),
+               identity.get("input_schema") in (WTW_INPUT_SCHEMA, SHALLOW_WTW_INPUT_SCHEMA),
                identity.get("sequence_schema") == WTW_SEQUENCE_SCHEMA,
                type(sequence) is dict and sequence.get("schema") == WTW_SEQUENCE_SCHEMA)
     if not any(markers):
         return _EVENTS
     _require(all(markers), "three-event restart profile/schema markers are incomplete or mixed")
+    _require(selected_family in families, "three-event soil profile and input schema do not match")
+    if selected_family[0] == SHALLOW_WTW_PROFILE:
+        from masy.paired_terrain_runner import SHALLOW_SOIL_CONTROLS
+        _require(identity.get("soil_policy") == SHALLOW_SOIL_CONTROLS,
+                 "shallow-soil restart does not bind the approved native soil policy")
     _require(type(listed) is list and listed == [dict(event_id=a, event_type=b, event_file=c) for a, b, c in _WTW_ROWS],
              "three-event restart schedule is not exactly wind_1, water_1, wind_2")
     _require(identity.get("sequence_sha256") == digest(canonical(sequence)),

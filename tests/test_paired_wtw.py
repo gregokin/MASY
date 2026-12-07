@@ -406,10 +406,16 @@ class SoilGuardTests(unittest.TestCase):
         prepare = inspect.getsource(runner._prepare)
         self.assertIn("run.validate_initial_soil_depth(owner, mask)", prepare)
         self.assertIn("layer_thickness_m=(0.1, 0.1, 0.1)", inspect.getsource(runner.native_soil_config))
-        # The per-occurrence guard before every native water occurrence is untouched.
+        # Historical profiles retain the same guard before every native occurrence.
         water = inspect.getsource(runner._Run.water)
-        self.assertIn("np.any(depth[self.mask.reshape(-1)] < 0.3)", water)
-        self.assertIn("soil became shallower than the admitted equal three-layer mapping (0.3 m)", water)
+        self.assertIn("self.validate_water_soil_depth(depth)", water)
+        self.assertIs(wtw.WtwRun.validate_water_soil_depth, runner._Run.validate_water_soil_depth)
+        self.assertIs(current.CurrentRun.validate_water_soil_depth, runner._Run.validate_water_soil_depth)
+        import numpy as np
+        run = object.__new__(wtw.WtwRun)
+        run.mask = np.array([[True, True]])
+        with self.assertRaisesRegex(PairedRunError, "soil became shallower"):
+            run.validate_water_soil_depth(np.array([0.3, 0.05]))
 
 
 class RestartEnvelopeTests(unittest.TestCase):
