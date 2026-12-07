@@ -1,0 +1,37 @@
+{
+  "schema": "masy.shallow_fixed_bed_qualification.v1",
+  "utc": "2026-12-07T20:45:46.154549+00:00",
+  "scope": "Bounded Dense CUDA computational qualification; full production completion is separate",
+  "source_pair": {
+    "maple": "cac231e92ce963ee749a413be50ae8fd5d0c1e2c",
+    "syrup": "bc5db454956b87406f8f2c0a12869ea3049363e5",
+    "masy": "a7fd0addb2c00d674e2b7d67009c4f63c787ae84",
+    "leaf_unused": "c4a096169136a567f0450d3cce5ba82decea8c61"
+  },
+  "source_lock_sha256": "ca4aa78754d5476196f3c83739c5eef415c761dc1ae9794b56be71f8dcfec214",
+  "native_package_sha256": "8da2e9ad5d853fb2b25f578ac12d0f605f3c15d4ea7d0993c66d48f33b2dccbe",
+  "checks": {
+    "new_native_cpu_numba_refresh_codec": 28,
+    "cuda_component_combinations": 12,
+    "wrapper_control_tests": 78,
+    "observer_mock_tests": 6,
+    "legacy_default_parameter_and_arrays_bitwise_equal": true,
+    "public_cold_three_event_complete": true,
+    "fresh_after_water_restart_executed_only_wind2": true,
+    "bitwise_equal_final_native_arrays": 49,
+    "exact_final_physical_metadata_clocks_accounting": true,
+    "no_water_reset": true,
+    "positive_native_basal_terms": true,
+    "full_domain_initial_preflight_and_cold_restore": true,
+    "bitwise_equal_full_initial_restore_arrays": 49
+  },
+  "source_review": {
+    "core": "Claude ACCEPT plus Root independent inspection/execution",
+    "reporting_fix": "Claude ACCEPT plus Root checks",
+    "task_control_fixes": "Initial Claude findings corrected; Root tests and independent read-only peer ACCEPT; actual subsequent Claude quota retained"
+  },
+  "source_branches_pushed_and_remote_heads_verified": true,
+  "existing_gpu1_changed": false,
+  "scientific_validation_claimed": false,
+  "full_production_physical_completion_claimed": false
+}

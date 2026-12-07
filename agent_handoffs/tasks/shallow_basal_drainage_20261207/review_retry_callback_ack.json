@@ -1,0 +1,10 @@
+{
+  "delivered": true,
+  "utc": "2026-12-07T19:59:36.976034+00:00",
+  "thread_id": "01a1cd67-0f97-7563-a20d-3c46c2168527",
+  "review_session": "52448557-70e3-4868-a4ea-817cab53b55c",
+  "source_freeze_files_verified": 319,
+  "submitted_files_verified": 332,
+  "source_acceptance_requires_root_assessment": true,
+  "physical_completion_claimed": false
+}

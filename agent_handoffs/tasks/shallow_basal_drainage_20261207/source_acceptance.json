@@ -1,0 +1,12 @@
+{
+  "utc": "2026-12-07T20:03:47.252712+00:00",
+  "scope": "Independent source acceptance only; physical coupled acceptance pending",
+  "native_commit": "bc5db454956b87406f8f2c0a12869ea3049363e5",
+  "masy_commit": "a7fd0addb2c00d674e2b7d67009c4f63c787ae84",
+  "syrup_package_sha256": "8da2e9ad5d853fb2b25f578ac12d0f605f3c15d4ea7d0993c66d48f33b2dccbe",
+  "initial_review_session": "52448557-70e3-4868-a4ea-817cab53b55c",
+  "followup_review_session": "0e037424-76b6-48d0-a682-653ef64585e0",
+  "unresolved_blocking_findings": [],
+  "tests": "28 new native CPU/Numba/refresh/codec; 12 actual CUDA components; 78 wrapper/control tests; legacy exact parity; see verification receipts",
+  "production_model_launched": false
+}

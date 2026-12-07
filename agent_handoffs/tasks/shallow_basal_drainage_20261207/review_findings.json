@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "topic": "Complete basal export reporting",
+    "disposition": "Fixed in the explicit shallow profile; persisted native boundary exports and occurrence drainage are separately exposed and summed without mutation; independent follow-up ACCEPT."
+  },
+  {
+    "id": 2,
+    "topic": "Post-restore redundant policy assertion",
+    "disposition": "Existing native manifest hash and exact soil-config/profile/source identity retained; physical restart qualification pending. No confirmed defect."
+  },
+  {
+    "id": 3,
+    "topic": "Historical open-only comments",
+    "disposition": "The new option is explicitly documented in its owning column and dedicated design document; defer unrelated comment cleanup to preserve reviewed source identity."
+  },
+  {
+    "id": 4,
+    "topic": "Redundant equivalent-geometry predicate",
+    "disposition": "Retain explicit mode semantics; no correctness or material allocation effect."
+  },
+  {
+    "id": 5,
+    "topic": "Source-only waiter robustness",
+    "disposition": "Waiter has closed and actual callback delivered. Exact review/launcher exits were reaped; no further source-only waiter attempt is armed. Defer optional future hardening."
+  },
+  {
+    "id": 6,
+    "topic": "Qualified source label in runtime preparer",
+    "disposition": "Invoke only now after Root independent source acceptance/commits; source-qualified status remains distinct from coupled physical acceptance."
+  },
+  {
+    "id": 7,
+    "topic": "Initial cover belongs to genesis",
+    "disposition": "Preserve general native actual-depth support; independently validate authored/saved 5 cm genesis in full preflight."
+  },
+  {
+    "id": 8,
+    "topic": "Basal reporting labels",
+    "disposition": "Clarified event-boundary refresh and wind-handoff wording in the documentation; no code or physical change."
+  }
+]

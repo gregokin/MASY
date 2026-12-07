@@ -1,0 +1,12 @@
+{
+  "utc": "2026-12-07T20:29:49.591775+00:00",
+  "session_id": "4dc88b07-d0c8-47ca-9cc4-6131cbab8f8e",
+  "status": "usage_limit",
+  "reported_message": "You've hit your 5-hour limit \u00b7 resets 4:50pm (America/Los_Angeles)",
+  "reset_utc": "2026-12-08T00:50:00+00:00",
+  "retry_not_before_utc": "2026-12-08T00:52:00+00:00",
+  "reaped": true,
+  "exit_code": 1,
+  "source_acceptance": false,
+  "next": "No Claude retry armed. Core model source accepted; Root verifies known control corrections with tests and an independent read-only peer audit within the existing automatic implementation/review cycle."
+}

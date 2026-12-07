@@ -1,0 +1,15 @@
+{
+  "complete": true,
+  "new_pair_exactly_accepted": true,
+  "old_profile_refuses_new_pair": true,
+  "source_record": {
+    "profile": "native_maple_terrain_20261203_case_latitude_cuda_v1",
+    "maple_commit": "cac231e92ce963ee749a413be50ae8fd5d0c1e2c",
+    "maple_package": "a73ff6e6946d8ff4d7c0b0998c02ae6ce3d9a94da5c0086cdb1afdc9d79f61bc",
+    "syrup_package": "8da2e9ad5d853fb2b25f578ac12d0f605f3c15d4ea7d0993c66d48f33b2dccbe",
+    "bundle_id": "b17e246b4b7fe834dfa470f1f9b3260ceba2ebfd410d4a3ce476e874cc89b503",
+    "case_sha256": "4d88ad3bf87103a844d345952be321409b0d2825e3a7ec4672a77d457782c54a",
+    "latitude": null
+  },
+  "transport_executed": false
+}

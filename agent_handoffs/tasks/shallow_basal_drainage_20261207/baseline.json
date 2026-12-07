@@ -1,0 +1,290 @@
+{
+  "utc": "2026-12-07T18:35:56.892465+00:00",
+  "source": "/home/okin/MASY/agent_handoffs/tasks/upstream_integration_20261203/syrup_worktree",
+  "head": "14e3c3e366a56395eaf59cd1336bad3ee77230e5",
+  "source_changes": "",
+  "parent_task": "thin_bed_wtw_20261207",
+  "scope": "Explicit shallow fixed-bed free drainage extension; exposed bed zero infiltration; source-only author packet. Actual model arrays and forcing excluded.",
+  "files": {
+    "src/maple_syrup/conservation.py": {
+      "sha256": "1072cdade368a76290c8a41162dfeb7a5b60ffaf970a7ede4707635bb3cf1bb1",
+      "bytes": 1904
+    },
+    "src/maple_syrup/floating_boundary_checkpoint_cuda.py": {
+      "sha256": "4a801eef02daf1027461fd56b1d6e757bbe35e20f73457d7f40829394a8b3f6c",
+      "bytes": 110766
+    },
+    "src/maple_syrup/floating_boundary_recovery_cuda.py": {
+      "sha256": "f63532c900b2e170b488dffd49a3e92731c9abc95736195f0e451b888764598b",
+      "bytes": 25582
+    },
+    "src/maple_syrup/floating_checkpoint.py": {
+      "sha256": "568fdf7e2f93765bf7dcf6bf9b81dc5f95b474b4d3f2fb6b5b288fdbbdc7af33",
+      "bytes": 73400
+    },
+    "src/maple_syrup/floating_checkpoint_cuda.py": {
+      "sha256": "6e0e510fc500ed1c2a18be24ac70098bc133c666b700064409f157bdacce0c7d",
+      "bytes": 65039
+    },
+    "src/maple_syrup/floating_context_checkpoint.py": {
+      "sha256": "6df07c9aa04a156ffaa47d6bd7c11ba7a3c44a34f210c47cba335cb932185916",
+      "bytes": 26243
+    },
+    "src/maple_syrup/floating_context_checkpoint_cuda.py": {
+      "sha256": "0ce855b56f93c7c3e5373263e251976939a186e2d8062e3fd4978e52cdd8bbdd",
+      "bytes": 38884
+    },
+    "src/maple_syrup/floating_continued_checkpoint.py": {
+      "sha256": "990c63fbbbdd2340d0e75b807f84b0aedb856a440cda8aac57d0019baad54439",
+      "bytes": 29803
+    },
+    "src/maple_syrup/floating_continued_checkpoint_cuda.py": {
+      "sha256": "c12261ab4731a1b3b82ca757e133d4d997bfe08aa7aea4e662f8fda5626aa9cc",
+      "bytes": 5745
+    },
+    "src/maple_syrup/floating_event_refresh.py": {
+      "sha256": "654dda5973269140a4fb3def2ad8066e59c7818d363659683030b852b2762f6e",
+      "bytes": 12999
+    },
+    "src/maple_syrup/floating_event_refresh_cuda.py": {
+      "sha256": "26e00bd30798e2ec5204c8059441d379b9dfba2e586f4e2283f605fbe4132efc",
+      "bytes": 21524
+    },
+    "src/maple_syrup/floating_held_context.py": {
+      "sha256": "e2c0d60a805fab119287b41035201c071d4a620306e77b515a4f4f44fa39b338",
+      "bytes": 61656
+    },
+    "src/maple_syrup/floating_held_context_cuda.py": {
+      "sha256": "e233dee0243908769980875f909a67088ad8693adfdcdefc93fcd54c41f01c5e",
+      "bytes": 20266
+    },
+    "src/maple_syrup/floating_lifecycle_checkpoint.py": {
+      "sha256": "398d82cf8caeb45de8881db3fb7e4691a438070d6bcf01fa3f6e9ba595356256",
+      "bytes": 34350
+    },
+    "src/maple_syrup/floating_lifecycle_checkpoint_cuda.py": {
+      "sha256": "dc093464c994e7a0d2d0416f24a26ab1799bec19b99cf2229867adeef10c8d98",
+      "bytes": 38812
+    },
+    "src/maple_syrup/floating_matrix_infiltration.py": {
+      "sha256": "7c0b45c18fc4b99181778be90044d6ea6269e4bde8cc3c540e78aa9cc73f8536",
+      "bytes": 39106
+    },
+    "src/maple_syrup/floating_matrix_infiltration_cuda.py": {
+      "sha256": "97e62e6c108b1e4e058eb7bbeb43835abdb31d2caa4227b1bb869e565a69f215",
+      "bytes": 12548
+    },
+    "src/maple_syrup/floating_pond.py": {
+      "sha256": "2bf0260b06adcfbe30aead403ab24c1ddc682e4011b6c13bec10354c427ea837",
+      "bytes": 70612
+    },
+    "src/maple_syrup/floating_pond_cuda.py": {
+      "sha256": "42cb22e7c5d1af4f297260c68e2dcc8747936a4d3bf63657be016109b37cf9fc",
+      "bytes": 22856
+    },
+    "src/maple_syrup/floating_resume.py": {
+      "sha256": "0be0986ffb843aa1a5af7245a322d074fda08a03b8843f9c116ed8caecc67af0",
+      "bytes": 34581
+    },
+    "src/maple_syrup/floating_resume_cuda.py": {
+      "sha256": "a4674a1dbe744693782b042415b7c4c4ad716c99f621cbadc99f62ef2b454523",
+      "bytes": 14457
+    },
+    "src/maple_syrup/floating_soil_layers.py": {
+      "sha256": "e44af57738d8acaba77848b489766f56dfc7df5d583c7abe1e6e7afd4f69450a",
+      "bytes": 88827
+    },
+    "src/maple_syrup/floating_soil_layers_cuda.py": {
+      "sha256": "4108c3da73c82209f07c73f04e5a3606748a72c467492b244e54dc995df0fd49",
+      "bytes": 25241
+    },
+    "src/maple_syrup/floating_soil_layers_numba.py": {
+      "sha256": "a4b7cde6ffc70242d4d52c8259b1ba2f37ecba387997fe26a33f290b0471b593",
+      "bytes": 4028
+    },
+    "src/maple_syrup/floating_wind_handoff.py": {
+      "sha256": "15194445f89919f3706f361980a56aac31f2ba1c460d5caaa2c557fa97c09c33",
+      "bytes": 71759
+    },
+    "src/maple_syrup/floating_wind_handoff_cuda.py": {
+      "sha256": "be6fd16c86775d570259ddcc22d12285fee3b534c473662eb680b9780b5e41f7",
+      "bytes": 45942
+    },
+    "src/maple_syrup/native_floating_recovery_cuda.py": {
+      "sha256": "8a58a253e9591b2f6690715b71d536e042bff16375e4d6c13ba781f03bf919a3",
+      "bytes": 7536
+    },
+    "src/maple_syrup/native_floating_soil.py": {
+      "sha256": "0b261feae6fc024da10ef3d6aabb3139889948d96734f282c7445344479105a0",
+      "bytes": 105336
+    },
+    "src/maple_syrup/native_floating_soil_cuda.py": {
+      "sha256": "639e4d4be14caf813d9b5285f129a6dbbb641203f159f0fd789a62323d8af14f",
+      "bytes": 29594
+    },
+    "src/maple_syrup/soil_profile_texture.py": {
+      "sha256": "9fcb81ae1caa51366de83852c20db4434a357051ead6a124972402caa3da4c0f",
+      "bytes": 71640
+    },
+    "src/maple_syrup/soil_texture_properties.py": {
+      "sha256": "eca32bc3de0e1570cdea12e32bd7dd3372aebb12015afd9403c31d25d2deec2f",
+      "bytes": 51876
+    },
+    "src/maple_syrup/subsurface.py": {
+      "sha256": "bd50377ed2eea80e29bbb96fe290f33af8a78427b1c0de38134f049a2cb80dfa",
+      "bytes": 95532
+    },
+    "src/maple_syrup/subsurface_cuda.py": {
+      "sha256": "8c80986468e046984aacd9a768391034e5aae65b654fe543d99f90ccf2712b76",
+      "bytes": 32797
+    },
+    "src/maple_syrup/subsurface_cuda_floating.py": {
+      "sha256": "fc2dbd380acd131fb2662901189b5967e3e55f0f19bfd6e79bbac0c1691d07c3",
+      "bytes": 28798
+    },
+    "src/maple_syrup/subsurface_cuda_spatial.py": {
+      "sha256": "2662eb3f8e05faca2c7815b2ef669ff9969ac8c3e6ae9d92fb2cf6b8ffc33ec3",
+      "bytes": 24981
+    },
+    "src/maple_syrup/subsurface_numba.py": {
+      "sha256": "d3d39ddfb71e563adb6513496ffcac6fa75d459de56632cbcb2e858fe1c85226",
+      "bytes": 45054
+    },
+    "tests/phase2_floating_column/conftest.py": {
+      "sha256": "29529f1adda34957fd96b15c13d3ea8ed6bfa8cf1443b86f4534766e23582d80",
+      "bytes": 1981
+    },
+    "tests/phase2_floating_column/hostresident.py": {
+      "sha256": "a3c77237ff2c130930c50f8524a9e94aca69a03974becc5056c677ac78247026",
+      "bytes": 6736
+    },
+    "tests/phase2_floating_column/test_cuda_resident_host.py": {
+      "sha256": "c6739b55cd9656f73b1fdbda35b166ad37904174e2d34bc2728d559c1db90caf",
+      "bytes": 45541
+    },
+    "tests/phase2_floating_column/test_cuda_source_host_check.py": {
+      "sha256": "703067695e173e3a6e03a104087d153e7fd779000a0dad1a96dbc2b87124740c",
+      "bytes": 13841
+    },
+    "tests/phase2_floating_column/test_floating_column.py": {
+      "sha256": "7f31c897d8c3ca7fe4eac20afde0c5898ebf3c7104dd76d721cb771885c961d1",
+      "bytes": 27283
+    },
+    "tests/phase2_floating_column/test_gpu_definitions.py": {
+      "sha256": "0a4a64f4e099e24a961c09d5d33fd523426146b141a90ef68192973961e25eb9",
+      "bytes": 11484
+    },
+    "tests/phase2_floating_column/test_root_controls.py": {
+      "sha256": "5d4b4720abd00d5ed8b4bfd78fea57a175eba5aa9a8bdff4296361e8f97cfb2f",
+      "bytes": 5926
+    },
+    "tests/phase2_floating_intake_withdrawal/builders.py": {
+      "sha256": "121df6bd1f086aad3094f308dc3912f6926b4e4ddb24357743d1d798d6ca0237",
+      "bytes": 2129
+    },
+    "tests/phase2_floating_intake_withdrawal/conftest.py": {
+      "sha256": "f76e0bc9e36c8c6db654d0b88073ec99f069b61b344e94d3cd97a82dcef9dc2a",
+      "bytes": 2792
+    },
+    "tests/phase2_floating_intake_withdrawal/hostd2.py": {
+      "sha256": "dccdf181a0b2ad9684f942549cf715513e12ad78ded9fc2718801e82ee1473d8",
+      "bytes": 4065
+    },
+    "tests/phase2_floating_intake_withdrawal/test_cpu_equivalence_and_conservation.py": {
+      "sha256": "e631caf39d69f747e26c94ebee53a60bcf0ae0737cdf9f74f2b36c1089f4b2db",
+      "bytes": 6406
+    },
+    "tests/phase2_floating_intake_withdrawal/test_cuda_matrix_host.py": {
+      "sha256": "f719cafc9c3653056fe849f608f009dce3c52e0c74d51d85dab6ef916cf55b54",
+      "bytes": 9545
+    },
+    "tests/phase2_floating_intake_withdrawal/test_cuda_preferential_host.py": {
+      "sha256": "9415fa576261d05a58c1378804738ea7017fc418da9177a21d024a8cb27a4e9f",
+      "bytes": 8861
+    },
+    "tests/phase2_floating_intake_withdrawal/test_cuda_withdrawal_host.py": {
+      "sha256": "0cddfa3284027e9e49a224bafa1d1e4db78fa5143e60e8463e9bcf1f79ab7592",
+      "bytes": 5634
+    },
+    "tests/phase2_floating_intake_withdrawal/test_gpu_definitions.py": {
+      "sha256": "c0a1ccd83b671139aa73cc99b2589b1e7c8298929677b6840c6c57eba15f9bb0",
+      "bytes": 12587
+    },
+    "tests/phase2_floating_intake_withdrawal/test_matrix.py": {
+      "sha256": "410b6e1b9a288b389b69bdc456567accc0e609b1e26292b00856aaae675da13e",
+      "bytes": 9468
+    },
+    "tests/phase2_floating_intake_withdrawal/test_preferential.py": {
+      "sha256": "19f3a1a7758cc0be9b69a2e2bdccc3d7f11f58eb9e7f8b6434000e4848c4ae1e",
+      "bytes": 6959
+    },
+    "tests/phase2_floating_intake_withdrawal/test_withdrawal.py": {
+      "sha256": "3ab0444d47d3d93625e64dd0242f5bc3413f3379e401cbb94ba52da23c2d1499",
+      "bytes": 4380
+    },
+    "tests/phase2_native_floating_soil/builders.py": {
+      "sha256": "2231c596cb0bc82553dce4ef3444aeeadafaca4c56f7a6d4a5e87bc48cac8dd1",
+      "bytes": 3847
+    },
+    "tests/phase2_native_floating_soil/conftest.py": {
+      "sha256": "f081e82d493f4c3bf1d6edd537fda704597291b53ac157f5702e830514e989fe",
+      "bytes": 94
+    },
+    "tests/phase2_native_floating_soil/test_native_refresh.py": {
+      "sha256": "6b36427001b083bc048486c991891f1fb53cd963ec28cb7929c3f5c00b14b5a7",
+      "bytes": 48968
+    },
+    "tests/phase2_native_floating_soil/test_native_sr33.py": {
+      "sha256": "400683e61363ae7d348426f04578379558806edc6f334dbdd61559d508cbe6c3",
+      "bytes": 10532
+    },
+    "tests/phase2_native_floating_soil/test_supplied_final.py": {
+      "sha256": "22058e80c0a08a8c572684807abef09e93a43bf303e3e20d9b70a00f75b34b38",
+      "bytes": 3461
+    },
+    "tests/subsurface/column_cases.py": {
+      "sha256": "2943c3283de8948d4835aee7f6e720617790c3e2ba2955e25cb4c349cb3aa682",
+      "bytes": 3684
+    },
+    "tests/subsurface/conftest.py": {
+      "sha256": "a300ba3682e53bd3efa6740f2e4dffeb0aed20a520529a7f0742e30be8fdf8ad",
+      "bytes": 716
+    },
+    "tests/subsurface/test_cuda.py": {
+      "sha256": "9a348ce5fbfcc579b30bfd45f836c28a28f935d2eb3f3e6e7bef723fb7f71dbc",
+      "bytes": 13028
+    },
+    "tests/subsurface/test_diffusion.py": {
+      "sha256": "b36a2e856a6740b5b8bfa8d768a8e42e856a521c9714b65d3576d6ba21549485",
+      "bytes": 8875
+    },
+    "tests/subsurface/test_evaporation.py": {
+      "sha256": "e2c91eea4cd3cccf57fb215e5b1140b35424d6869b7a0246146871b6ce595b4f",
+      "bytes": 4131
+    },
+    "tests/subsurface/test_layers.py": {
+      "sha256": "d77b28a9872c4081071b598774bfc5dbfb4892d23fd0968b3b9bd0572a382f91",
+      "bytes": 9706
+    },
+    "tests/subsurface/test_memory.py": {
+      "sha256": "41b43fff1b09b8c89933628b608e2aca55880484e5f32d856b1f0e2ebada30f2",
+      "bytes": 10639
+    },
+    "tests/subsurface/test_numba.py": {
+      "sha256": "77dcb86649efe5b48a0002516fde51435c9354c0d329d7678b169a30f62ab362",
+      "bytes": 7601
+    },
+    "tests/subsurface/test_step_physics.py": {
+      "sha256": "a72daad465a4626408d8755eabe7f7e7b1769f9d7e8d9dac904d9ee6fa9ff4da",
+      "bytes": 11704
+    },
+    "tests/subsurface/test_streaming.py": {
+      "sha256": "12024e0caa841b067dd9943015edad549d6de25697f2e0093940ece710953944",
+      "bytes": 11046
+    },
+    "tests/subsurface/test_transpiration.py": {
+      "sha256": "4227e168bd0b43995c9106bda6b508dcf5eb5085a23494bb07d41f7a88b7cb87",
+      "bytes": 21442
+    }
+  }
+}

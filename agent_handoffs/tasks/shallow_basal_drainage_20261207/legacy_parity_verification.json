@@ -1,0 +1,11 @@
+{
+  "complete": true,
+  "scope": "synthetic legacy open/closed parameter identities and array fingerprints; NumPy and actual compiled Numba",
+  "all_equal": true,
+  "configurations": 10,
+  "default_shared_sources_unchanged": {
+    "subsurface.py": "bd50377ed2eea80e29bbb96fe290f33af8a78427b1c0de38134f049a2cb80dfa",
+    "subsurface_numba.py": "d3d39ddfb71e563adb6513496ffcac6fa75d459de56632cbcb2e858fe1c85226",
+    "subsurface_cuda.py": "8c80986468e046984aacd9a768391034e5aae65b654fe543d99f90ccf2712b76"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "utc": "2026-12-07T19:01:14.224651+00:00",
+  "user_scope": "new 5 cm fixed-relief bed wind-water-wind on GPU0; existing GPU1 scenarios unchanged",
+  "bottom_drainage": "existing above-field-capacity gravity cascade; one-way separately accounted basal export under positive cover",
+  "exposed_bed_infiltration": "zero, explicitly approved",
+  "diffusion": "retain GPU1 fixed coefficients using nominal equal-layer mapping, explicitly approved",
+  "science_choices_pending": false,
+  "full_user_run_started": false,
+  "claude_usage_reset": "2026-12-07T11:50:00-08:00",
+  "claude_retry_not_before": "2026-12-07T19:52:00+00:00",
+  "note": "No automatic start, scheduler or background retry is armed. Root is actively implementing and validating; independent Claude review precedes acceptance/publication."
+}
