@@ -1,0 +1,57 @@
+{
+  "utc": "2026-12-07T01:52:36.481297+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/tripled_rain_pair_20261207/review_packet",
+  "files": {
+    "case_io.py": {
+      "sha256": "5ea8c33b77667b303a6f6dc6426405b950973134faf524a9c9c6969117537ecb",
+      "bytes": 60006
+    },
+    "pipeline.py": {
+      "sha256": "faab9e626244e13c9e9ff0c8380420611298847c06d0ccbda9258030d91e40c8",
+      "bytes": 79009
+    },
+    "reference/launch_scenario.py": {
+      "sha256": "7702345a80bdfc34839aef910ac6c12d53ff42d96269121944d2275da2e3ca81",
+      "bytes": 8263
+    },
+    "reference/paired_current_runner.py": {
+      "sha256": "75b9ad8c1f209879a5dcc3de7270e602781d757117aa922c43d89e2b7a55312b",
+      "bytes": 1807
+    },
+    "reference/paired_restart.py": {
+      "sha256": "4e48fd1951c7987b641d42a7f6292a112b7042ec0c3aff017907e3303a332a54",
+      "bytes": 15688
+    },
+    "reference/paired_terrain_runner.py": {
+      "sha256": "14639e81690168ab495c145c390788ebcd70cae1864efac815841263023d18c3",
+      "bytes": 102618
+    },
+    "reference/serial_controller.py": {
+      "sha256": "6765413ec82b583ccd904a823702409d82865ea5ae9118c97e1df3595e2f80a6",
+      "bytes": 71797
+    },
+    "reference/supervisor.py": {
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    "reference/test_serial_controller.py": {
+      "sha256": "d957f3d5de55efd9b108b80fbe3d8d8c33a2c9a4e5b11042e94b599a1c218b8e",
+      "bytes": 36144
+    },
+    "reference/validate_preflight.py": {
+      "sha256": "77c7c186f710aa482c7d9db14d4ae1fdfa283c9949d6a63b36a9ffaff293922b",
+      "bytes": 9735
+    },
+    "test_pipeline.py": {
+      "sha256": "b3978c20945c5dd5c42f6e2fc67e102b3813df257d4959f25ccd59e9cc407fac",
+      "bytes": 86979
+    }
+  },
+  "prompt_sha256": "9fd14b7778c7f8cb296dea0c07a9ec3a3f70649d92a1780ee6968dfd7ba00fbf",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

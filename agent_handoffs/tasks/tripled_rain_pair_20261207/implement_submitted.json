@@ -1,0 +1,39 @@
+{
+  "utc": "2026-12-07T01:15:26.590803+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/tripled_rain_pair_20261207/author",
+  "files": {
+    "reference/launch_scenario.py": {
+      "sha256": "7702345a80bdfc34839aef910ac6c12d53ff42d96269121944d2275da2e3ca81",
+      "bytes": 8263
+    },
+    "reference/paired_current_runner.py": {
+      "sha256": "75b9ad8c1f209879a5dcc3de7270e602781d757117aa922c43d89e2b7a55312b",
+      "bytes": 1807
+    },
+    "reference/serial_controller.py": {
+      "sha256": "6765413ec82b583ccd904a823702409d82865ea5ae9118c97e1df3595e2f80a6",
+      "bytes": 71797
+    },
+    "reference/supervisor.py": {
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    "reference/test_serial_controller.py": {
+      "sha256": "d957f3d5de55efd9b108b80fbe3d8d8c33a2c9a4e5b11042e94b599a1c218b8e",
+      "bytes": 36144
+    },
+    "reference/validate_preflight.py": {
+      "sha256": "77c7c186f710aa482c7d9db14d4ae1fdfa283c9949d6a63b36a9ffaff293922b",
+      "bytes": 9735
+    }
+  },
+  "prompt_sha256": "b5112fa258ee1f43d112fd225ae32cebd3ddab296ceabb25d1907e8bec091b51",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep",
+    "Write",
+    "Edit"
+  ],
+  "saved_simulation_payloads": false
+}

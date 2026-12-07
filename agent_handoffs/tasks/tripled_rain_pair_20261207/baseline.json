@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-07T01:15:22.920468+00:00",
+  "masy_head": "57158727b3342a15c55ae11987e576f86d41101c",
+  "scope": "Read-only current completion comparison/notification, then one wind-water and one null-water four-event scenario with rain rate1080mm/h; serialGPU1 only",
+  "source_only": true,
+  "reference_sha256": {
+    "reference/serial_controller.py": "6765413ec82b583ccd904a823702409d82865ea5ae9118c97e1df3595e2f80a6",
+    "reference/launch_scenario.py": "7702345a80bdfc34839aef910ac6c12d53ff42d96269121944d2275da2e3ca81",
+    "reference/validate_preflight.py": "77c7c186f710aa482c7d9db14d4ae1fdfa283c9949d6a63b36a9ffaff293922b",
+    "reference/paired_current_runner.py": "75b9ad8c1f209879a5dcc3de7270e602781d757117aa922c43d89e2b7a55312b",
+    "reference/test_serial_controller.py": "d957f3d5de55efd9b108b80fbe3d8d8c33a2c9a4e5b11042e94b599a1c218b8e",
+    "reference/supervisor.py": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa"
+  }
+}
