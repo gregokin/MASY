@@ -43,6 +43,13 @@ EVENT_ROWS = (("wind_1", "wind"), ("water_1", "water"), ("wind_2", "wind"), ("wa
 # input schema may declare these two root names, and only together.
 PER_EVENT_SEQUENCE_SCHEMA = "masy.paired_bare_sequence.v2"
 EVENT_WIND_FILES = ("wind_1.yaml", "wind_2.yaml")
+# Explicit three-event wind -> water -> wind schedule (masy.paired_wtw_runner). The input
+# schema and the sequence schema are admitted only together; neither is reachable from a
+# v1/v2 manifest or sequence, and no fourth row exists to append or to drop.
+WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.wtw.v1"
+WTW_SEQUENCE_SCHEMA = "masy.bare_wind_water_wind_sequence.v1"
+WTW_EVENT_ROWS = (("wind_1", "wind"), ("water_1", "water"), ("wind_2", "wind"))
+WTW_REQUIRED_FILES = tuple(n for n in REQUIRED_FILES if n not in ("wind.yaml", "null.yaml")) + EVENT_WIND_FILES
 
 MAX_MANIFEST_BYTES = 1 << 20
 MAX_INPUT_FILES = 512
@@ -199,7 +206,8 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
     if sha != expected_sha256:
         raise PairedRunError("input", "input manifest does not match its external SHA256")
     record = json.loads(raw)
-    if (schema not in (INPUT_SCHEMA, CURRENT_INPUT_SCHEMA)
+    wtw = schema == WTW_INPUT_SCHEMA
+    if (schema not in (INPUT_SCHEMA, CURRENT_INPUT_SCHEMA, WTW_INPUT_SCHEMA)
             or type(record) is not dict or record.get("schema") != schema
             or not {"schema", "files", "genesis", "scenario_kind", "controls"} <= set(record)
             or set(record) - {"schema", "files", "genesis", "scenario_kind", "controls", "provenance"}):
@@ -207,14 +215,21 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
     files = record["files"]
     if type(files) is not dict or not 0 < len(files) <= MAX_INPUT_FILES:
         raise PairedRunError("input", "a bounded relative-path -> SHA256 file dictionary is required")
-    if any(name not in files for name in REQUIRED_FILES) or not any(type(k) is str and k.startswith("case/") for k in files):
+    if wtw and (any(name not in files for name in WTW_REQUIRED_FILES)
+                or not any(type(k) is str and k.startswith("case/") for k in files)):
+        raise PairedRunError("input", "wind_1.yaml, wind_2.yaml, both soil files, scenario.csv, the regional plane and "
+                             "case/ files are required by the wind-water-wind input schema")
+    if not wtw and (any(name not in files for name in REQUIRED_FILES)
+                    or not any(type(k) is str and k.startswith("case/") for k in files)):
         raise PairedRunError("input", "wind.yaml, null.yaml, both soil files, scenario.csv and case/ files are required")
     # Per-event wind records exist only for the current input schema; an older schema
     # keeps refusing these names below exactly as any other undeclared root path.
     per_event = tuple(n for n in EVENT_WIND_FILES if n in files) if schema == CURRENT_INPUT_SCHEMA else ()
     if per_event and per_event != EVENT_WIND_FILES:
         raise PairedRunError("input", "wind_1.yaml and wind_2.yaml must be declared and hashed together")
-    allowed = REQUIRED_FILES + per_event
+    # The three-event schema declares exactly its own two wind records: a reusable
+    # wind.yaml/null.yaml would be an unused, misleading record and is an unexpected path.
+    allowed = WTW_REQUIRED_FILES if wtw else REQUIRED_FILES + per_event
     total, sequence_raw = 0, None
     for rel, digest in files.items():
         parts = rel.split("/") if type(rel) is str else [""]
@@ -224,7 +239,7 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
         _hex(digest, rel)
         path = root.joinpath(*parts)
         _no_symlink_below(root, path)
-        keep = bool(per_event) and rel == "scenario.csv"
+        keep = (bool(per_event) or wtw) and rel == "scenario.csv"
         got, size, body = _read_regular(path, MAX_INPUT_FILE_BYTES, keep=keep)
         total += size
         if total > MAX_INPUT_TOTAL_BYTES or got != digest:
@@ -239,21 +254,24 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
     _hex(genesis["manifest_sha256"], "genesis manifest sha256")
     if record["scenario_kind"] not in ("wind", "null"):
         raise PairedRunError("input", "scenario_kind must be 'wind' or 'null'")
+    if wtw and record["scenario_kind"] != "wind":
+        raise PairedRunError("input", "the wind-water-wind input schema has only the 'wind' scenario")
     controls = record["controls"]
     expected_controls = {"friction_factor"} if schema == INPUT_SCHEMA else {"friction_factor", "hydraulics"}
     if type(controls) is not dict or set(controls) != expected_controls:
         raise PairedRunError("input", "controls must hold exactly " + ", ".join(sorted(expected_controls)))
-    if schema == CURRENT_INPUT_SCHEMA:
+    if schema in (CURRENT_INPUT_SCHEMA, WTW_INPUT_SCHEMA):
         hydraulic = controls["hydraulics"]
         if type(hydraulic) is not dict or type(hydraulic.get("kind")) is not str or len(hydraulic) > 8:
             raise PairedRunError("input", "bounded native hydraulic parameters with an explicit kind required")
     friction = controls["friction_factor"]
     if type(friction) not in (int, float) or not math.isfinite(friction) or not 0 < friction <= 1000:
         raise PairedRunError("input", "friction_factor must be a plain finite positive number")
-    if per_event:
+    if per_event or wtw:
         # Only the opt-in is parsed here, from the very bytes just hashed: declared per-event
         # records and a sequence that does not consume exactly them are refused together.
-        # Inputs without these names keep the metadata-only validation above.
+        # Inputs without these names keep the metadata-only validation above. The three-event
+        # schema is always parsed: it admits nothing but its own exact three rows.
         parse_sequence(sequence_raw, record["scenario_kind"], input_schema=schema, files=files)
     return root, record, expected_sha256
 
@@ -325,6 +343,10 @@ def parse_sequence(raw, scenario_kind, *, input_schema=None, files=None):
     first wind and ``wind_2.yaml`` for the second. It is admitted only when the caller
     passes the current input schema and a manifest file dictionary declaring both
     records, and only for the ``wind`` scenario. A v1 result is unchanged.
+
+    ``masy.bare_wind_water_wind_sequence.v1`` is the same controls with exactly the
+    three rows wind_1 (``wind_1.yaml``), water_1, wind_2 (``wind_2.yaml``). It and
+    ``masy.paired_bare_inputs.wtw.v1`` are admitted only together.
     """
     if type(raw) is not bytes or len(raw) > MAX_SCENARIO_BYTES or b"\r" in raw or not raw.endswith(b"\n"):
         raise PairedRunError("sequence", "a bounded LF-terminated scenario.csv is required")
@@ -340,14 +362,23 @@ def parse_sequence(raw, scenario_kind, *, input_schema=None, files=None):
                                  "calendar and other undeclared fields are refused")
         values[match.group(1)] = match.group(2)
         index += 1
-    if set(values) != set(_SEQUENCE_KEYS) or values["schema"] not in (SEQUENCE_SCHEMA, PER_EVENT_SEQUENCE_SCHEMA):
+    if set(values) != set(_SEQUENCE_KEYS) or values["schema"] not in (SEQUENCE_SCHEMA, PER_EVENT_SEQUENCE_SCHEMA,
+                                                                      WTW_SEQUENCE_SCHEMA):
         raise PairedRunError("sequence", "every declared sequencing control and the exact schema are required")
     per_event = values["schema"] == PER_EVENT_SEQUENCE_SCHEMA
+    wtw = values["schema"] == WTW_SEQUENCE_SCHEMA
+    if wtw != (input_schema == WTW_INPUT_SCHEMA):
+        raise PairedRunError("sequence", "the three-event wind-water-wind sequence and its own input schema are admitted "
+                             "only together; a four-event sequence is never truncated and a three-event one never padded")
     declared = () if files is None else tuple(n for n in EVENT_WIND_FILES if n in files)
+    if wtw and (declared != EVENT_WIND_FILES or scenario_kind != "wind"
+                or any(n in files for n in ("wind.yaml", "null.yaml"))):
+        raise PairedRunError("sequence", "the wind-water-wind sequence requires the wind scenario and exactly "
+                             "wind_1.yaml and wind_2.yaml hashed in the input manifest")
     if per_event and (input_schema != CURRENT_INPUT_SCHEMA or declared != EVENT_WIND_FILES or scenario_kind != "wind"):
         raise PairedRunError("sequence", "sequence.v2 requires the current input schema, the wind scenario and both "
                              "wind_1.yaml and wind_2.yaml hashed in the input manifest")
-    if not per_event and declared:
+    if not per_event and not wtw and declared:
         raise PairedRunError("sequence", "declared per-event wind records require sequence.v2; sequence.v1 would ignore them")
     out = {}
     for name in ("water_duration_s", "water_intensity_mm_h", "event_chunk_s", "water_movie_interval_s",
@@ -369,7 +400,14 @@ def parse_sequence(raw, scenario_kind, *, input_schema=None, files=None):
     if index >= len(lines) or lines[index] != "event_id,event_type,event_file":
         raise PairedRunError("sequence", "the exact column row event_id,event_type,event_file is required")
     rows = [line.split(",") for line in lines[index + 1:]]
-    if per_event:
+    if wtw:
+        names = iter(EVENT_WIND_FILES)
+        expected = [[eid, kind, next(names) if kind == "wind" else ""] for eid, kind in WTW_EVENT_ROWS]
+        if rows != expected:
+            raise PairedRunError("sequence", "exactly the three rows wind_1 (wind_1.yaml), water_1, wind_2 (wind_2.yaml) "
+                                 "are required; no fourth or zero event exists in this schema")
+        out["schema"] = WTW_SEQUENCE_SCHEMA
+    elif per_event:
         names = iter(EVENT_WIND_FILES)
         expected = [[eid, kind, next(names) if kind == "wind" else ""] for eid, kind in EVENT_ROWS]
         if rows != expected:
@@ -384,6 +422,24 @@ def parse_sequence(raw, scenario_kind, *, input_schema=None, files=None):
             raise PairedRunError("sequence", f"exactly the rows wind_1, water_1, wind_2, water_2 with {wind_file} are required")
     out["events"] = [dict(event_id=r[0], event_type=r[1], event_file=r[2]) for r in rows]
     return out
+
+
+def remaining_events(sequence, next_event_index):
+    """The declared rows still to run after an accepted prefix; never a row outside the schedule."""
+    rows = sequence["events"]
+    if type(next_event_index) is not int or not 0 <= next_event_index <= len(rows):
+        raise PairedRunError("schedule", "the event cursor is outside the declared schedule")
+    return rows[next_event_index:]
+
+
+def schedule_fully_accepted(sequence, accepted):
+    """True only when the accepted events are exactly the validated resolved rows, in order.
+
+    Four rows for every historical sequence, three for the wind-water-wind sequence:
+    a prefix, an extra event or a differently typed event is not a completion.
+    """
+    declared = [(row["event_id"], row["event_type"]) for row in sequence["events"]]
+    return bool(declared) and [(row["event_id"], row["event_type"]) for row in accepted] == declared
 
 
 def prepare_wind_occurrences(root, sequence, files, reader):
@@ -634,6 +690,21 @@ class _Run:
         from maple_syrup.experimental_hydrology import HydraulicControl
         # Historical MASY meaning is explicit even when a newer SYRUP default changes.
         return HydraulicControl(limiter=self.args.hydraulic_limiter, friction_treatment="implicit_quadratic")
+
+    def validate_initial_soil_depth(self, owner, mask):
+        """The admitted soil mapping's depth guard on the freshly initialized native owner.
+
+        Default: the unchanged refusal of any active cell shallower than the equal
+        three-layer 0.3 m mapping. Only a separately reviewed explicit profile may
+        override this; the per-occurrence guard in :meth:`water` is not affected.
+        """
+        import numpy as np
+        if np.min(owner.depth_m[mask.reshape(-1)]) < 0.3:
+            raise PairedRunError("soil", "the equal nominal-layer diffusion mapping requires the full modeled soil depth")
+
+    def profile_record(self):
+        """Extra schedule identity for the result and history provenance. Historical profiles add nothing."""
+        return {}
 
     def __init__(self, out, args, facts, runtime):
         self.out, self.args, self.facts, self.runtime = out, args, facts, runtime
@@ -1256,8 +1327,7 @@ def _prepare(run):
     if args.restart_from is None and args.legacy_wind2_evidence is None:
         owner = nfs.initialize_native_floating_soil(nfs.NativeBed(bed.voxel_column, bed.active_layer, g, context.grain_classes,
             context.mass_resolution_kg, mask), config, initial_relative_saturation=0.25, **quota)
-        if np.min(owner.depth_m[mask.reshape(-1)]) < 0.3:
-            raise PairedRunError("soil", "the equal nominal-layer diffusion mapping requires the full modeled soil depth")
+        run.validate_initial_soil_depth(owner, mask)
     run.sediment = native_sediment(context, cp)
     run.event_control = PondEventControl(backend="cuda", time=ExperimentalControl(
         max_dt_s=0.2, min_dt_s=1 / 1024, max_retries=12, max_steps=MAX_NATIVE_STEPS_PER_CALL),
@@ -1298,6 +1368,11 @@ def _prepare(run):
         run.restart_identity["hydraulic_limiter"] = "donor"
     if hasattr(run, "hydraulic_parameters"):
         run.restart_identity["hydraulics"] = run.hydraulic_parameters["physical"]
+    if run.sequence.get("schema") == WTW_SEQUENCE_SCHEMA:
+        # The three-event schedule is its own restart family: profile and both schemas are
+        # sealed beside the sequence digest, so no four-event record can rebind to it.
+        run.restart_identity.update(profile=run.profile, input_schema=manifest["schema"],
+                                    sequence_schema=WTW_SEQUENCE_SCHEMA)
 
     run.handoff_limits = wh.WindHandoffLimits(max_cells=MAX_CELLS, max_voxels=MAX_VOXELS, max_classes=1,
         max_batch_cells=BATCH_CELLS, max_scan_bytes=MAX_DEVICE_BYTES, max_candidate_bytes=MAX_DEVICE_BYTES,
@@ -1309,9 +1384,11 @@ def _prepare(run):
     run.wind_export_exact, run.wind_input_exact = [Fraction(0)], [Fraction(0)]
     restored_setup = None
     if args.restart_from is not None:
-        from masy.paired_restart import read_restart, restore_restart
+        from masy.paired_restart import check_schedule, read_restart, restore_restart
         envelope, receipts, child = read_restart(args.restart_from, args.restart_sha256,
                                                 expected_identity=run.restart_identity)
+        # The accepted prefix must be a prefix of THIS run's resolved rows, before any native restore.
+        check_schedule(envelope, run.sequence)
         boundary = restore_restart(run, envelope, receipts, child)
         run.next_event_index = envelope["next_event_index"]
         run.parent_restart_sha256 = args.restart_sha256
@@ -1339,7 +1416,7 @@ def _prepare(run):
 
     run.stage = "wind_setup"
     wind_file = "wind.yaml" if kind == "wind" else "null.yaml"
-    per_event = run.sequence.get("schema") == PER_EVENT_SEQUENCE_SCHEMA
+    per_event = run.sequence.get("schema") in (PER_EVENT_SEQUENCE_SCHEMA, WTW_SEQUENCE_SCHEMA)
     # Each row's own frozen file. Under sequence.v1 both rows name the same file, as before.
     run.wind_occurrences = prepare_wind_occurrences(root, run.sequence, manifest["files"],
                                                     seq.SequentialWindOccurrence.read)
@@ -1481,7 +1558,7 @@ def _execute(run, run_dir):
     run.movie = SurfaceHistory(out / "surface_history_LOCAL_ONLY", run.mask, float(run.context.geometry.dx_m),
         provenance=dict(source_lock_sha256=facts["lock_sha256"], input_manifest_sha256=args.inputs_sha256,
             genesis_manifest_sha256=setup["genesis"]["manifest_sha256"], scenario_kind=setup["scenario_kind"],
-            physical_uuid=facts["device"]["physical_uuid"], runner_profile=run.profile),
+            physical_uuid=facts["device"]["physical_uuid"], runner_profile=run.profile, **run.profile_record()),
         max_frames=MOVIE_MAX_FRAMES, max_total_bytes=MOVIE_MAX_TOTAL_BYTES)
     head = run.lineage.head
     run.frame(head.bed, head.surface_depth_m, head.t_s, "initial", None)
@@ -1504,7 +1581,7 @@ def _execute(run, run_dir):
             physical_event_executed=False, checkpoint=ref, epoch=run.restart_epoch))
         return 0
 
-    for row in run.sequence["events"][run.next_event_index:]:
+    for row in remaining_events(run.sequence, run.next_event_index):
         event_id = run.active_event = row["event_id"]
         start = float(run.lineage.head.t_s)
         if row["event_type"] == "wind":
@@ -1537,7 +1614,11 @@ def _execute(run, run_dir):
     expected = [Fraction(float(a)) + i - e - w for a, i, e, w in zip(initial_inventory, run.wind_input_exact,
                                                                     run.wind_export_exact, run.sediment_export_exact)]
     residual = [float(Fraction(float(v)) - x) for v, x in zip(final_inventory, expected)]
-    if len(run.accepted) != 4 or not np.all(np.isfinite(final_inventory)) or any(abs(r) > bound for r in residual):
+    # Every row of the validated resolved schedule, exactly: four for each historical
+    # sequence, three for the wind-water-wind sequence. A prefix is never a completion.
+    if not schedule_fully_accepted(run.sequence, run.accepted):
+        raise PairedRunError("incomplete", "the accepted events are not exactly the declared schedule")
+    if not np.all(np.isfinite(final_inventory)) or any(abs(r) > bound for r in residual):
         raise PairedRunError("accounting", "the accounting-epoch per-class bed/export identity exceeds the summed native bounds")
     again = verify_genesis(json.loads((out / "inputs/input_manifest.json").read_text())["genesis"])
     if again["manifest"]["artifacts"] != setup["genesis"]["artifacts"]:
@@ -1588,6 +1669,7 @@ def _execute(run, run_dir):
         restart_epoch=run.restart_epoch, prefix_accounting_complete=run.restart_epoch["prefix_accounting_complete"],
         last_checkpoint=ref,
         scientific_validation_claimed=False, tests_claimed=False, movie_history_complete=False)
+    result.update(run.profile_record())
     # Preserve truthful native completion even if a final diagnostic write refuses.
     _write_json(out / "physical_result.json", result)
     run.stage = "final_diagnostics"

@@ -24,6 +24,14 @@ MAX_JSON_BYTES = 8 << 20
 MAX_RECEIPTS_BYTES = 8 << 20
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _EVENTS = ("wind_1", "water_1", "wind_2", "water_2")
+# Explicit three-event wind -> water -> wind family. An envelope belongs to it only when
+# its profile, both schemas, exact rows and sequence digest all say so; every other
+# envelope keeps the four historical events above, byte for byte.
+WTW_PROFILE = "masy.paired_wtw_runner.cuda.v1"
+WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.wtw.v1"
+WTW_SEQUENCE_SCHEMA = "masy.bare_wind_water_wind_sequence.v1"
+_WTW_ROWS = (("wind_1", "wind", "wind_1.yaml"), ("water_1", "water", ""), ("wind_2", "wind", "wind_2.yaml"))
+_WTW_EVENTS = tuple(row[0] for row in _WTW_ROWS)
 _STATE_KEYS = frozenset({"accepted", "counters", "rain_m3", "drainage_m3", "export_m3",
     "water_export_exact", "sediment_export_exact", "wind_export_exact", "wind_input_exact"})
 _ENVELOPE_KEYS = frozenset({"schema", "identity", "native", "receipts", "next_event_index", "head",
@@ -163,16 +171,59 @@ def _child(parent, name):
     return p
 
 
+def schedule_events(value):
+    """Event IDs of the schedule an envelope (or its identity/setup/epoch) belongs to.
+
+    The four historical events unless the record carries a wind-water-wind marker.
+    One marker demands all of them: the sealed profile and both schemas in the
+    identity, the exact three rows in ``setup.sequence``, the identity's
+    ``sequence_sha256`` equal to that sequence's canonical digest, and the original
+    full-prefix accounting epoch. A partial or mixed marker set is refused, never
+    read as either schedule.
+    """
+    identity, setup = value.get("identity"), value.get("setup")
+    if type(identity) is not dict or type(setup) is not dict:
+        return _EVENTS  # the historical layout check refuses this record
+    sequence = setup.get("sequence")
+    listed = sequence.get("events") if type(sequence) is dict else None
+    markers = (identity.get("profile") == WTW_PROFILE, identity.get("input_schema") == WTW_INPUT_SCHEMA,
+               identity.get("sequence_schema") == WTW_SEQUENCE_SCHEMA,
+               type(sequence) is dict and sequence.get("schema") == WTW_SEQUENCE_SCHEMA)
+    if not any(markers):
+        return _EVENTS
+    _require(all(markers), "three-event restart profile/schema markers are incomplete or mixed")
+    _require(type(listed) is list and listed == [dict(event_id=a, event_type=b, event_file=c) for a, b, c in _WTW_ROWS],
+             "three-event restart schedule is not exactly wind_1, water_1, wind_2")
+    _require(identity.get("sequence_sha256") == digest(canonical(sequence)),
+             "three-event restart schedule differs from its sealed sequence SHA256")
+    epoch = value.get("epoch")
+    _require(type(epoch) is dict and set(epoch) == {"kind", "prefix_accounting_complete"} and epoch["kind"] == "original"
+             and epoch["prefix_accounting_complete"] is True,
+             "three-event restart requires the original full-prefix accounting epoch")
+    return _WTW_EVENTS
+
+
+def check_schedule(envelope, sequence):
+    """The accepted prefix of a validated envelope must be a prefix of the caller's resolved rows."""
+    rows = [(row["event_id"], row["event_type"]) for row in sequence["events"]]
+    cursor = envelope["next_event_index"]
+    accepted = [(row["event_id"], row["event_type"]) for row in envelope["state"]["accepted"]]
+    _require(tuple(row[0] for row in rows) == schedule_events(envelope),
+             "restart envelope and resolved sequence name different schedules")
+    _require(cursor <= len(rows) and accepted == rows[:cursor], "restart accepted prefix is not a prefix of the schedule")
+
+
 def validate_envelope(value):
     _require(type(value) is dict and set(value) == _ENVELOPE_KEYS and value["schema"] == SCHEMA,
              "unsupported restart envelope")
+    events = schedule_events(value)
     cursor = value["next_event_index"]
-    _require(type(cursor) is int and 0 <= cursor <= len(_EVENTS), "invalid restart cursor")
+    _require(type(cursor) is int and 0 <= cursor <= len(events), "invalid restart cursor")
     state = value["state"]
     _require(type(state) is dict and set(state) == _STATE_KEYS, "invalid restart accounting layout")
     accepted = state["accepted"]
     _require(type(accepted) is list and all(type(v) is dict and set(v) == {"event_id", "event_type", "clocks"}
-             for v in accepted) and [v["event_id"] for v in accepted] == list(_EVENTS[:cursor]),
+             for v in accepted) and [v["event_id"] for v in accepted] == list(events[:cursor]),
              "restart cursor does not match accepted events")
     head = value["head"]
     _require(type(head) is dict and set(head) == {"role", "time_s_hex", "topology_sha256"}
@@ -245,7 +296,11 @@ def save_restart(run, root, *, next_event_index, initial_inventory, setup):
     _require(next_event_index == len(run.accepted), "checkpoint cursor is not the accepted prefix")
     head = run.lineage.head
     _require(type(head).__name__ == "Boundary" and head.role == "boundary", "checkpoint needs accepted native boundary")
-    label = "initial" if next_event_index == 0 else _EVENTS[next_event_index - 1]
+    events = schedule_events(dict(identity=run.restart_identity, setup=setup,
+        epoch=getattr(run, "restart_epoch", {"kind": "original", "prefix_accounting_complete": True})))
+    _require(type(next_event_index) is int and 0 <= next_event_index <= len(events),
+             "checkpoint cursor is outside the schedule")
+    label = "initial" if next_event_index == 0 else events[next_event_index - 1]
     name = f"after_{next_event_index:02d}_{label}"
     closure_history = list(getattr(run, "closure_history", ()))
     saved = native.save_accepted_boundary_checkpoint_cuda(root / (name + ".native"), run.lineage,
