@@ -1,0 +1,67 @@
+{
+  "utc": "2026-12-07T14:50:31.863963+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/thin_bed_wtw_20261207/author",
+  "files": {
+    "reference/supervisor.py": {
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    "src/masy/gpu_contract.py": {
+      "sha256": "4ccd8fd62e8b171cf978a68b7c8cb56200b8a48616c90c8c186817a7fd4222ab",
+      "bytes": 6882
+    },
+    "src/masy/paired_current_runner.py": {
+      "sha256": "75b9ad8c1f209879a5dcc3de7270e602781d757117aa922c43d89e2b7a55312b",
+      "bytes": 1807
+    },
+    "src/masy/paired_current_wind.py": {
+      "sha256": "e660aee804539861c0b6889444d7c8a4fd0a34978b4337a4d86c6001134b3a64",
+      "bytes": 1526
+    },
+    "src/masy/paired_restart.py": {
+      "sha256": "4e48fd1951c7987b641d42a7f6292a112b7042ec0c3aff017907e3303a332a54",
+      "bytes": 15688
+    },
+    "src/masy/paired_terrain_runner.py": {
+      "sha256": "14639e81690168ab495c145c390788ebcd70cae1864efac815841263023d18c3",
+      "bytes": 102618
+    },
+    "src/masy/sequential_movies.py": {
+      "sha256": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a",
+      "bytes": 8215
+    },
+    "src/masy/sequential_terrain_cuda.py": {
+      "sha256": "91a56d549b085d0725f3bcabc53a3e3c084ee5225bd45083af84abbe2aed2aa3",
+      "bytes": 8222
+    },
+    "src/masy/triplet_current_terrain_runtime.py": {
+      "sha256": "0b0852459fc5e7afc4f500900d0549966a4b77b8a7fca6e8eb15a21679951f5f",
+      "bytes": 4326
+    },
+    "tests/test_paired_current.py": {
+      "sha256": "bb260bf4999aeecbc6cf3549434d2af3d919a11dc103c2d2db99b22ea36a3d90",
+      "bytes": 3565
+    },
+    "tests/test_paired_event_wind.py": {
+      "sha256": "fa13b5c3b934d56c992d560ee448035f67d02429a190e63226129b7fdfce818c",
+      "bytes": 30994
+    },
+    "tests/test_paired_restart.py": {
+      "sha256": "162ef19644813f2402e71fe104c277301a0557bce764aea4bf140b331212df82",
+      "bytes": 5689
+    },
+    "tests/test_paired_sequence.py": {
+      "sha256": "439cad9c89c7554ce608712c288a8ae2399ea27209e739ae256d12c698029ee4",
+      "bytes": 3262
+    }
+  },
+  "prompt_sha256": "f23352049680ced6b565d6f04e2ac59c762a0735670cb4d14cb482d5d2bff735",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep",
+    "Write",
+    "Edit"
+  ],
+  "saved_simulation_payloads": false
+}

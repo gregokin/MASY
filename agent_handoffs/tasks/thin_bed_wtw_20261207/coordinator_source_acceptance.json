@@ -1,0 +1,23 @@
+{
+  "utc": "2026-12-07T15:23:08.189988+00:00",
+  "accepted_source_only": true,
+  "parent_commit": "85e72476a49e6ca176499849aa24c7b70105d344",
+  "review_session": "868bfa29-4d48-4aeb-a9de-bb8067043e3d",
+  "cpu_tests": 71,
+  "source_sha256": {
+    "src/masy/paired_terrain_runner.py": "f65b537ea6e53067084fda99f9775afc195a840d631ec73fc6c5b272ff39f7a4",
+    "src/masy/paired_restart.py": "7871328125bed41d94832bae9515337235fcd87a1f36a1d4ef1230a4598ef174",
+    "src/masy/paired_wtw_runner.py": "296e044fc5714c648fbe629393ce87ec367e6fb85ea0d05e2ea1235598b2596f",
+    "controls/supervisor_wtw.py": "109f231f8e8128bb30a1269ff7ce84168d13bf26780e69724eb47cf8bbc7c734",
+    "tests/test_paired_wtw.py": "2edd7337a8c68bd68d08991dfe762f1d72bc23740e97a0eb4b877616e92704b0",
+    "tests/test_supervisor_wtw.py": "554ce417303ade76a788cc0eb5ece84965167062b0b06d23a77f2b3cf72d0217"
+  },
+  "scope": "New explicit three-event schedule/restart/guard only; original fullsoil guards intact; not shallow-soil admission or GPU transport qualification",
+  "nonblocking_dispositions": {
+    "guard_config_race": "Operationally freeze configuration read-only in private directory before launch; no concurrent control edits; separate model argument paths, all pinned. Check adapter receipt plus native terminal receipt/config hash.",
+    "provenance": "SurfaceHistory supports nested JSON; verified source",
+    "genesis_runtime_entry": "A separate already-qualified current-entry preprocessing lock was used; no WTW entry mismatch.",
+    "source_qualification": "Qualified status only means accepted source/ABI/device metadata; real native3-event execution to be qualified separately.",
+    "regional_plane": "New native fit_initial/boundary reference derived from this new initial surface; refit explicitly recorded; no reuse of old modifiers."
+  }
+}

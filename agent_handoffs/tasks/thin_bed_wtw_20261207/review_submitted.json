@@ -1,0 +1,89 @@
+{
+  "utc": "2026-12-07T15:06:16.354043+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/thin_bed_wtw_20261207/review_packet",
+  "files": {
+    "baseline/paired_restart.py": {
+      "sha256": "4e48fd1951c7987b641d42a7f6292a112b7042ec0c3aff017907e3303a332a54",
+      "bytes": 15688
+    },
+    "baseline/paired_terrain_runner.py": {
+      "sha256": "14639e81690168ab495c145c390788ebcd70cae1864efac815841263023d18c3",
+      "bytes": 102618
+    },
+    "build_genesis.py": {
+      "sha256": "df08e7798c93f41e52447d16876fba842d4bb4658e0a94b59ced0796c1295b16",
+      "bytes": 8791
+    },
+    "controls/supervisor_wtw.py": {
+      "sha256": "109f231f8e8128bb30a1269ff7ce84168d13bf26780e69724eb47cf8bbc7c734",
+      "bytes": 11175
+    },
+    "prepare_runtime.py": {
+      "sha256": "7695b6cef20c0532677c9515e5fe13e2a14dfd2596403eb0bf862944ebca1982",
+      "bytes": 1903
+    },
+    "prepare_scene.py": {
+      "sha256": "c7e3c983e6029ddc5c92ea91b394d2f5c1fe03f7a6d7b73f98555c6f6370b271",
+      "bytes": 7522
+    },
+    "reference/avalanche_initialization.py": {
+      "sha256": "01885b55b1dd21d638f8a0ffb3f6b5a40bb7686d5e46fb07f6d2be4e35e98135",
+      "bytes": 51811
+    },
+    "reference/relaxation_cuda.py": {
+      "sha256": "47732f644d7ffba231a28eeadb8edda57408b3241b3f97af9485ad104b912fd8",
+      "bytes": 8989
+    },
+    "reference/supervisor.py": {
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    "render_scene_preview.py": {
+      "sha256": "590f82e2b64a8ee5a176ae505c4d662ad6db4d28c88daf04528ede2c9de354be",
+      "bytes": 1728
+    },
+    "src/masy/gpu_contract.py": {
+      "sha256": "4ccd8fd62e8b171cf978a68b7c8cb56200b8a48616c90c8c186817a7fd4222ab",
+      "bytes": 6882
+    },
+    "src/masy/paired_current_runner.py": {
+      "sha256": "75b9ad8c1f209879a5dcc3de7270e602781d757117aa922c43d89e2b7a55312b",
+      "bytes": 1807
+    },
+    "src/masy/paired_current_wind.py": {
+      "sha256": "e660aee804539861c0b6889444d7c8a4fd0a34978b4337a4d86c6001134b3a64",
+      "bytes": 1526
+    },
+    "src/masy/paired_restart.py": {
+      "sha256": "7871328125bed41d94832bae9515337235fcd87a1f36a1d4ef1230a4598ef174",
+      "bytes": 19208
+    },
+    "src/masy/paired_terrain_runner.py": {
+      "sha256": "f65b537ea6e53067084fda99f9775afc195a840d631ec73fc6c5b272ff39f7a4",
+      "bytes": 108133
+    },
+    "src/masy/paired_wtw_runner.py": {
+      "sha256": "296e044fc5714c648fbe629393ce87ec367e6fb85ea0d05e2ea1235598b2596f",
+      "bytes": 4256
+    },
+    "src/masy/triplet_current_terrain_runtime.py": {
+      "sha256": "0b0852459fc5e7afc4f500900d0549966a4b77b8a7fca6e8eb15a21679951f5f",
+      "bytes": 4326
+    },
+    "tests/test_paired_wtw.py": {
+      "sha256": "2edd7337a8c68bd68d08991dfe762f1d72bc23740e97a0eb4b877616e92704b0",
+      "bytes": 36257
+    },
+    "tests/test_supervisor_wtw.py": {
+      "sha256": "554ce417303ade76a788cc0eb5ece84965167062b0b06d23a77f2b3cf72d0217",
+      "bytes": 17366
+    }
+  },
+  "prompt_sha256": "e498f70c774c6bc4fba426ae7e9476d71dc854dcef6ffebea6841ed23645c779",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

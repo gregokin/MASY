@@ -1,0 +1,14 @@
+{
+  "avalanche_initialization.py": {
+    "original": "/home/okin/MASY/agent_handoffs/tasks/paired_wind_water_relaxed_20261130/accepted_source/avalanche_initialization.py",
+    "sha256": "01885b55b1dd21d638f8a0ffb3f6b5a40bb7686d5e46fb07f6d2be4e35e98135"
+  },
+  "relaxation_cuda.py": {
+    "original": "/home/okin/MASY/agent_handoffs/tasks/paired_rotated_crop_runs_20261201/relaxation_cuda.py",
+    "sha256": "47732f644d7ffba231a28eeadb8edda57408b3241b3f97af9485ad104b912fd8"
+  },
+  "supervisor.py": {
+    "original": "/home/okin/MASY/agent_handoffs/tasks/per_event_supervision_20261201/controls/supervisor.py",
+    "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa"
+  }
+}

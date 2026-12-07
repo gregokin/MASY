@@ -1,0 +1,14 @@
+{
+  "scope": "Native three-event orchestration on short synthetic full-soil control; no thin-soil coupled or scientific qualification",
+  "source_commit": "7ca7c62a0d215544f737cfcc26ddf07da9d4aabd",
+  "code_lock_sha256": "de72e6a4ad617ea428f8988487d1a094399a9d7d994c0e1247230e1688113bb8",
+  "physical_gpu_uuid": "GPU-5c8bd3d4-2885-82c6-a0f0-ad2b7f87b871",
+  "cpu_tests": 71,
+  "independent_review": "ACCEPT",
+  "native_three_events_complete": true,
+  "restart_after_water1_executes_only_wind2": true,
+  "bitwise_equal_saved_arrays": 49,
+  "native_metadata_clocks_accounting_equal": true,
+  "user_5cm_coupled_case_started": false,
+  "scientific_diffusion_choice_pending": true
+}

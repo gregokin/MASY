@@ -1,0 +1,22 @@
+{
+  "utc": "2026-12-07T14:43:15.798204+00:00",
+  "primary_head": "974a65ea47acc76c42de447af5882b6b46d98a9f",
+  "sources": {
+    "maple": {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/upstream_integration_20261203/maple_worktree",
+      "head": "cac231e92ce963ee749a413be50ae8fd5d0c1e2c",
+      "tracked_changes": ""
+    },
+    "syrup": {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/upstream_integration_20261203/syrup_worktree",
+      "head": "14e3c3e366a56395eaf59cd1336bad3ee77230e5",
+      "tracked_changes": ""
+    },
+    "masy": {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/west_east_scenario_20261205/masy_worktree",
+      "head": "85e72476a49e6ca176499849aa24c7b70105d344",
+      "tracked_changes": ""
+    }
+  },
+  "scope": "Fresh native bed initialization + new explicit 3-event orchestration profile; no wind/water physics changes or existing run/source/guard/control updates"
+}
