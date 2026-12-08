@@ -8,6 +8,8 @@ import math
 from pathlib import Path
 import platform
 import socket
+import threading
+import uuid
 import zipfile
 
 import yaml
@@ -17,6 +19,7 @@ from .documents import (FILES, REQUIRED_FILES, MODES, GuiError, canonical, parse
                         mode_checked, references, render_edits, asset_name, name_checked)
 from .native import Native
 from .store import Store, digest, now
+from .library import Libraries, copy_case
 
 
 DEFAULT_LIMITS = {
@@ -26,12 +29,14 @@ DEFAULT_LIMITS = {
     "native_timeout_s": 45, "native_memory_bytes": 2_147_483_648,
     "max_native_result_bytes": 8_388_608, "max_source_snapshot_bytes": 67_108_864,
     "max_request_workers": 8, "request_timeout_s": 30, "min_free_disk_bytes": 67_108_864,
+    "max_generated_plants": 10_000, "max_generator_species": 128,
+    "max_schedule_events": 1_000, "max_schedule_intervals": 10_000,
     "yaml_max_depth": 35, "yaml_max_values": 100_000,
 }
 
 
 class Service:
-    def __init__(self, root, roots, import_roots=(), limits=None):
+    def __init__(self, root, roots, import_roots=(), limits=None, library_roots=()):
         self.limits = dict(DEFAULT_LIMITS)
         self.limits.update(limits or {})
         if any(type(v) is not int or v <= 0 for v in self.limits.values()):
@@ -40,11 +45,16 @@ class Service:
         # budgets; their published effective values cannot silently disagree.
         if self.limits["yaml_max_depth"] != 35 or self.limits["yaml_max_values"] != 100_000:
             raise GuiError("limits", "YAML format constraints are depth35/100000values in this schema.")
+        self.lock = threading.RLock()
+        self.library_scope = uuid.uuid4().hex
+        self.libraries = Libraries(root, self.limits, library_roots,
+                                   [*roots.values(), Path(__file__).resolve().parents[2]])
         self.store = Store(root, self.limits)
         self.native = Native(self.store, roots, self.limits)
         self.import_roots = tuple(Path(p).resolve(strict=True) for p in import_roots)
 
     def bootstrap(self):
+        from .schedules import list_schedules
         try:
             caps = self.native.call("capabilities")
             if caps.get("error"):
@@ -53,14 +63,51 @@ class Service:
             caps = dict(manual_parameters=False, native_validation=False, details=[exc.message])
         return dict(schema=SCHEMA, machine=dict(hostname=socket.gethostname(), platform=platform.platform(),
                     location="worker filesystem", store=str(self.store.root)), modes=MODES, limits=self.limits,
+                    library=dict(scope=self.library_scope, path=str(self.store.root),
+                                 roots=[str(p) for p in self.libraries.allowed], format="MSL SQLite library with source assets"),
                     capabilities=caps, cases=self.store.list_cases(), calibrations=self.calibrations(),
                     parameter_sets=self.store.records("parameters"), import_roots=[str(p) for p in self.import_roots],
-                    scope="Case design only. Scheduling, execution, monitoring and results are later phases.")
+                    schedules=list_schedules(self.store),
+                    scope="Case design and sequential schedule authoring only. No job submission, transport, growth, restart or execution qualification.")
+
+    def check_library_scope(self, scope, *, required=False):
+        if (required and not scope) or (scope is not None and scope != self.library_scope):
+            raise GuiError("library_changed", "The selected library changed. Reload this page before saving; your browser draft has not been applied elsewhere.", 409)
+
+    def open_library(self, data):
+        if type(data.get("create", False)) is not bool:
+            raise GuiError("library_create", "Create must be true or false.")
+        source = self.store
+        case_id = data.get("copy_case_id")
+        if case_id:
+            case = source.get(case_id)
+            if type(data.get("base_revision")) is not int or case["revision"] != data["base_revision"]:
+                raise GuiError("revision_conflict", "The case changed; save/reload before copying it to another library.", 409)
+        destination = self.libraries.open(data.get("path"), create=data.get("create", False))
+        copied = None
+        if case_id and destination.root != source.root:
+            copied = copy_case(source, destination, case_id, data["base_revision"])
+        elif case_id:
+            copied = case
+        if destination.root != source.root:
+            native = Native(destination, self.native.roots, self.limits)
+            self.store, self.native = destination, native
+            self.library_scope = uuid.uuid4().hex
+        return {"bootstrap": self.bootstrap(), "case": copied,
+                "note": "The previous library and its cases remain in their original directory."}
+
+    def native_sources_match(self, identities):
+        for name, identity in identities.items():
+            current = self.native.snapshot(name)["identity"]
+            if {k: v for k, v in current.items() if k != "files"} != identity:
+                raise GuiError("native_source_changed", "Native sources changed after preview. Generate/preview again before applying.", 409)
 
     def calibrations(self):
         checks = {}
         for record in self.store.records("calibration_check"):
-            checks.setdefault(record["report_id"], record)
+            previous = checks.get(record["report_id"])
+            if previous is None or record.get("checked_at", "") > previous.get("checked_at", ""):
+                checks[record["report_id"]] = record
         out = []
         for record in self.store.records("calibration"):
             value = dict(record)
@@ -91,7 +138,7 @@ class Service:
         names = ["maple"]
         if mode["water"] and operation in ("validate", "preview"):
             names.append("syrup")
-        if mode["growth"] or "leaf:" in case["files"].get("case.yaml", ""):
+        if mode["growth"] or parse(case["files"].get("case.yaml", "{}")).get("vegetation", {}).get("leaf"):
             names.append("leaf")
         report_path = None
         if calibration_id:
@@ -103,6 +150,13 @@ class Service:
             result = self.native.call(operation, case_path=path, mode=case["mode"], report_path=report_path, names=names)
         if result.get("error"):
             raise GuiError("native_refused", result["error"], 422)
+        if operation == "validate":
+            from .schedules import binding_status
+            result["schedule_status"] = binding_status(self.store, case)
+            result["findings"].extend(result["schedule_status"].get("mode_findings", []))
+            if result["schedule_status"].get("error"):
+                result["findings"].append({"severity": "error", "field": "schedule_binding", "message": result["schedule_status"]["error"]["message"]})
+            result["valid"] = result["valid"] and not result["schedule_status"].get("mode_findings") and not result["schedule_status"].get("error")
         result["input_identity"] = digest(canonical({"mode": case["mode"], "files": case["files"], "assets": case["assets"]}))
         return result
 
@@ -209,6 +263,10 @@ class Service:
                 z.write(path / name, name)
             for asset in case["assets"]:
                 z.write(path / asset["name"], asset["name"])
+            if case.get("schedule_binding"):
+                from .schedules import resolve_binding
+                schedule, _, _ = resolve_binding(self.store, case["schedule_binding"])
+                z.writestr("msl_schedule.json", canonical(schedule["document"]))
             provenance = {"schema": SCHEMA, "case": case, "exported_at": now(),
                           "purpose": "Authored case, not a compiled landscape or restart checkpoint.",
                           "documents": {k: digest(v.encode()) for k, v in case["files"].items()}}
@@ -393,9 +451,40 @@ class Service:
             parent["lineage"] = lineage
         return self.store.create(name, old["mode"], files=old["files"], assets=old["assets"], parent=parent,
                                  parameter_set_id=old.get("parameter_set_id"), calibration_id=old.get("calibration_id"),
-                                 calibration_application=old.get("calibration_application"))
+                                 calibration_application=old.get("calibration_application"),
+                                 authoring_metadata={k: old[k] for k in ("schedule_binding", "component_origins", "plant_generation") if k in old})
 
     def dispatch(self, method, route, data):
+        with self.lock:
+            return self._dispatch(method, route, data)
+
+    def _dispatch(self, method, route, data):
+        if route.startswith("/api/schedules"):
+            from . import schedules
+            parts = route.strip("/").split("/")
+            if route == "/api/schedules":
+                if method == "GET":
+                    return {"schedules": schedules.list_schedules(self.store)}
+                if method == "POST":
+                    return schedules.create(self, data)
+            if method == "POST" and route == "/api/schedules/preview":
+                return schedules.preview(self, data)
+            if method == "POST" and route == "/api/schedules/parse":
+                return schedules.parse_text(self, data)
+            if len(parts) >= 3:
+                ident, action = parts[2], parts[3:]
+                if not action and method in ("GET", "PUT"):
+                    return schedules.get(self.store, ident) if method == "GET" else schedules.save(self, ident, data)
+                if method == "POST" and action == ["import-events"]:
+                    return schedules.import_events(self, ident, data)
+                if method == "GET" and len(action) == 3 and action[:2] == ["revisions", "page"] and action[2].isdigit() and len(action[2]) < 7:
+                    return schedules.list_revisions(self.store, ident, int(action[2]))
+                if method == "GET" and len(action) == 2 and action[0] == "revisions" and action[1].isdigit() and len(action[1]) < 10:
+                    return schedules.get(self.store, ident, int(action[1]))
+        if method == "POST" and route == "/api/libraries/browse":
+            return self.libraries.browse(data)
+        if method == "POST" and route == "/api/libraries/open":
+            return self.open_library(data)
         if method == "GET" and route == "/api/bootstrap":
             return self.bootstrap()
         if method == "GET" and route == "/api/metadata":
@@ -424,7 +513,8 @@ class Service:
                 old = self.store.get(case_id)
                 return self.store.create(data.get("name", old["name"] + " copy"), old["mode"], files=old["files"], assets=old["assets"],
                                          parent={"case_id": old["id"], "revision_id": old["revision_id"]}, parameter_set_id=old.get("parameter_set_id"), calibration_id=old.get("calibration_id"),
-                                         calibration_application=old.get("calibration_application"))
+                                         calibration_application=old.get("calibration_application"),
+                                         authoring_metadata={k: old[k] for k in ("schedule_binding", "component_origins", "plant_generation") if k in old})
             sub = parts[3:]
             if method == "GET" and len(sub) == 3 and sub[:2] == ["revisions", "page"] and sub[2].isdigit() and len(sub[2]) < 7:
                 return self.store.list_revisions(case_id, int(sub[2]))
@@ -440,6 +530,15 @@ class Service:
                 return self.native_case("preview", self.editable(case_id, data))
             if method == "POST" and action == "parameters":
                 return self.apply_parameters(case_id, data)
+            if method == "POST" and action == "schedule":
+                from .schedules import attach
+                return attach(self, case_id, data)
+            if method == "POST" and action == "schedule/detach":
+                case = self.store.get(case_id)
+                if type(data.get("base_revision")) is not int or case["revision"] != data["base_revision"]:
+                    raise GuiError("revision_conflict", "Reload the case before detaching a schedule.", 409)
+                case.pop("schedule_binding", None)
+                return self.store.save(case, data["base_revision"])
             if method == "POST" and action == "calibration/preview":
                 return self.calibration_preview(case_id, data)
             if method == "POST" and action == "calibration/apply":
@@ -454,4 +553,10 @@ class Service:
                     case["assets"][existing] = assets[0]
                 self.reconcile_calibration(case)
                 return self.store.save(case, data.get("base_revision"))
+            if method == "POST" and action in ("components/preview", "components/apply"):
+                from . import components
+                return (components.preview if action.endswith("preview") else components.apply)(self, case_id, data)
+            if method == "POST" and action in ("plants/catalog", "plants/generate", "plants/apply"):
+                from . import plants
+                return plants.dispatch(self, case_id, action.split("/")[1], data)
         raise GuiError("route", "Unknown Phase 1 API operation.", 404)

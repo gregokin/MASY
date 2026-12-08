@@ -1,0 +1,51 @@
+**Verdict: ACCEPT**
+
+I only read the files in the packet and ran nothing, so passing tests were not taken as proof. I read `followup.diff` and checked it against the code around it: `plants.py`, `components.py:120-208`, `library.py:97-144`, `service.py` (`native_case`/`check_refs`/`reconcile_calibration`/`apply_parameters`/`calibration_apply`/`variant`) and `store.py` (`create`/`save`/`record`).
+
+## Fixes from the previous review
+
+**F1 (generation id now includes `library_scope`): resolved.**
+- `service.library_scope` is a random `uuid4().hex`. It is set when a `Service` is created (`service.py:49`) and set again on library open (`service.py:95`). So a regeneration after a worker restart or a library switch now gets a new receipt id.
+- Because the id is new, `Store.record` can no longer hand back the old receipt in place of the new one.
+- The generated folder name `source/generated/<id>/` now changes with the scope. The file contents are still stored once, because blobs are keyed by their hash. Nothing is lost.
+- `apply` still refuses an old receipt from a different scope (`plant_stale`), and the new receipt applies.
+- The new test (`test_same_population_can_be_regenerated_and_used_after_worker_restart`) checks four things: different ids, an identical plant layout, the old receipt refused and the new one applied. Same seed gives the same layout, as promised.
+- Including the random scope in the id doesn't expose anything new: the scope was already stored in the receipt.
+
+**F2 (removed the extra `check_refs`): resolved.**
+- The only reference check left is the first line of `native_case` (`service.py:136`). A missing reference raises a `GuiError` there.
+- The `try` at `components.py:170-174` catches that error and turns it into `valid: False, execution_ready: False` with the message as a finding.
+- The plan is still stored. `apply` calls `native_sources_match({})`, which loops over nothing and passes. So the incomplete draft can still be saved, and documents that weren't selected keep their exact original text. The new test checks that `case.yaml` comes back byte-identical.
+- Removing the check opens no safety gap. `stage(case)` only materialises the case's own assets, and the native call is still guarded by the same `check_refs` inside `native_case`.
+
+**F3 (copy keeps calibration and parameter history): resolved.**
+- `calibration_ids` now covers both `calibration_id` and `parent_calibration_id`.
+- `parameter_ids` covers both `parameter_set_id` and `parent_parameter_set_id`, and each parameter set's own `parent_calibration_id` is added.
+- Every calibration's report blob is hash-checked and copied, and the checks for those reports are copied too.
+- `parent.lineage` is built from `Service.VARIANT_LINEAGE_KEYS` exactly as `Service.variant` does it.
+- I checked that the report named in `previous_calibration_application` is always one of the copied calibrations. Bindings only change through `calibration_apply` (which sets that report as `calibration_id`), `apply_parameters` and `reconcile_calibration`, and both of the latter copy the old `calibration_id` into `parent_calibration_id` before moving the application aside. `put` refuses direct binding edits (`service.py:175-177`). So the report is always copied.
+- The test uses an illustrative JSON report only and makes no fit claim.
+
+## Optional fixes O2 and O3: correct
+
+- **O2:** `component_origins["plants"]` moves to `previous_component_origins["plants"]`, merged without overwriting the other components' history.
+- **O3:** Removal now covers the generated file sets named in both `plant_generation` and `previous_plant_generation`. It only matches exact 64-character hex `source/generated/<id>/{plants.csv, plants.metadata.json, species.json}` names. Anything still referenced, plus each referenced CSV's metadata file, is kept.
+  - Imported assets live under `source/imports/`, so they can never match.
+  - The newly applied files can't be removed by accident: their id includes the current `case_revision_id`, which no earlier generation shares, and they are referenced anyway.
+  - Old revisions and stored files are untouched (`store.save` only appends), and the test confirms this.
+  - The order of operations (generate → apply → components import → regenerate → apply) matches `components.py:205-206`, which moves `plant_generation` aside.
+
+## New issues introduced
+
+No consequential defects. One low, optional note:
+
+- **N1 (Low, not blocking).** `Store.create` only accepts the metadata keys `schedule_binding`, `component_origins` and `plant_generation` (`store.py:169`). Both `copy_case` and `variant` pass only those, so the two new keys `previous_plant_generation` and `previous_component_origins` are dropped in a copy or variant.
+  - **Trigger:** generate and apply plants, import plants from another case, make a variant or copy, then generate and apply plants in it.
+  - **Effect:** the generated file set recorded only in `previous_plant_generation` is no longer removed, so the case keeps three extra unused assets (the O3 issue, but only for copies and variants). The history is still in the source revision. Nothing is lost and nothing is wrong.
+  - **Smallest fix if wanted:** add the two `previous_*` keys to the allowed list in `Store.create` and to the key tuples in `variant` and `copy_case`.
+
+## Scope decisions
+
+Deferring O1 and O5 and declining O4 are reasonable for this task. All three refuse truthfully or leave data intact, and none affects correctness. Everything my previous review found correct is unchanged by this diff.
+
+**Conclusion:** F1, F2 and F3 are resolved in the source with matching regression tests. O2 and O3 are correct and keep all old data. The diff makes no new science, physics, execution or GPU claims. I accept the full scoped candidate for authoring-only publication and GUI deployment.

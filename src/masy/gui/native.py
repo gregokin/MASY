@@ -104,15 +104,15 @@ class Native:
             raise GuiError("native_source_changed", f"{name} source changed while resolving validation. Retry with a stable source.", 409)
         return {"path": str(target / ("src" if name != "leaf" else "")), "identity": identity}
 
-    def call(self, operation, *, case_path=None, mode=None, report_path=None, names=None):
+    def call(self, operation, *, case_path=None, mode=None, report_path=None, names=None, payload=None):
         with self.lock:
-            return self._call(operation, case_path=case_path, mode=mode, report_path=report_path, names=names)
+            return self._call(operation, case_path=case_path, mode=mode, report_path=report_path, names=names, payload=payload)
 
-    def _call(self, operation, *, case_path=None, mode=None, report_path=None, names=None):
+    def _call(self, operation, *, case_path=None, mode=None, report_path=None, names=None, payload=None):
         names = names or ["maple"]
         sources = {name: self.snapshot(name) for name in names}
         request = dict(operation=operation, sources=sources, case_path=str(case_path) if case_path else None,
-                       report_path=str(report_path) if report_path else None, mode=mode, limits=self.limits)
+                       report_path=str(report_path) if report_path else None, mode=mode, limits=self.limits, payload=payload)
         with tempfile.TemporaryDirectory(dir=self.store.root / "scratch", prefix="native-") as tmp:
             work = Path(tmp)
             req = work / "request.json"

@@ -1,0 +1,15 @@
+# Actual Claude receipts
+
+- Implementation A: session71dafc4d-f5d0-4452-83f0-d54af85d1140, PID3130080/birth152746580, exit1/reaped after605.99s at actual5-hourquota/reset11:50America/Los_Angeles. No final report. Partial files preserved under implementation_a/source with hashes; no tests claimed.
+- availability_after_reset: exactly one explicit availability probe after the scheduled callback; returned AVAILABLE/exit0. Read its launch/exit/raw stdout receipt.
+- Review a01: sessionc036decf-06ff-4d7b-9771-d25fa34af0e5, PID3572684/birth153254140, exit0/reaped195.69s. REQUEST_CHANGES: Medium null/non-number grain diameter could be entered as metres under µm header; Low stranded pending text on metadata change, stale save wording, no-op unit test. Root fixes and native/browser evidence are in codex_review.md/verification.md.
+- Isolated schedule implementation: session4d6eba56-afcf-4052-8fec-bba14c37dc5f, PID3578891/birth153319088, exit0/reaped456.81s. Changed only schedules.py/test_gui_schedules.py/gui_schedules.md. Claude ran no tests; Root ran and inspected them, then added integration/corrections independently.
+- Review bc01: sessionda646411-e726-41a8-bc7d-edf04d092cdd, PID3593245/birth153390072, exit1/reaped2.10s. Actual output: “You've hit your 5-hour limit · resets4:50pm(America/Los_Angeles)”. Zero source tool calls; this is NOT a review. No quota retries were made after it.
+
+Exact commands/help/session/PID/birth, separate raw stdout/stderr, manifests and exit/reaping are archived per attempt. claude_tool_scope_audit.json confirms A104tool calls, a0147, schedule38, bc010; only allowed Read/Write/Edit/Glob/Grep (review Read/Glob/Grep), all explicit source roots. No Bash, agent, execution, network tool or saved model payload was submitted. Root owns tests and publication; Claude self-reports are not acceptance.
+
+-16:50 availability: exactly ONE probe, session725d948e-ab63-4894-953b-4a3d826b29bf, PID3670147/birth155034639, exit0/reaped2.42s, AVAILABLE. No further availability probe or retry timer.
+- Final01 independent review: session28439c67-3e08-442c-9b64-112ef2f6c296, PID3670293/birth155037057, exit0/reaped226.60s. REQUEST_CHANGES: F1 cross-scope generation receipt, F2 uncaught missing source in component preview, F3 invalidated history omitted on library copy. Root reproduced all3 before fixes.
+- Final02 follow-up: session1417e3ab-e3e8-4cde-bef2-39399bc41629, PID3676500/birth155115624, exit0/reaped70.54s, ACCEPT. All3findings resolved; related O2/O3 accepted, no consequential new defect. Full scoped candidate accepted for authoring-only publication and GUI deployment. Optional N1 preserves previous-generation cleanup metadata only in source revisions across variants/copies; deferred, no data loss.
+
+Source-only tool audit: final0140calls/final0219calls, only Read/Glob/Grep, all within submitted immutable source packets; every submitted hash rechecked unchanged. No actual simulation payload, saved library, array, screenshot or raw payload log was submitted.

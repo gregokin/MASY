@@ -1,0 +1,94 @@
+**Verdict: REQUEST_CHANGES**
+
+The changes mostly look correct. One confirmed defect leaves a core plant-generation workflow stuck with no obvious way out. The fix is small. I read the source only and ran nothing.
+
+## Confirmed findings
+
+### F1. Medium-High: a regenerated plant layout gets permanently refused as "stale" after a worker restart or library switch
+
+**Where:** `candidate/src/masy/gui/plants.py:42-55` (`dispatch`), `plants.py:1962-1967` (`apply`), `store.py:265-271` (`Store.record`).
+
+**What happens:**
+- The receipt id is `digest({case_revision_id, config, catalog, sources})`. That does not include `library_scope`, but the stored receipt does, and `apply` refuses a receipt whose scope doesn't match the current one.
+- `Store.record` keeps the first record with a given id: if the id already exists it returns the old record and doesn't save the new one. `dispatch` ignores what it returns.
+
+**How to trigger it:**
+1. Generate plants at revision R and close without choosing "Use plants". The receipt is saved with scope S1.
+2. Restart the worker (a new `Service` gets a new scope) or open another library and come back (`open_library` also issues a new scope).
+3. Reload the page, open the plant designer and generate with the same recipe and seed. The seed field defaults to the saved population seed or the case seed, so this is the natural thing to do.
+4. The same id comes back. The visible preview is new, but the saved receipt is still the old one with scope S1.
+5. "Use plants and save" fails with `plant_stale`, saying "Generate from the current saved revision". Generating again gives the same id, so it fails forever.
+
+The only ways out are to change the seed or recipe, or to save an unrelated edit to get a new revision. Neither is suggested to the user. This breaks the stated contracts "Exact source/revision/library receipt before use/save" and "same seed reproduces the layout". No data is lost.
+
+**Smallest fix (either one):**
+- Add `library_scope` to the receipt id; or
+- In `dispatch`, compare what `service.store.record(...)` returns with the new receipt. If they differ, store the new attempt under a scope-qualified id and return that id.
+
+Add a test that generates, makes a new `Service` (or changes `library_scope`), generates the same recipe again, and then applies.
+
+### F2. Low-Medium: component preview refuses an incomplete target instead of reporting it as invalid
+
+**Where:** `components.py:2177`, `service.check_refs(candidate)` outside the `try`.
+
+`native_case` already calls `check_refs` inside the `try`, which turns a missing source into a "not valid" finding. The extra call outside the `try` makes it a hard 422 instead. So a target that still lacks an upload in an unselected document can't be previewed or receive imported components at all. That conflicts with "Invalid drafts stay invalid/execution_ready False".
+
+**Fix:** remove the outer call. The inner one still checks asset names and returns `valid: False`.
+
+### F3. Low: copying a case to another library drops some of its history fields
+
+**Where:** `library.py:131-137` (`copy_case`).
+
+`destination.create(...)` doesn't carry the case-level history fields `parent_calibration_id`, `parent_parameter_set_id` or `previous_calibration_application`. `Service.variant` keeps these under `parent.lineage`. The new `parent` pointer only leads back to them while the original library still exists. A copied case whose calibration had been invalidated by later edits therefore loses that record in its own library.
+
+**Fix:** add `"lineage": {k: old[k] for k in Service.VARIANT_LINEAGE_KEYS if old.get(k) is not None}` to `parent`. The report blob and record for `old["parent_calibration_id"]` should also be added to `calibration_ids`.
+
+## Checked and correct (no change needed)
+
+- **Native hard-bed preview** (`native_child.initial_surface`) matches the order in `case_compiler.py:957-1060`:
+  - It admits memory with `fixed_base_compile_owner_census` before building anything.
+  - It calls `build_fixed_base(spec, g, seed, case_dir=...)`.
+  - For `total_surface`, it subtracts the source base before any regional slope is applied.
+  - The world-surface slope branch leaves the base untouched. The base branch uses `.selected`.
+  - Without a fixed base, it uses `initialize_regional_slope(...).model_elevation_m`.
+  - All signatures match the reference. Footprint/domain cases are refused rather than drawn as a rectangle, and the preview is labelled "before relaxation/voxelization".
+  - Using `native_memory_bytes` for memory admission is a reasonable stand-in for the child process's memory limit.
+- **LEAF:**
+  - `generate_population(..., surface=None)` followed by `plant_files_text(initial=True)` keeps the SURFACE anchors unresolved in the saved CSV.
+  - The preview resolves anchors on `pop.copy()` and publishes with `publish_leaf_vegetation(pop, catalog, geometry, world)`, using the same default statuses and policy the compiler uses through `LeafVegetationSpec`.
+  - The `vegetation: {source: objects, leaf: {species, plants}}` shape matches `resolve_leaf_vegetation`.
+  - The domain must match exactly, and the species and plant limits are checked before generating.
+- **Plant apply:**
+  - Only the previous generated set of three files is dropped from the asset list, and only if nothing still references it. Each CSV's metadata companion is kept.
+  - Old revisions and stored files are not touched.
+- **Library chooser** (`library.py`):
+  - Paths must be absolute and inside the allowed roots.
+  - Reserved names and symlinks are refused, and destinations can't overlap source trees.
+  - New libraries need an empty directory, and a database file with more than one hard link is refused.
+  - The library database is checked read-only (schema and quick check) before use.
+  - The server requires the scope header on every POST/PUT, the client discards responses that arrive after a library switch, and `applyBootstrap` refuses to replace the library under an open draft.
+  - `copy_case` checks every stored file's hash and copies the parameter set, the calibration it came from, the calibration checks and the bound schedule, then creates a new case record. The source library is left as it was.
+- **Components:**
+  - Target and donor revisions and the library scope are tied to the preview, and native sources are re-checked on apply.
+  - Imported assets are renamed into a per-donor folder, and only files the selected parts reference are copied, plus CSV companions.
+  - Documents that weren't selected keep their exact original text.
+  - An explicit seed choice is required when the seeds differ.
+  - If the donor has no plant inputs, the target's plant inputs are removed. The plant grid/boundary check runs when landscape isn't imported with the plants.
+  - Any previous `plant_generation` record is kept as `previous_plant_generation`.
+- **Schedules:**
+  - Values use the real `_number` check, which refuses negative zero, inexact integers and non-finite values. Absolute or calendar keys are refused even in drafts.
+  - The real `DenseSchedule` validator is used, along with its digest and `as_record()`. The validator's source hashes are recorded.
+  - Saves are guarded by `BEGIN IMMEDIATE` and a head-revision check. Uploaded JSON is parsed on the worker, and duplicate keys are refused.
+  - Attaching a schedule stores an exact revision as metadata with `execution_ready: false` and checks mode compatibility. `wind.yaml` is never rewritten.
+  - The recession guard is never added into a duration.
+- **µm/% conversion:** `shiftDecimal` does exact string arithmetic. Null or text values show as empty, with a warning. Re-entering the same value changes nothing, and a separate pending key stops µm text from being read as metres.
+
+## Optional improvements (not blocking)
+
+- **O1.** Plant receipts store the full preview (up to about 128×128 elevations plus 10k plants), and every component preview is stored too. The library database grows with each attempt. Consider keeping only the inputs and hashes, or regenerating the preview when needed.
+- **O2.** After a plant apply, `component_origins["plants"]` still names the old donor. Moving it to a `previous_*` key would avoid suggesting where the current plants came from.
+- **O3.** After a components import moves `plant_generation` aside, the previous generated set of three files is never cleaned up by a later plant apply, so asset count creeps toward `max_assets`.
+- **O4.** The overlap check covers only `src/`. A library inside the MASY repo, but outside `src/` and the reserved names, is allowed when it falls under an allowed root. Consider adding the repo root.
+- **O5.** In `copy_bound_schedule`, the provenance includes the source library path. Copying the same schedule revision into one destination from two different library paths would get a `schedule_collision`. This is rare because schedule ids are random.
+
+F1 is a confirmed, reproducible dead end in the main reproducible-generation workflow. It is not data loss, but the fix is a single line and it should come with a regression test before acceptance. F2 and F3 are quick follow-ups. Everything else under review meets the stated contracts.

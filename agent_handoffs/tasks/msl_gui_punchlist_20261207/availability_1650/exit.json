@@ -1,0 +1,10 @@
+{
+  "exit_code": 0,
+  "reaped": true,
+  "timed_out": false,
+  "pid": 3670147,
+  "start_identity": "155034639",
+  "session_id": "725d948e-ab63-4894-953b-4a3d826b29bf",
+  "elapsed_s": 2.419944636989385,
+  "ended_utc": "2026-12-08T00:50:58.148743+00:00"
+}

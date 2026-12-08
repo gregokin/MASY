@@ -23,7 +23,7 @@ class HttpTests(unittest.TestCase):
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
         self.addCleanup(self.stop)
         self.port=self.server.server_address[1]
-        status,b=self.request('GET','/api/bootstrap');self.assertEqual(status,200);self.token=b['csrf_token']
+        status,b=self.request('GET','/api/bootstrap');self.assertEqual(status,200);self.token=b['csrf_token'];self.scope=b['library']['scope']
 
     def stop(self):
         self.server.shutdown();self.server.server_close();self.thread.join(3)
@@ -32,6 +32,7 @@ class HttpTests(unittest.TestCase):
         c=http.client.HTTPConnection('127.0.0.1',self.port,timeout=20)
         h={'Content-Type':'application/json'}
         if getattr(self,'token',None):h['X-MSL-Token']=self.token
+        if getattr(self,'scope',None):h['X-MSL-Library']=self.scope
         h.update(headers or {})
         raw=json.dumps(data) if data is not None else None
         c.request(method,path,body=raw,headers=h);r=c.getresponse();body=r.read();status=r.status;c.close()
@@ -69,6 +70,38 @@ class HttpTests(unittest.TestCase):
     def test_get_has_no_mutating_route_and_static_traversal_is_refused(self):
         for path in ('/api/cases','/../store.py','/api/cases/../../export'):
             status,_=self.request('GET',path);self.assertEqual(status,404)
+
+    def test_library_scope_refuses_stale_tabs_and_schedule_routes_save_exact_versions(self):
+        status,original=self.request('POST','/api/cases',{'name':'Original','mode':'maple'})
+        self.assertEqual(status,200)
+        previous=self.service.store
+        destination=str(Path(self.temp.name)/'another-library')
+        status,opened=self.request('POST','/api/libraries/open',{'path':destination,'create':True})
+        self.assertEqual(status,200,opened)
+        for method,path,data in [('POST','/api/cases',{'name':'Stale','mode':'maple'}),
+                                 ('GET','/api/cases/'+original['id'],None),
+                                 ('GET','/api/cases/'+original['id']+'/export',None)]:
+            status,error=self.request(method,path,data)
+            self.assertEqual((status,error['error']['code']),(409,'library_changed'))
+        self.assertEqual(previous.get(original['id']),original)
+        self.scope=opened['bootstrap']['library']['scope']
+        status,case=self.request('POST','/api/cases',{'name':'Destination','mode':'maple'})
+        self.assertEqual(status,200)
+        document={'schema':'masy.dense_schedule.v1','events':[{'kind':'wind','duration_s':5.,'shear_velocity_m_s':.3,'direction_deg_cw_from_north':0.}]}
+        status,schedule=self.request('POST','/api/schedules',{'name':'Sequential','schedule':document})
+        self.assertEqual(status,200,schedule)
+        status,attached=self.request('POST','/api/cases/'+case['id']+'/schedule',{'base_revision':case['revision'],'schedule_id':schedule['schedule_id'],'schedule_revision':1})
+        self.assertEqual(status,200,attached)
+        self.assertFalse(attached['execution_ready'])
+        status,duplicate=self.request('POST','/api/cases/'+case['id']+'/duplicate',{})
+        self.assertEqual(status,200,duplicate)
+        self.assertEqual(duplicate['schedule_binding'],attached['case']['schedule_binding'])
+        self.assertEqual(duplicate['files'],case['files'])
+        status,stale=self.request('PUT','/api/schedules/'+schedule['schedule_id'],{'base_revision':True,'name':'No'})
+        self.assertEqual(status,400,stale)
+        raw = json.dumps(document).replace('5.0', '-0.0')
+        status,invalid = self.request('POST','/api/schedules/parse',{'text':raw})
+        self.assertEqual((status,invalid['error']['code']),(400,'schedule_value'))
 
 
 if __name__=='__main__':unittest.main()

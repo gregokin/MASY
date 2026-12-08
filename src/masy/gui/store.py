@@ -28,9 +28,14 @@ class Store:
     def __init__(self, root, limits):
         self.root, self.limits = Path(root).resolve(), limits
         self.root.mkdir(parents=True, exist_ok=True)
+        for name in ("blobs", "scratch", "native", "library.sqlite3", "library.sqlite3-journal", "library.sqlite3-wal", "library.sqlite3-shm"):
+            if (self.root / name).is_symlink():
+                raise GuiError("library_path", "Library database, caches and asset directories must be ordinary contained paths.")
         for name in ("blobs", "scratch", "native"):
             (self.root / name).mkdir(exist_ok=True)
         self.db = self.root / "library.sqlite3"
+        if self.db.exists() and self.db.stat().st_nlink != 1:
+            raise GuiError("library_path", "A library database must have its own file; hard-linked database copies would change the original library.")
         with self.connect() as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS cases (id TEXT PRIMARY KEY, revision INTEGER NOT NULL, name TEXT NOT NULL, mode TEXT NOT NULL, updated_at TEXT NOT NULL);
@@ -153,13 +158,17 @@ class Store:
             raise GuiError("case_id", "Unknown case.", 404)
         return row[0]
 
-    def create(self, name, mode, *, files=None, assets=None, parent=None, parameter_set_id=None, calibration_id=None, calibration_application=None):
+    def create(self, name, mode, *, files=None, assets=None, parent=None, parameter_set_id=None, calibration_id=None, calibration_application=None, authoring_metadata=None):
         name, mode = name_checked(name), mode_checked(mode)["id"]
         payload = dict(id=uuid.uuid4().hex, name=name, mode=mode, files=files if files is not None else template(name, mode),
                        assets=assets or [], parameter_set_id=parameter_set_id, calibration_id=calibration_id,
                        validation=None, parent=parent, template_notice="Starting examples are illustrative; native validation does not establish scientific calibration or runtime qualification.")
         if calibration_application:
             payload["calibration_application"] = calibration_application
+        for key, value in (authoring_metadata or {}).items():
+            if key not in ("schedule_binding", "component_origins", "plant_generation"):
+                raise GuiError("authoring_metadata", "Unsupported case design metadata.")
+            payload[key] = value
         return self.save(payload, None)
 
     def save(self, payload, base_revision):

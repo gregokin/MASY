@@ -1,0 +1,66 @@
+[
+  {
+    "attempt": "implementation_a",
+    "tools": [
+      "Edit",
+      "Glob",
+      "Grep",
+      "Read",
+      "Write"
+    ],
+    "calls": 104,
+    "outside_explicit_source_roots": []
+  },
+  {
+    "attempt": "reviews/a01",
+    "tools": [
+      "Glob",
+      "Grep",
+      "Read"
+    ],
+    "calls": 47,
+    "outside_explicit_source_roots": []
+  },
+  {
+    "attempt": "implementation_schedules",
+    "tools": [
+      "Edit",
+      "Glob",
+      "Grep",
+      "Read",
+      "Write"
+    ],
+    "calls": 38,
+    "outside_explicit_source_roots": []
+  },
+  {
+    "attempt": "reviews/bc01",
+    "tools": [],
+    "calls": 0,
+    "outside_explicit_source_roots": []
+  },
+  {
+    "attempt": "reviews/final01",
+    "tools": [
+      "Glob",
+      "Grep",
+      "Read"
+    ],
+    "calls": 40,
+    "outside_explicit_source_roots": [],
+    "submitted_hashes_unchanged": true,
+    "actual_model_payloads_submitted": false
+  },
+  {
+    "attempt": "reviews/final02",
+    "tools": [
+      "Glob",
+      "Grep",
+      "Read"
+    ],
+    "calls": 19,
+    "outside_explicit_source_roots": [],
+    "submitted_hashes_unchanged": true,
+    "actual_model_payloads_submitted": false
+  }
+]

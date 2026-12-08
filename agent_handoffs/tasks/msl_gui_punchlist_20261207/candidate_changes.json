@@ -1,0 +1,140 @@
+{
+  "utc": "2026-12-08T01:09:35.642845+00:00",
+  "main_head": "cd996666072371c50074490bf627a0f5c13432bc",
+  "changes": [
+    {
+      "path": "tests/test_gui_schedules.py",
+      "before_sha256": null,
+      "candidate_sha256": "ce2555b48e68869149a93def2ddea73db170d66bdf0be6a79ff3fa9663d9f92e",
+      "main_matches_before": true
+    },
+    {
+      "path": "tests/test_gui_punchlist.py",
+      "before_sha256": null,
+      "candidate_sha256": "0da6ffacaba2a2fcdbda69094dd215b0a63461e90a9057d2e54ecc258a15eb1b",
+      "main_matches_before": true
+    },
+    {
+      "path": "tests/test_gui_design_native.py",
+      "before_sha256": null,
+      "candidate_sha256": "43725995023b0a448a454efdb1cef9391e17fd953cd4b8f07af62ef4237e074d",
+      "main_matches_before": true
+    },
+    {
+      "path": "tests/test_gui_http.py",
+      "before_sha256": "c087b5d7b223ac26319c10b8eba283e5cdca080acf74c51259c45d30d0632443",
+      "candidate_sha256": "6481cd582ff09ce8224f8c64118810d78a272877146fe4fb8bb80af34f3c0238",
+      "main_matches_before": true
+    },
+    {
+      "path": "tests/test_gui_storage_components.py",
+      "before_sha256": null,
+      "candidate_sha256": "d8a8b4053d742aae3d354dd096a7bdbacb45cc38ecc50401d55ae5841cdcb6b2",
+      "main_matches_before": true
+    },
+    {
+      "path": "docs/gui_phase1.md",
+      "before_sha256": "047c61ce0d9168911f13da414f5d93c468cd3e870fcc8ce9cce0efd77c7c765f",
+      "candidate_sha256": "0cce0fe3755273718d01cf52caf348ddc83482041a14e2c495f9db8a5663d95c",
+      "main_matches_before": true
+    },
+    {
+      "path": "docs/gui_interaction_design.md",
+      "before_sha256": "9407174610eb770d6b29096bafd6de972afab20c923812211abb306ec8e1cc54",
+      "candidate_sha256": "93c4740da04dc09a0c56c9510c1aa90096141f09ac48865ceb67523abe88b40e",
+      "main_matches_before": true
+    },
+    {
+      "path": "docs/gui_punchlist_controls.md",
+      "before_sha256": null,
+      "candidate_sha256": "e3196f766603a96ea54c317376be7ec31a41f3a0b8435b21ce5cd205845e4611",
+      "main_matches_before": true
+    },
+    {
+      "path": "docs/gui_schedules.md",
+      "before_sha256": null,
+      "candidate_sha256": "7ef8dda67e1699a0113f2c92920973e11ec182693455af679f889304e415b0b0",
+      "main_matches_before": true
+    },
+    {
+      "path": "src/masy/gui/native_child.py",
+      "before_sha256": "f1f1296a684a410a1a01cd2319724c487e65f408652600ce1e3da92bdfa014f2",
+      "candidate_sha256": "7f2923993d22122680522c9892f0f814d8e5cf70bc74e24290830ae34934a936",
+      "main_matches_before": true
+    },
+    {
+      "path": "src/masy/gui/plants.py",
+      "before_sha256": null,
+      "candidate_sha256": "650089e89de5c83c6224a0f7046483cd9e3f284f8c83e6d4175e371e178a666c",
+      "main_matches_before": true
+    },
+    {
+      "path": "src/masy/gui/components.py",
+      "before_sha256": null,
+      "candidate_sha256": "637ee20761f0c146c2fa8f9be8a65bc7967f1d130df1d4aa1bef147071e7477f",
+      "main_matches_before": true
+    },
+    {
+      "path": "src/masy/gui/schedules.py",
+      "before_sha256": null,
+      "candidate_sha256": "7dadaf2a565aae57271ab1c332804e35a85e47207af96cae091940c217d96877",
+      "main_matches_before": true
+    },
+    {
+      "path": "src/masy/gui/native.py",
+      "before_sha256": "7123d207b3ed6210ccaf818a7fe8df841f8e76e703f8c03438a6c0cdd8a05789",
+      "candidate_sha256": "d33a3317c3f521ccea8a7b6e835ddd8bc07ce1ff34dcc98e0fa4bb2754b4797a",
+      "main_matches_before": true
+    },
+    {
+      "path": "src/masy/gui/service.py",
+      "before_sha256": "fb667824e66f6362b75d63d1ac14d98d46ddc7a4552b6f347ee93f24ad3261f9",
+      "candidate_sha256": "8cee5ba86b4e04042ffccf0acaa239b7620cde6738c15e33734082cf5718dfb9",
+      "main_matches_before": true
+    },
+    {
+      "path": "src/masy/gui/library.py",
+      "before_sha256": null,
+      "candidate_sha256": "1e88696449621d6ee6dae18eac9646cd177a3e734fcc3373964922bfc65b8415",
+      "main_matches_before": true
+    },
+    {
+      "path": "src/masy/gui/store.py",
+      "before_sha256": "d1d70fa1f0aea4ec1ab08a457744db9bacd9dc3480a6efc7845d4c6b8d7c627c",
+      "candidate_sha256": "3360acc7c3427cd00bd3202ba6b95d3c8c0aa5b2dad4f7a31f6547701be27082",
+      "main_matches_before": true
+    },
+    {
+      "path": "src/masy/gui/server.py",
+      "before_sha256": "fb45097b0e4628cf94b30e197f13d9d6d72f77fd267a210e99bf4be7d6f296d4",
+      "candidate_sha256": "f826ba45fead184229654760ec164f650dccee4c976338b9e8986c270246c647",
+      "main_matches_before": true
+    },
+    {
+      "path": "src/masy/gui/static/index.html",
+      "before_sha256": "3caa7d330899df8c39846ae166d6d1dc49162af509ca20a94bf28e44e3b3fc0c",
+      "candidate_sha256": "60281788a92f5f62b492e785abe5d8cc92892c47e24d00abecda1b4196e16be5",
+      "main_matches_before": true
+    },
+    {
+      "path": "src/masy/gui/static/app.css",
+      "before_sha256": "dcaa249187f119ac46b4cc370e5efd57dc3c29fedc5f9340b492f615658d0aa5",
+      "candidate_sha256": "ce6a417ba172085a7669415f6684bf21025f68ecdc6f49e2596a3258f821da82",
+      "main_matches_before": true
+    },
+    {
+      "path": "src/masy/gui/static/app.js",
+      "before_sha256": "d8ac90a3395502fc97a6414ea0498bd22cd6ee22cff524573c6cd3532dfb3aaa",
+      "candidate_sha256": "cd8f92561e4cfcf441692ef3bd2e0b571ae02723bd96e93da6607a6bd9b9dcec",
+      "main_matches_before": true
+    }
+  ],
+  "final_packet": "reviews/final02",
+  "independent_verdict": "ACCEPT",
+  "post_review_documentation_only": [
+    "docs/gui_phase1.md",
+    "docs/gui_interaction_design.md",
+    "docs/gui_punchlist_controls.md",
+    "docs/gui_schedules.md"
+  ]
+}
