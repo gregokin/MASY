@@ -12,7 +12,7 @@ from masy import paired_current_wind as current
 from masy import sequential_terrain_cuda as sequential
 
 PROFILE = "masy.sequential_bare_terrain.shallow_basal_20261207.cuda.v1"
-SYRUP_PACKAGE_SHA256 = "8da2e9ad5d853fb2b25f578ac12d0f605f3c15d4ea7d0993c66d48f33b2dccbe"
+SYRUP_PACKAGE_SHA256 = "440c4444dcc8f6f715771a00871ade44c9d68d182df1c482ff30a5bec2db29a4"
 SequentialWindOccurrence = sequential.SequentialWindOccurrence
 
 

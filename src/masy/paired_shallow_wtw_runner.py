@@ -70,6 +70,37 @@ class ShallowWtwRun(wtw.WtwRun):
     def validate_water_soil_depth(self, depth):
         self._check_depth(depth, self.mask)
 
+    def inspect_finalized_wind(self, finalized, event_id):
+        """Retain the actual postwind bed before soil reconciliation can refuse.
+
+        These bounded native holders are for local diagnosis, never a portable
+        combined restart. The native irregular/fixed-base codec is not bypassed.
+        """
+        import json
+        import numpy as np
+        from maple.core.backend import to_host
+        from masy.gpu_contract import leaves
+        rows = leaves(finalized.candidate.state, "bed")
+        need = sum(int(a.nbytes) for _, a in rows)
+        if self.diagnostic_bytes + need > paired.MAX_DIAGNOSTIC_BYTES:
+            raise paired.PairedRunError("diagnostic", "finalized wind inspection exceeds its explicit byte budget")
+        self.policy.admit(self.held_host() + 2 * need + (16 << 20), 1 << 20,
+                          "bounded finalized shallow wind inspection")
+        path = self.out / f"wind_candidate_{event_id}_LOCAL_ONLY.npz"
+        arrays = {name.replace(".", "__"): np.asarray(to_host(a)) for name, a in rows}
+        with path.open("xb") as stream:
+            np.savez_compressed(stream, **arrays)
+        del arrays
+        self.diagnostic_bytes += need
+        sha, size, _ = paired._read_regular(path, paired.MAX_DIAGNOSTIC_BYTES, keep=False)
+        record = dict(file=path.name, sha256=sha, bytes=size, event_id=event_id,
+            time_s_hex=float(finalized.candidate.end_s).hex(), combined_restart=False,
+            inspection_only=True, scope="actual finalized native wind bed before water handoff; no codec/restart claim",
+            previous_accepted_checkpoint=json.loads((self.out / "last_checkpoint.json").read_text()),
+            profile=self.profile, profile_record=self.profile_record())
+        paired._write_json(path.with_suffix(".json"), record)
+        self.diagnostics.append(dict(label=f"finalized_{event_id}", **record))
+
     def water_cumulative(self, native_ledger):
         result = super().water_cumulative(native_ledger)
         # The native lifecycle owns geometry-change exports, including wind

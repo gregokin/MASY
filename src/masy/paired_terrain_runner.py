@@ -1160,6 +1160,9 @@ class _Run:
         self.frame(bed, physical.water.depth_m, physical.time_s, "wind_block", self.active_event)
         self.progress(native_time_s_hex=float(physical.time_s).hex(), wind_block_index=int(index))
 
+    def inspect_finalized_wind(self, finalized, event_id):
+        """Optional cold inspection hook; historical profiles retain no extra data."""
+
     def wind_event(self, event_id, occurrence):
         """One continuous native wind period, its genuine finalizer, then the native handoff."""
         import numpy as np
@@ -1177,6 +1180,7 @@ class _Run:
         finalized = self.wind.execute_finalized(head.bed, occurrence, start, vegetation=self.vegetation,
                                                external_reserve_bytes=external)
         self.stage = "wind_handoff"
+        self.inspect_finalized_wind(finalized, event_id)
         q = self.quota(device_held=external)
         candidate = wh.stage_wind_handoff(self.lineage, head, finalized.finalization, finalized.candidate.state,
             context=self.wind_context, occurrence_id=occurrence.occurrence_id,
