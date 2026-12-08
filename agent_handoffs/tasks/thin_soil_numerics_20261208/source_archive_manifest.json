@@ -1,0 +1,103 @@
+{
+  "schema": "masy.source_archive.v1",
+  "utc": "2026-12-08T08:22:37.335902+00:00",
+  "scope": "reviewed source, control tests and evidence summaries only; actual terrain/forcing/arrays/raw model logs stay local",
+  "files": {
+    "docs/thin_soil_numerics_20261208.md": {
+      "bytes": 3311,
+      "sha256": "51efb09f4bb60e0a137172a57272e77b56a77c5339444be9b56cafa5d7c513c4"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/current_prompt.md": {
+      "bytes": 766,
+      "sha256": "ca85f9520bace78882fccaf3be426dad0388fd826ad0c3d7d1956246cccf84f6"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/claude_report.md": {
+      "bytes": 989,
+      "sha256": "62bdcd16dc9a571c9162822601aceaf6a5cbc57f9422300bbc56b58a8b519ade"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/codex_review.md": {
+      "bytes": 2063,
+      "sha256": "2bf0715480516dd734096aafb3b0cbf3fef414a2166126e5e5f4ae0cf9a3bebb"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/verification.md": {
+      "bytes": 1855,
+      "sha256": "f8f97573bbee47493d50cc6c41290a0ddd352c2d4e0a50ee6f610eba0b7f6fac"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/orchestration_state.md": {
+      "bytes": 1997,
+      "sha256": "a30284ddb5aa109e95cc52e8fff15cfa6991360146e39ff97a0c7bd80cb88099"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/launch_claude.py": {
+      "bytes": 4170,
+      "sha256": "6c7e5a5b017c7f2809a0d5a8787ad340403dd4e0e8e6750326ca28d0f8cd9857"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/prepare_runtime.py": {
+      "bytes": 2252,
+      "sha256": "d67f46237b7b0475344704d80a30dccda06883537189f3f35ccf217434c6aecf"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/launch_bound_case.py": {
+      "bytes": 5426,
+      "sha256": "0fde889a1f76d2d1e3e001875910c565398521ec3f5f281ddb25c891adfa00cc"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/launch_native_check.py": {
+      "bytes": 7931,
+      "sha256": "a03088394df9023a7c2e4eac0fe4c71834b3a99f2dc430243a30df0cc97069f2"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/verify_preflight.py": {
+      "bytes": 7087,
+      "sha256": "928b8141fb2ed0631dca807e59feb5c3cfb1199a3783f1a1e1af892159184b5a"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/watch_run.py": {
+      "bytes": 9087,
+      "sha256": "89244701363e34d53494f08a33b9e0b061684d77be84699bf198bc9efeabbcba"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/test_watch_run.py": {
+      "bytes": 6503,
+      "sha256": "bad930b5a7d708708057032b4202d754a44512cf0198274702540a18a3754f80"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/component_cuda_check.py": {
+      "bytes": 2745,
+      "sha256": "6c820b875671ac3b5939951acae4bc173927cdb4085bcfb7758fd3dcfdc3c497"
+    },
+    "agent_handoffs/tasks/thin_soil_numerics_20261208/run_component_check.py": {
+      "bytes": 5464,
+      "sha256": "dd088143277d2b3528b4ee445dd83c18714b906023cfce69f0f47f87b7fc8dd9"
+    },
+    "agent_handoffs/tasks/gpu1_manual_resume_20261208/current_prompt.md": {
+      "bytes": 1183,
+      "sha256": "b8084cf1d8c5efe70969021dc843e244b312b371f9ebcc1965f6f423bff75af5"
+    },
+    "agent_handoffs/tasks/gpu1_manual_resume_20261208/claude_report.md": {
+      "bytes": 372,
+      "sha256": "9e61ce6bd392e050b2ba372940a3f2066cdc4354d71019a7b0ca63744dd38ed9"
+    },
+    "agent_handoffs/tasks/gpu1_manual_resume_20261208/codex_review.md": {
+      "bytes": 670,
+      "sha256": "088dd7b92023902f3e8bd1beda5f7235a9879e1b655aa079cb11aab6119a5888"
+    },
+    "agent_handoffs/tasks/gpu1_manual_resume_20261208/verification.md": {
+      "bytes": 464,
+      "sha256": "634ad5b8b2ac630d034be910871f50186fc49cbdd4f9eb1d2bc1dd8f0e214ccc"
+    },
+    "agent_handoffs/tasks/gpu1_manual_resume_20261208/orchestration_state.md": {
+      "bytes": 1005,
+      "sha256": "f3a6590d14f32c2e598b5b16e724bd3ed54f265611113ec706fe6684b851762d"
+    },
+    "agent_handoffs/tasks/gpu1_manual_resume_20261208/resume_guard.py": {
+      "bytes": 11275,
+      "sha256": "0e352e575c30dc02786b55c17c6e39bff232b1ab561071d52e2d1f620a8112e5"
+    },
+    "agent_handoffs/tasks/gpu1_manual_resume_20261208/test_resume_guard.py": {
+      "bytes": 15691,
+      "sha256": "0ea7069240f5e17a0c287b659e2b4c779c20a565e9f3cdc66e9e02cfff8814e7"
+    },
+    "agent_handoffs/tasks/gpu1_manual_resume_20261208/watch_gpu1.py": {
+      "bytes": 16114,
+      "sha256": "ea3cef761f273f3891692b06967b59d8576efb6c65fc31d09a44a0e443f8ce16"
+    },
+    "agent_handoffs/tasks/gpu1_manual_resume_20261208/test_watch_gpu1.py": {
+      "bytes": 14258,
+      "sha256": "e58f285287b77371d23c9f5363c6b30db9f64f5133e76237e4f646a8ac21b206"
+    }
+  }
+}
