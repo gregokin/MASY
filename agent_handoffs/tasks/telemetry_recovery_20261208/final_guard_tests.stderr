@@ -1,0 +1,22 @@
+test_four_events_distinct_holder_and_original_popen_reaper (__main__.ActualOwnedCpuTests.test_four_events_distinct_holder_and_original_popen_reaper) ... ok
+test_three_events_holder_is_the_original_popen_parent (__main__.ActualOwnedCpuTests.test_three_events_holder_is_the_original_popen_parent) ... ok
+test_clock_refuses_truncation_prefix_changes_overlaps_and_expired_budget (__main__.ClockTests.test_clock_refuses_truncation_prefix_changes_overlaps_and_expired_budget) ... ok
+test_two_pauses_signed_authoritative_carry_and_future_completed_event (__main__.ClockTests.test_two_pauses_signed_authoritative_carry_and_future_completed_event) ... ok
+test_handoff_holder_or_reaper_failure_falls_into_owner_safety_path (__main__.ErrorPathTests.test_handoff_holder_or_reaper_failure_falls_into_owner_safety_path) ... ok
+test_holder_loss_still_reaches_real_parent_loss_and_require_parent_false_stop (__main__.ErrorPathTests.test_holder_loss_still_reaches_real_parent_loss_and_require_parent_false_stop) ... ok
+test_missing_historical_holder_cannot_bypass_real_parent_reaping (__main__.ErrorPathTests.test_missing_historical_holder_cannot_bypass_real_parent_reaping) ... ok
+test_new_sticky_pause_or_error_is_never_overwritten_by_inherited_pause (__main__.ErrorPathTests.test_new_sticky_pause_or_error_is_never_overwritten_by_inherited_pause) ... ok
+test_partial_or_unreadable_arm_is_nonfatal_and_sends_no_signal (__main__.ErrorPathTests.test_partial_or_unreadable_arm_is_nonfatal_and_sends_no_signal) ... ok
+test_shadow_errors_violations_or_hold_error_prevent_armed_handoff (__main__.ErrorPathTests.test_shadow_errors_violations_or_hold_error_prevent_armed_handoff) ... ok
+test_native_error_record_blocks_healthy_telemetry_resume (__main__.RecoveryGateTests.test_native_error_record_blocks_healthy_telemetry_resume) ... ok
+test_nontelemetry_guards_and_cancellation_block_auto_resume (__main__.RecoveryGateTests.test_nontelemetry_guards_and_cancellation_block_auto_resume) ... ok
+test_one_bad_actual_query_at_final_gate_keeps_child_stopped (__main__.RecoveryGateTests.test_one_bad_actual_query_at_final_gate_keeps_child_stopped) ... ok
+test_cached_gpu_calls_do_not_count_and_actual_memory_limit_is_immediate (__main__.TelemetryTests.test_cached_gpu_calls_do_not_count_and_actual_memory_limit_is_immediate) ... ok
+test_outage_deadline_crossing_during_successful_query_is_not_erased (__main__.TelemetryTests.test_outage_deadline_crossing_during_successful_query_is_not_erased) ... ok
+test_three_actual_failures_or_thirty_second_outage (__main__.TelemetryTests.test_three_actual_failures_or_thirty_second_outage) ... ok
+test_two_healthy_actual_samples_spaced_and_no_intervening_failure (__main__.TelemetryTests.test_two_healthy_actual_samples_spaced_and_no_intervening_failure) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 4.358s
+
+OK

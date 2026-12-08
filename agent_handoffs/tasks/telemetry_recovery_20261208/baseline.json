@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-08T17:34:57.292551+00:00",
+  "primary_git_commit": "de270c38bc88ff4aa47bb76f2eec1a9df55e2eae",
+  "vendor": "/home/okin/MASY/agent_handoffs/tasks/per_event_supervision_20261201/controls/supervisor.py",
+  "vendor_sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+  "writable_scope": [
+    "/home/okin/MASY/agent_handoffs/tasks/telemetry_recovery_20261208/control",
+    "/home/okin/MASY/agent_handoffs/tasks/telemetry_recovery_20261208/observer",
+    "/home/okin/MASY/agent_handoffs/tasks/telemetry_recovery_20261208/cases"
+  ],
+  "exclusions": "no native model/source/environment/science/forcing/limit/restart changes; saved simulation data stay local",
+  "acceptance": "same model PIDs/state; preserve all paused time and original reapers; isolated monitor failures retry and telemetry-only holds auto-recover; actual resource/source/native error holds stay sticky; genuine CPU-child fixtures plus independent Claude source review before authenticated arms"
+}

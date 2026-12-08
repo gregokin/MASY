@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-08T17:53:35.197160+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/telemetry_recovery_20261208/final_review_packet",
+  "files": {
+    "control/recovery_guard.py": {
+      "sha256": "b144700857bdda248bc1ea162e63a9994c8b80fd263b6b97ae608d00a1e9a2af",
+      "bytes": 30233
+    },
+    "observer/test_watch.py": {
+      "sha256": "f42634afbe563b1ba5b705834ebf9b63b4c8aaa07f9c1b067f8fb670e407874f",
+      "bytes": 20207
+    },
+    "observer/watch.py": {
+      "sha256": "52fd749362fc3ecc04fa90155e2276965d5b18400d3033b1fac394b8aff34535",
+      "bytes": 22100
+    },
+    "reference/supervisor.py": {
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    "tests/test_recovery_guard.py": {
+      "sha256": "3f6f7b6d595310b2a58ce5d764aeb1718a16d2a3e9d5a115290b7cbea1e8fd62",
+      "bytes": 22437
+    }
+  },
+  "prompt_sha256": "15937712ef4a8ed2a1924367a3f73c733047edf85a937f382c8e79d60c30098d",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

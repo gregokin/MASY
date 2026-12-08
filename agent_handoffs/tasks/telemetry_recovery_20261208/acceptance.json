@@ -1,0 +1,16 @@
+{
+  "utc": "2026-12-08T17:59:21.601674+00:00",
+  "status": "accepted",
+  "source_review": "Claude e1c2a5b9 final ACCEPT; prior HIGH parent-loss and observer pause-time findings corrected",
+  "guard_tests": 17,
+  "observer_tests": 16,
+  "actual_cpu_process_chains": 2,
+  "native_changes": false,
+  "real_limits_unchanged": true,
+  "files": {
+    "control/recovery_guard.py": "b144700857bdda248bc1ea162e63a9994c8b80fd263b6b97ae608d00a1e9a2af",
+    "tests/test_recovery_guard.py": "783e9edf591d97d8d46a19c7d6cab768cb12b5224371b3e905636db72b0e0f45",
+    "observer/watch.py": "52fd749362fc3ecc04fa90155e2276965d5b18400d3033b1fac394b8aff34535",
+    "observer/test_watch.py": "f42634afbe563b1ba5b705834ebf9b63b4c8aaa07f9c1b067f8fb670e407874f"
+  }
+}

@@ -1,0 +1,10 @@
+{"utc": "2026-12-08T17:58:54.328809+00:00", "phase": "shadow", "status": "shadow_not_ready", "model_pid": 5}
+{"utc": "2026-12-08T17:58:55.666981+00:00", "phase": "shadow", "status": "shadow_ready_awaiting_arm", "model_pid": 5}
+{"utc": "2026-12-08T17:58:55.839119+00:00", "phase": "owner", "status": "supervising", "model_pid": 5}
+{"utc": "2026-12-08T17:58:55.901497+00:00", "phase": "finishing", "status": "model_exited_awaiting_original_reaping", "model_pid": 5}
+{"utc": "2026-12-08T17:58:56.275040+00:00", "phase": "done", "status": "complete", "model_pid": 5}
+{"utc": "2026-12-08T17:58:56.585905+00:00", "phase": "shadow", "status": "shadow_not_ready", "model_pid": 9}
+{"utc": "2026-12-08T17:58:57.603478+00:00", "phase": "shadow", "status": "shadow_ready_awaiting_arm", "model_pid": 9}
+{"utc": "2026-12-08T17:58:57.832966+00:00", "phase": "owner", "status": "supervising", "model_pid": 9}
+{"utc": "2026-12-08T17:58:57.895130+00:00", "phase": "finishing", "status": "model_exited_awaiting_original_reaping", "model_pid": 9}
+{"utc": "2026-12-08T17:58:58.116054+00:00", "phase": "done", "status": "complete", "model_pid": 9}
