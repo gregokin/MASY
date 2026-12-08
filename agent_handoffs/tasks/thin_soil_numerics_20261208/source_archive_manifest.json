@@ -1,6 +1,6 @@
 {
   "schema": "masy.source_archive.v1",
-  "utc": "2026-12-08T08:22:37.335902+00:00",
+  "utc": "2026-12-08T08:27:48.546587+00:00",
   "scope": "reviewed source, control tests and evidence summaries only; actual terrain/forcing/arrays/raw model logs stay local",
   "files": {
     "docs/thin_soil_numerics_20261208.md": {
@@ -8,24 +8,24 @@
       "sha256": "51efb09f4bb60e0a137172a57272e77b56a77c5339444be9b56cafa5d7c513c4"
     },
     "agent_handoffs/tasks/thin_soil_numerics_20261208/current_prompt.md": {
-      "bytes": 766,
-      "sha256": "ca85f9520bace78882fccaf3be426dad0388fd826ad0c3d7d1956246cccf84f6"
+      "bytes": 1181,
+      "sha256": "1b7b03e4d7a1615e01e35bd969e7e5a437086613952c4a0576243bdea584974f"
     },
     "agent_handoffs/tasks/thin_soil_numerics_20261208/claude_report.md": {
       "bytes": 989,
       "sha256": "62bdcd16dc9a571c9162822601aceaf6a5cbc57f9422300bbc56b58a8b519ade"
     },
     "agent_handoffs/tasks/thin_soil_numerics_20261208/codex_review.md": {
-      "bytes": 2063,
-      "sha256": "2bf0715480516dd734096aafb3b0cbf3fef414a2166126e5e5f4ae0cf9a3bebb"
+      "bytes": 2745,
+      "sha256": "ee25bff4e7f87ef92a1a4b3b61a06311ea8a3aed41d07e5e05270ecea6f2b2e0"
     },
     "agent_handoffs/tasks/thin_soil_numerics_20261208/verification.md": {
-      "bytes": 1855,
-      "sha256": "f8f97573bbee47493d50cc6c41290a0ddd352c2d4e0a50ee6f610eba0b7f6fac"
+      "bytes": 2537,
+      "sha256": "4697fa1fd70b85a92c263e7addb77a77ef8ab9ed829705e129faa8afd62fdc5a"
     },
     "agent_handoffs/tasks/thin_soil_numerics_20261208/orchestration_state.md": {
-      "bytes": 1997,
-      "sha256": "a30284ddb5aa109e95cc52e8fff15cfa6991360146e39ff97a0c7bd80cb88099"
+      "bytes": 2679,
+      "sha256": "71e5901d95627ac9207d5892c87a0846301f5079886d0cadfaa8dc0b6edfab97"
     },
     "agent_handoffs/tasks/thin_soil_numerics_20261208/launch_claude.py": {
       "bytes": 4170,
