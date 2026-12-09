@@ -1,0 +1,5 @@
+{"status": "refused", "reason": "Refusal: selected GPU could not be probed; no run launched", "signals_sent": 0}
+{"status": "refused", "reason": "Refusal: selected GPU newly occupied; no run launched", "signals_sent": 0}
+{"utc": "2026-12-09T03:10:19.140802+00:00", "phase": "owner", "status": "supervising", "model_pid": 6}
+{"utc": "2026-12-09T03:10:19.193498+00:00", "phase": "owner", "status": "paused:device_monitor_unavailable", "model_pid": 6}
+{"utc": "2026-12-09T03:10:27.328988+00:00", "phase": "done", "status": "model_exited_incomplete", "model_pid": 6}

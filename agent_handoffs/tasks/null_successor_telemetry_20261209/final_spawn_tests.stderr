@@ -1,0 +1,15 @@
+.F.....
+======================================================================
+FAIL: test_two_monitor_holds_resume_same_child_then_real_popen_wait (__main__.ActualPrivateSpawnTests.test_two_monitor_holds_resume_same_child_then_real_popen_wait)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/okin/MASY/agent_handoffs/tasks/null_successor_telemetry_20261209/tests/test_spawn_guard.py", line 114, in test_two_monitor_holds_resume_same_child_then_real_popen_wait
+    wait_for(lambda: guard.clock.resolved, "synthetic accepted prefix resolved")
+  File "/home/okin/MASY/agent_handoffs/tasks/null_successor_telemetry_20261209/tests/test_spawn_guard.py", line 61, in wait_for
+    raise AssertionError("timed out: " + label)
+AssertionError: timed out: synthetic accepted prefix resolved
+
+----------------------------------------------------------------------
+Ran 7 tests in 8.588s
+
+FAILED (failures=1)

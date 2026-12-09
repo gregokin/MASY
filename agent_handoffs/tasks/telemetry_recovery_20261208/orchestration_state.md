@@ -22,3 +22,5 @@ Both scenarios remain incomplete. After independently verified full GPU1
 completion and genuine original-parent reaping, continue the already authorized
 null successor serially under a reviewed fresh-spawn version of this telemetry
 policy; do not rearm the historical controller. Preserve GPU0 and all old locks.
+
+9 December 2026 UTC: GPU1 predecessor independently COMPLETE, original-parent wait0/reaping and final native accepted checkpoint verified. Delivered completion alert acknowledged. Authorized serial null1080 now launched under task null_successor_telemetry_20261209, same native47fc50b7 lock and original initial holder; new guard4056234/birth164524824, model4056237/birth164524875. Read that task's guard/watch evidence. GPU0 and its original guard/watch remain running unchanged.

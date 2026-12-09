@@ -1,0 +1,11 @@
+usage: test_predecessor.py [-h] --mode {inputs,checkpoint,validate,production}
+                           [--checkpoint-only] --spec SPEC --spec-sha256
+                           SPEC_SHA256
+                           [--checkpoint-only-sha256 CHECKPOINT_ONLY_SHA256]
+                           [--run RUN]
+test_predecessor.py: error: the following arguments are required: --mode, --spec, --spec-sha256
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.270s
+
+OK

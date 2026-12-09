@@ -1,0 +1,10 @@
+{
+  "scope": "setup checkpoint-only test subcomponent; full production guard acceptance still pending independent review",
+  "files": {
+    "/home/okin/MASY/agent_handoffs/tasks/null_successor_telemetry_20261209/control/predecessor.py": "0a3250470e6c6017eced9d98ce1b9d962f2fa6c7663592f6a52de55e2ada3dc8",
+    "/home/okin/MASY/agent_handoffs/tasks/null_successor_telemetry_20261209/control/case_adapter.py": "4373a8594ca50b2fe8cb39edd91c4ad754515b5e9e6d50a6a004342877f13301",
+    "/home/okin/MASY/agent_handoffs/tasks/null_successor_telemetry_20261209/control/run_helper.py": "a0cf7951012f514bd501b3513d21d5d781b661572d9b6b6dd4ac98f8bd48e481",
+    "/home/okin/MASY/agent_handoffs/tasks/tripled_rain_pair_20261207/case_io.py": "5ea8c33b77667b303a6f6dc6426405b950973134faf524a9c9c6969117537ecb",
+    "/home/okin/MASY/agent_handoffs/tasks/tripled_rain_pair_20261207/reference/serial_controller.py": "6765413ec82b583ccd904a823702409d82865ea5ae9118c97e1df3595e2f80a6"
+  }
+}

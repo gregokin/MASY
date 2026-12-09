@@ -1,0 +1,61 @@
+{
+  "utc": "2026-12-09T03:09:56.922432+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/null_successor_telemetry_20261209/correction_review_packet",
+  "files": {
+    "control/case_adapter.py": {
+      "sha256": "4373a8594ca50b2fe8cb39edd91c4ad754515b5e9e6d50a6a004342877f13301",
+      "bytes": 3355
+    },
+    "control/predecessor.py": {
+      "sha256": "0a3250470e6c6017eced9d98ce1b9d962f2fa6c7663592f6a52de55e2ada3dc8",
+      "bytes": 9286
+    },
+    "control/run_helper.py": {
+      "sha256": "a0cf7951012f514bd501b3513d21d5d781b661572d9b6b6dd4ac98f8bd48e481",
+      "bytes": 5147
+    },
+    "control/spawn_guard.py": {
+      "sha256": "9ef3561a77d07ae6b0a8df9f167377732452188f78940911e21fa984d8425765",
+      "bytes": 9028
+    },
+    "corrections.diff": {
+      "sha256": "16bd0a7211f0636bd9e8ee2ef04ffce206ecc197844fe66de40cd2c1c70ac1db",
+      "bytes": 5887
+    },
+    "reference/case_io.py": {
+      "sha256": "5ea8c33b77667b303a6f6dc6426405b950973134faf524a9c9c6969117537ecb",
+      "bytes": 60006
+    },
+    "reference/recovery_guard.py": {
+      "sha256": "b144700857bdda248bc1ea162e63a9994c8b80fd263b6b97ae608d00a1e9a2af",
+      "bytes": 30233
+    },
+    "reference/serial_controller.py": {
+      "sha256": "6765413ec82b583ccd904a823702409d82865ea5ae9118c97e1df3595e2f80a6",
+      "bytes": 71797
+    },
+    "reference/supervisor.py": {
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    "tests/test_predecessor.py": {
+      "sha256": "9e69612d1c7fe9a5133943584c77e1fb00264ffa5f4be5338c084aa6c650950e",
+      "bytes": 8100
+    },
+    "tests/test_spawn_guard.py": {
+      "sha256": "7f372e4d4ff7765cb5c5c98282afc7a43e2b687f4a859a1586aed9bdbeacba34",
+      "bytes": 14495
+    },
+    "tests/test_spawn_startup.py": {
+      "sha256": "87ea68b5d4a7cc171dd501a00d13f912ed3ce23c0990cd238e734d8281309a72",
+      "bytes": 1895
+    }
+  },
+  "prompt_sha256": "45ce1f05c3d4f396b023646f2b9182661017e519bc0e1e8889fdb0873657c11a",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

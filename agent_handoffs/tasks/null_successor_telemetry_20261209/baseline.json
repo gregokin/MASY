@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-09T02:52:38.062157+00:00",
+  "primary_commit": "914514e32050713dc001f31f174435d651a62c73",
+  "authority": "standing serial null successor after independently verified GPU1 completion; retain telemetry recovery policy approved 8 December",
+  "scope": [
+    "control/",
+    "tests/",
+    "review_packet/",
+    "task receipts and source-only documentation"
+  ],
+  "exclusions": "no changes to native source locks, native physics, rainfall, soil, terrain, GPU0, existing source/control files or model state; no replay",
+  "acceptance": "independent physical completion and original-parent wait; same frozen 1080-null inputs and lock; genuine initial checkpoint and validation; reviewed fresh-spawn telemetry recovery guard; one production launch on GPU1; live read-only watch"
+}

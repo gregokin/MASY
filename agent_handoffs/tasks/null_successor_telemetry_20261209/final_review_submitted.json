@@ -1,0 +1,65 @@
+{
+  "utc": "2026-12-09T03:02:50.200654+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/null_successor_telemetry_20261209/final_review_packet",
+  "files": {
+    "control/case_adapter.py": {
+      "sha256": "cfd950d17167871c5f34e2b358e99d61bac6ed6938d9e1adf7cd7a5832332461",
+      "bytes": 2924
+    },
+    "control/predecessor.py": {
+      "sha256": "ab2ab16d4861d815f14b23cd615d5445f78100d2cd62b3d95ea4d9da9b0dbfea",
+      "bytes": 9124
+    },
+    "control/run_helper.py": {
+      "sha256": "798d5f37b85844f943d4a437ae17aa5b6da1a3a883e1cbe61edc3e1ac6005fc6",
+      "bytes": 4880
+    },
+    "control/spawn_guard.py": {
+      "sha256": "4664cebc028a8112a679a8c5af75b2715ba6e2b2c860c3d9da371477d17dfd0b",
+      "bytes": 7924
+    },
+    "observer/test_watch.py": {
+      "sha256": "b05a9299d40dabb9c79c9ce34ee5fbda3b8daa43bc040c9c93a143e0684d10e4",
+      "bytes": 13812
+    },
+    "observer/watch.py": {
+      "sha256": "06f1c6e6a10bedfc9b07a1f6a7e73a7258b2e6f9f4a02a9c656c0fb916a91be7",
+      "bytes": 9898
+    },
+    "reference/accepted_watch.py": {
+      "sha256": "52fd749362fc3ecc04fa90155e2276965d5b18400d3033b1fac394b8aff34535",
+      "bytes": 22100
+    },
+    "reference/case_io.py": {
+      "sha256": "5ea8c33b77667b303a6f6dc6426405b950973134faf524a9c9c6969117537ecb",
+      "bytes": 60006
+    },
+    "reference/recovery_guard.py": {
+      "sha256": "b144700857bdda248bc1ea162e63a9994c8b80fd263b6b97ae608d00a1e9a2af",
+      "bytes": 30233
+    },
+    "reference/serial_controller.py": {
+      "sha256": "6765413ec82b583ccd904a823702409d82865ea5ae9118c97e1df3595e2f80a6",
+      "bytes": 71797
+    },
+    "reference/supervisor.py": {
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    "tests/test_predecessor.py": {
+      "sha256": "039a60c95f0283bf5f799c839a5db951d2848947455b1356294986ddc7b0a6b8",
+      "bytes": 8045
+    },
+    "tests/test_spawn_guard.py": {
+      "sha256": "7f372e4d4ff7765cb5c5c98282afc7a43e2b687f4a859a1586aed9bdbeacba34",
+      "bytes": 14495
+    }
+  },
+  "prompt_sha256": "bacc63cf5d2278dbcb9aacb87b30cd3802291fe8dad78d28a4612bb62d172b2a",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

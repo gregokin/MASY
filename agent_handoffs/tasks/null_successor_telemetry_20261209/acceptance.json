@@ -1,0 +1,25 @@
+{
+  "utc": "2026-12-09T03:12:27.121163+00:00",
+  "accepted": true,
+  "scope": "fresh spawn telemetry policy and original null scenario launch; no native source/scientific changes",
+  "correction_review_session": "efc0ca6a-d301-4bb5-afff-25e77cfecfef",
+  "full_review_session": "b6051e62-e6c1-494e-97f3-b6acc5450cdd",
+  "guard_tests": 7,
+  "startup_tests": 2,
+  "predecessor_tests": 8,
+  "observer_tests": 12,
+  "actual_private_child_pause_cycles": 2,
+  "validation_sha256": "579f47e1177e883f7fae4cceb0111b5d52c4425092f8a1050fed5e2a852ad43e",
+  "guard_config_sha256": "aa61efe3c3ccceb864ba4150ab304e2908c22eb14ff792fedec5c13646cf0d35",
+  "files": {
+    "control/case_adapter.py": "4373a8594ca50b2fe8cb39edd91c4ad754515b5e9e6d50a6a004342877f13301",
+    "control/spawn_guard.py": "9ef3561a77d07ae6b0a8df9f167377732452188f78940911e21fa984d8425765",
+    "control/run_helper.py": "a0cf7951012f514bd501b3513d21d5d781b661572d9b6b6dd4ac98f8bd48e481",
+    "control/predecessor.py": "0a3250470e6c6017eced9d98ce1b9d962f2fa6c7663592f6a52de55e2ada3dc8",
+    "tests/test_spawn_startup.py": "87ea68b5d4a7cc171dd501a00d13f912ed3ce23c0990cd238e734d8281309a72",
+    "tests/test_spawn_guard.py": "b8c7261544752ff5bbb79b146258caf41df84d07cd232c1979f0c92de9bddf80",
+    "tests/test_predecessor.py": "9e69612d1c7fe9a5133943584c77e1fb00264ffa5f4be5338c084aa6c650950e",
+    "observer/watch.py": "06f1c6e6a10bedfc9b07a1f6a7e73a7258b2e6f9f4a02a9c656c0fb916a91be7",
+    "observer/test_watch.py": "b05a9299d40dabb9c79c9ce34ee5fbda3b8daa43bc040c9c93a143e0684d10e4"
+  }
+}
