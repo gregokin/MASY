@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-09T03:09:27.060237+00:00",
+  "kind": "immutable_scoped_source_manifest",
+  "sources": [
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/full_wind_movies_20261204/render_full.py",
+      "sha256": "99e988e64296c42d54596325e76cf721ecc2916c366af595dd15f352e6a4c5e5",
+      "bytes": 7175
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/constant_time_movie_20261204/render_constant_time.py",
+      "sha256": "f7d156f246a87cb55da480d007c6feafdb3205a3dfc58e4d945f88f462a2194b",
+      "bytes": 10402
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/full_wind_movies_20261204/run_render.py",
+      "sha256": "13db26845e3d2ed91b51a3d261639fd49b1aa91194f2a35aa0540d0929383aa4",
+      "bytes": 3765
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_wind_movies_20261209/reference/sequential_movies.py",
+      "sha256": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a",
+      "bytes": 8215
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/telemetry_recovery_20261208/launch_claude.py",
+      "sha256": "6c7e5a5b017c7f2809a0d5a8787ad340403dd4e0e8e6750326ca28d0f8cd9857",
+      "bytes": 4170
+    }
+  ],
+  "writable_scope": "/home/okin/MASY/agent_handoffs/tasks/tripled_wind_movies_20261209",
+  "model_or_gpu_actions": false
+}

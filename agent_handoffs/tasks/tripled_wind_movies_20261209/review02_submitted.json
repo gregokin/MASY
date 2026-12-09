@@ -1,0 +1,37 @@
+{
+  "utc": "2026-12-09T03:15:23.760494+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/tripled_wind_movies_20261209/review_source",
+  "files": {
+    "accepted_clock_reference.py": {
+      "sha256": "f7d156f246a87cb55da480d007c6feafdb3205a3dfc58e4d945f88f462a2194b",
+      "bytes": 10402
+    },
+    "accepted_plotting_reference.py": {
+      "sha256": "99e988e64296c42d54596325e76cf721ecc2916c366af595dd15f352e6a4c5e5",
+      "bytes": 7175
+    },
+    "render_history.py": {
+      "sha256": "509187d48df15c0a3e91cca0f5aca4aa1990a6ef0af4f57dac33eefe155fcb11",
+      "bytes": 18020
+    },
+    "run_render.py": {
+      "sha256": "13db26845e3d2ed91b51a3d261639fd49b1aa91194f2a35aa0540d0929383aa4",
+      "bytes": 3765
+    },
+    "sequential_movies_reference.py": {
+      "sha256": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a",
+      "bytes": 8215
+    },
+    "test_render_history.py": {
+      "sha256": "f69c1c37837e0eb10375ad0c8ac8eb9ab70f6b2d327819dbe43999c4b88c73d8",
+      "bytes": 8377
+    }
+  },
+  "prompt_sha256": "eccb20eb20b32e326133c45962ad21194ad36c1801de26e600d194773d331e1b",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}
