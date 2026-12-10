@@ -1,0 +1,76 @@
+{
+  "accepted": true,
+  "source_only": true,
+  "physical_acceptance_pending": false,
+  "native_commit": "800b1af6e95e3d762ebea21251928ff06203a7db",
+  "masy_commit": "d919ec3bcf631ed396c43c858aa63ec1060bdf91",
+  "native_package_sha256": "39b04d8aaa829c9f8c72394540085f7927a17f646b6a5e1f58801c5af0396726",
+  "maple_commit": "cac231e92ce963ee749a413be50ae8fd5d0c1e2c",
+  "claude_review": "implementation_review_launch.json",
+  "claude_result": "ACCEPT SOURCE ONLY",
+  "actual_cuda_arithmetic_passed": 3,
+  "actual_cuda_handoff_codec_passed": 4,
+  "cuda_skips": 0,
+  "wrapper_cpu_checks": 65,
+  "native_host_checks": 165,
+  "utc": "2026-12-10T02:47:36.926021+00:00",
+  "policy": "remove_net_erosion",
+  "deferred": "water carried with sediment",
+  "qualification_scope": "source, actual native CUDA components, genuine short WTW and fresh restart, full-domain clock-zero/cold restore and preserve physical parity",
+  "physical_preflight_passed": true,
+  "production_completion_claimed": false,
+  "qualification_proofs": {
+    "short_restart_verification_LOCAL_ONLY.json": {
+      "verified": true,
+      "scope": "genuine short WTW and fresh after-water1 continuation",
+      "source_lock_sha256": "9ee347edaf181e8811f2498858b4b1959405120c039004f74400896c28bb9a0d",
+      "input_manifest_sha256": "787d0677ad414fd7955dfbb7658fe51823aa62c501626d25f50cb0f22f0fd48c",
+      "all_three_events_physically_complete": true,
+      "bitwise_equal_final_native_arrays": 49,
+      "equal_native_metadata_groups": 8,
+      "executed_events_after_restart": [
+        "wind_2"
+      ],
+      "prior_events_replayed": false,
+      "positive_native_wind_erosion_loss_m3": 1.4017273918281894e-06,
+      "exact_cumulative_water_sediment_wind_clocks": true
+    },
+    "full_preflight_verification_LOCAL_ONLY.json": {
+      "verified": true,
+      "utc": "2026-12-10T03:03:48.393527+00:00",
+      "scope": "full-domain native clock-zero checkpoint and genuine cold restoration; no transport",
+      "source_lock_sha256": "9ee347edaf181e8811f2498858b4b1959405120c039004f74400896c28bb9a0d",
+      "input_manifest_sha256": "df15badeb7bc39b4ca87c36d7cf8cb50ab395c1626682ad06fc79e5431e74798",
+      "initial_checkpoint": {
+        "path": "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/full_preflight_01_LOCAL_ONLY/model/restart/after_00_initial.json",
+        "sha256": "bb8ba4cebb72b430518cc19c645200f696b1984016b2fa797fc7e4a4086100f0"
+      },
+      "bitwise_equal_restored_arrays": 49,
+      "native_initial_bed_equals_genesis": true,
+      "fixed_base_and_world_surface_equal": true,
+      "active_cells": 46646,
+      "shape": [
+        259,
+        202
+      ],
+      "native_depth_min_m": 0.049999999999954525,
+      "native_depth_max_m": 0.049999999999954525,
+      "zero_water_in_absent_layers": true,
+      "fresh_matrix_history": true,
+      "physical_events_executed": false,
+      "wind_soil_water_policy": "remove_net_erosion",
+      "initial_wind_erosion_loss_m3": 0.0,
+      "bitwise_equal_prior_initial_arrays": 49
+    },
+    "preserve_parity_verification_LOCAL_ONLY.json": {
+      "verified": true,
+      "old_source_lock_sha256": "5b1d1a8bd0ee5628c42b3f75f8cc1ee2cc1def5e359ba1fd60038ec8acf3a70c",
+      "new_source_lock_sha256": "9ee347edaf181e8811f2498858b4b1959405120c039004f74400896c28bb9a0d",
+      "physical_native_arrays_byte_equal": 49,
+      "native_metadata_groups_equal": 8,
+      "default_native_ledger_and_receipts_unchanged": true,
+      "old_sources_not_migrated": true
+    }
+  },
+  "qualification_utc": "2026-12-10T03:12:51.773895+00:00"
+}

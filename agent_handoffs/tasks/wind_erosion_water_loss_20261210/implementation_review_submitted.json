@@ -1,0 +1,157 @@
+{
+  "utc": "2026-12-10T02:34:32.119646+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet",
+  "files": {
+    "controls/control/spawn_guard.py": {
+      "sha256": "fa043b1897c68980e33b8f41a31016e0faf35b713b6e231d3427fef9f2e37af1",
+      "bytes": 4295
+    },
+    "controls/launch_bound_case.py": {
+      "sha256": "d29728c61bd1d5204af31d0f50febf3284d1d70a82f0580afbef96ca5a21333b",
+      "bytes": 5446
+    },
+    "controls/launch_native_check.py": {
+      "sha256": "e5b3ba93582625d2214d094667814812e0d7ad6e4a40bd5783fada4474b8508d",
+      "bytes": 7944
+    },
+    "controls/launch_production.py": {
+      "sha256": "3fd74fd913e6a29bef7bd2e3972c74d54dbd4abe7258eb5a98327f61ceedfcb6",
+      "bytes": 3581
+    },
+    "controls/observer/watch.py": {
+      "sha256": "e70171751376b9f58bbb3272eccebea4aedc4a1cdd52c56ae4bf56559f4143e7",
+      "bytes": 3583
+    },
+    "controls/prepare_inputs.py": {
+      "sha256": "e93a93d72f4ea1257fc9e8adb21a2d0da63740353bb671fe1ae13fa4e6862293",
+      "bytes": 3130
+    },
+    "controls/prepare_runtime.py": {
+      "sha256": "1c949b15077508f19444575b7fb94a319d544be7c9f89277b7ad393279c7c56c",
+      "bytes": 2262
+    },
+    "controls/verify_preflight.py": {
+      "sha256": "8a6272a62fa466f48118fe15b29949f97e12427fe80a78e0dc0f88f87345ced2",
+      "bytes": 9386
+    },
+    "current_prompt.md": {
+      "sha256": "ad487e20e1d0d92b779218d8cf193b31eff47ab69d9bf95bbb28c236cadca6ab",
+      "bytes": 1241
+    },
+    "native/docs/wind_erosion_water_loss.md": {
+      "sha256": "aea324d2de75bdd96049f6118ff6d90a8d2d11fb8eb438b77321b6a2cab3d501",
+      "bytes": 3107
+    },
+    "native/src/maple_syrup/floating_boundary_checkpoint_cuda.py": {
+      "sha256": "494a0c643a6a009d3678ceddc3491f2db979a3288f13d68922123d285e2ef0a3",
+      "bytes": 111061
+    },
+    "native/src/maple_syrup/floating_event_lifecycle.py": {
+      "sha256": "4dd4c24dc4ccd75cc4ff98270b951006b32883c91eb0f639a2e472eac02a0ead",
+      "bytes": 79687
+    },
+    "native/src/maple_syrup/floating_event_lifecycle_cuda.py": {
+      "sha256": "745ff6b49cd0efec89ff0750e17cd8cf9a1e421175c7fbd2d488a2939f77db2f",
+      "bytes": 17933
+    },
+    "native/src/maple_syrup/floating_wind_handoff.py": {
+      "sha256": "28702e77d3fd483cf1d72caf3576bd34f68a0422a5f6a43182ee10fa8a304482",
+      "bytes": 72199
+    },
+    "native/src/maple_syrup/floating_wind_handoff_cuda.py": {
+      "sha256": "fb83095fdb43fcabe9d28ba49859a52287205a9548034ffa6685c11aae4347c7",
+      "bytes": 50595
+    },
+    "native/src/maple_syrup/floating_wind_water_loss.py": {
+      "sha256": "89d49efc4530e3db62a13f2806e2a25528941bf46e628a050c7845e2919d4fa2",
+      "bytes": 12223
+    },
+    "native/tests/wind_erosion_water_loss/conftest.py": {
+      "sha256": "5ac684368b92c7ed0c069f362b7c056774065f682531cd227e995261b853e152",
+      "bytes": 162
+    },
+    "native/tests/wind_erosion_water_loss/test_loss.py": {
+      "sha256": "facad4ea2d588ef560bea4dd3be5ab06207774c6df141842c27abc3b93f3e0a0",
+      "bytes": 10018
+    },
+    "native_audit.md": {
+      "sha256": "f4c7c83c66b491414a6c425cfbe12c6964cc1047f18565e609dd68acf079caf0",
+      "bytes": 8651
+    },
+    "native_tracked_changes.diff": {
+      "sha256": "9d7ce532274d05c0b0b2733024a9cbbdfe0e4e25a8c8584ada59b1becef56150",
+      "bytes": 32000
+    },
+    "peer_control_review.md": {
+      "sha256": "3eb741e8eb3b241b3cc166ef16b92b83c2ff61f33533cf1f40ccf67d23378fc5",
+      "bytes": 7620
+    },
+    "reference/accepted_evidence_watch.py": {
+      "sha256": "52fd749362fc3ecc04fa90155e2276965d5b18400d3033b1fac394b8aff34535",
+      "bytes": 22100
+    },
+    "reference/accepted_fresh_observer.py": {
+      "sha256": "06f1c6e6a10bedfc9b07a1f6a7e73a7258b2e6f9f4a02a9c656c0fb916a91be7",
+      "bytes": 9898
+    },
+    "reference/accepted_per_event_supervisor.py": {
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    "reference/accepted_spawn_guard.py": {
+      "sha256": "9ef3561a77d07ae6b0a8df9f167377732452188f78940911e21fa984d8425765",
+      "bytes": 9028
+    },
+    "reference/accepted_telemetry_guard.py": {
+      "sha256": "b144700857bdda248bc1ea162e63a9994c8b80fd263b6b97ae608d00a1e9a2af",
+      "bytes": 30233
+    },
+    "reference/native_selected_reconcile.py": {
+      "sha256": "639e4d4be14caf813d9b5285f129a6dbbb641203f159f0fd789a62323d8af14f",
+      "bytes": 29594
+    },
+    "validation_scope.md": {
+      "sha256": "0cc1bd8a7b509bef8d27fd52ad1919d1c91c25d9afca46cd0612e6d56842524a",
+      "bytes": 745
+    },
+    "wrapper/docs/wind_erosion_water_loss.md": {
+      "sha256": "bd105bf7f868fed38f7159a0eb45a676d1902cba703affc6d32f45577071bd9b",
+      "bytes": 4123
+    },
+    "wrapper/src/masy/paired_restart.py": {
+      "sha256": "b859842dc2d28f5f0808279490e8a92744f206af5b50597f346c1edadaabd950",
+      "bytes": 25330
+    },
+    "wrapper/src/masy/paired_shallow_wind_loss_wtw_runner.py": {
+      "sha256": "464236bb4f4aa6b0bbd821094c4ccfdc440bac2304d44d6447ae01b44cba2589",
+      "bytes": 3442
+    },
+    "wrapper/src/masy/paired_shallow_wind_loss_wtw_wind.py": {
+      "sha256": "1b3ace64c665f048edde0ed98a5b160e4c35480531b03d73576f320fbec8857b",
+      "bytes": 1566
+    },
+    "wrapper/src/masy/paired_terrain_runner.py": {
+      "sha256": "88ee8b7536b089e140a43e3481cfb67da3af93c88efb6cef54e186fef50155d1",
+      "bytes": 111889
+    },
+    "wrapper/tests/test_paired_shallow_wind_loss_wtw.py": {
+      "sha256": "d2337193fcbcde4ff44ef3f9cb59c21adc585fab56a4f54ac18efad7f046c2f1",
+      "bytes": 18224
+    },
+    "wrapper_audit.md": {
+      "sha256": "0be23687200f48b005e18960fe70f62ce92edfd82a48696b085e2cb949941d91",
+      "bytes": 8961
+    },
+    "wrapper_tracked_changes.diff": {
+      "sha256": "cc30f94aee5224e85a995113452dafb6ce4fd6670d6e111a79780401dc6f756a",
+      "bytes": 19034
+    }
+  },
+  "prompt_sha256": "1396e4f9b1b2e0760b23e0ee82ad1bf87abe1eb8cbdee58de11f122080badae6",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

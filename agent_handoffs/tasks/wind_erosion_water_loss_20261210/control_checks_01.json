@@ -1,0 +1,57 @@
+{
+  "guard_tests": {
+    "count": 7,
+    "wall_s": 3.046,
+    "result": "passed",
+    "real_dummy_only": true,
+    "production_models": false
+  },
+  "scope_tests": {
+    "count": 2,
+    "subcases": 6,
+    "wall_s": 0.027,
+    "result": "passed"
+  },
+  "startup_tests": {
+    "count": 2,
+    "wall_s": 0.011,
+    "result": "passed"
+  },
+  "observer_tests": {
+    "count": 12,
+    "first_run": "11passed +1message expectation copiedfrompriorcase; nofunctional sourcefailure",
+    "corrected_single_retest": "passed0.141s",
+    "result": "all12behaviors pass"
+  },
+  "native_model_launched": false,
+  "sources": {
+    "control/spawn_guard.py": {
+      "sha256": "fa043b1897c68980e33b8f41a31016e0faf35b713b6e231d3427fef9f2e37af1",
+      "bytes": 4295
+    },
+    "observer/watch.py": {
+      "sha256": "e70171751376b9f58bbb3272eccebea4aedc4a1cdd52c56ae4bf56559f4143e7",
+      "bytes": 3583
+    },
+    "launch_bound_case.py": {
+      "sha256": "d29728c61bd1d5204af31d0f50febf3284d1d70a82f0580afbef96ca5a21333b",
+      "bytes": 5446
+    },
+    "launch_native_check.py": {
+      "sha256": "c7d43b1ff1d32b82d22efc879882943c945b64c2a4599118ba5b6418f29df78d",
+      "bytes": 7941
+    },
+    "prepare_runtime.py": {
+      "sha256": "1c949b15077508f19444575b7fb94a319d544be7c9f89277b7ad393279c7c56c",
+      "bytes": 2262
+    },
+    "prepare_inputs.py": {
+      "sha256": "189f5fcc8609973e0e39edc0979dbdb4e7239f9b3e42b2783305518b0fe797c3",
+      "bytes": 2762
+    },
+    "verify_preflight.py": {
+      "sha256": "928b8141fb2ed0631dca807e59feb5c3cfb1199a3783f1a1e1af892159184b5a",
+      "bytes": 7087
+    }
+  }
+}

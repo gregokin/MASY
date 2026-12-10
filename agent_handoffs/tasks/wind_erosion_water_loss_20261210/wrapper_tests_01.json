@@ -1,0 +1,28 @@
+{
+  "utc": "2026-12-10T02:23:52.478254+00:00",
+  "cpu_only": true,
+  "model_execution": false,
+  "gpu_execution": false,
+  "native_checkpoint_api_calls": "explicit mocks in scalar orchestration fixture",
+  "interpreters": "/home/okin/MAPLE/.venv/bin/python",
+  "prefix": [
+    "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/masy_worktree/src",
+    "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/masy_worktree/tests",
+    "/home/okin/MASY/agent_handoffs/tasks/shallow_basal_drainage_20261207/syrup_worktree/src",
+    "/home/okin/MASY/agent_handoffs/tasks/upstream_integration_20261203/maple_worktree/src"
+  ],
+  "test_modules": [
+    "test_paired_shallow_wind_loss_wtw",
+    "test_paired_shallow_wtw",
+    "test_paired_wtw",
+    "test_paired_restart",
+    "test_paired_sequence",
+    "test_paired_current"
+  ],
+  "tests": 65,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "exit_code": 0,
+  "wall_s": 2.8679469560738653
+}

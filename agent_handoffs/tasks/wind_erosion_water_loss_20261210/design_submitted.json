@@ -1,0 +1,49 @@
+{
+  "utc": "2026-12-10T02:08:43.756561+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_packet",
+  "files": {
+    "floating_event_lifecycle.py": {
+      "sha256": "b951d162efc368ffbd31410fa6279143a7be06487668f922524a11365d67b200",
+      "bytes": 78493
+    },
+    "floating_event_lifecycle_cuda.py": {
+      "sha256": "5df3fac4c55038fc04e6bcdf8ca15ac3642a448d7c284039a454c812f81edfb8",
+      "bytes": 17704
+    },
+    "floating_lifecycle_checkpoint.py": {
+      "sha256": "398d82cf8caeb45de8881db3fb7e4691a438070d6bcf01fa3f6e9ba595356256",
+      "bytes": 34350
+    },
+    "floating_lifecycle_checkpoint_cuda.py": {
+      "sha256": "dc093464c994e7a0d2d0416f24a26ab1799bec19b99cf2229867adeef10c8d98",
+      "bytes": 38812
+    },
+    "floating_soil_layers.py": {
+      "sha256": "76215f1c9090369e75f0e2775812a0ea1f6b549df785928e1acd5be2ac9b1176",
+      "bytes": 94977
+    },
+    "floating_soil_layers_cuda.py": {
+      "sha256": "78455ff51abe743fc542c4f6291d209aac1fa14f9c809aaf59902c8f90bdc2e2",
+      "bytes": 26351
+    },
+    "floating_wind_handoff_cuda.py": {
+      "sha256": "be6fd16c86775d570259ddcc22d12285fee3b534c473662eb680b9780b5e41f7",
+      "bytes": 45942
+    },
+    "native_floating_soil_cuda.py": {
+      "sha256": "639e4d4be14caf813d9b5285f129a6dbbb641203f159f0fd789a62323d8af14f",
+      "bytes": 29594
+    },
+    "request.md": {
+      "sha256": "ad487e20e1d0d92b779218d8cf193b31eff47ab69d9bf95bbb28c236cadca6ab",
+      "bytes": 1241
+    }
+  },
+  "prompt_sha256": "804a6f7bd4115d29ef92d3f0c0d2cabe589e467a5e64d3beae66fc22a5cf06e9",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

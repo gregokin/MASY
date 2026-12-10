@@ -1,0 +1,43 @@
+{
+  "accepted": true,
+  "utc": "2026-12-10T03:12:51.942488+00:00",
+  "scope": "reviewed task-only controls and genuine qualification; not production completion",
+  "source_lock_sha256": "9ee347edaf181e8811f2498858b4b1959405120c039004f74400896c28bb9a0d",
+  "sources": {
+    "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/control/spawn_guard.py": "fa043b1897c68980e33b8f41a31016e0faf35b713b6e231d3427fef9f2e37af1",
+    "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/observer/watch.py": "e70171751376b9f58bbb3272eccebea4aedc4a1cdd52c56ae4bf56559f4143e7",
+    "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/launch_bound_case.py": "d29728c61bd1d5204af31d0f50febf3284d1d70a82f0580afbef96ca5a21333b",
+    "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/launch_production.py": "7505881ee2f23a5d6685ace07cb4f7e5a835bd278411e4490cb26621e9d90b58",
+    "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/launch_native_check.py": "02d4bc2bbe0fe8192413f8265e6c52738829eb948115b306355cc8c82c30077d",
+    "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/verify_short.py": "c2754bf1cffe70f3fee47b9d84c7fc5827a463c5d7aa667689f5540365a3eb5a",
+    "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/verify_preflight.py": "dc9d1a85362709239d37caab375f2a1887e175512cc4937eb552ae603e407ac2",
+    "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/verify_preserve.py": "7851d9b12fe01bca4e8dddab4d5e51c44f44b4239563740b8115137fd1568ca1"
+  },
+  "independent_review": "peer_control_review.md",
+  "claude_review": "ACCEPT SOURCE ONLY",
+  "physical_proofs": {
+    "short_restart_verification_LOCAL_ONLY.json": {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/short_restart_verification_LOCAL_ONLY.json",
+      "sha256": "8c4cff4b8fe645c039d99e07c55dc4fe5791400ad3c1c251b8657f2e042b329a"
+    },
+    "full_preflight_verification_LOCAL_ONLY.json": {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/full_preflight_verification_LOCAL_ONLY.json",
+      "sha256": "c1e78835ef8d8699d52b6d40f2f3b4be5a70aa7fbe2517beec2f24682cc21a1a"
+    },
+    "preserve_parity_verification_LOCAL_ONLY.json": {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/preserve_parity_verification_LOCAL_ONLY.json",
+      "sha256": "c44b2ae6c56c2091373886ba5ef3626d22f4e3111eaa1e93fcbbd4307272429d"
+    }
+  },
+  "physical_uuid": "GPU-5c8bd3d4-2885-82c6-a0f0-ad2b7f87b871",
+  "event_ids": [
+    "wind_1",
+    "water_1",
+    "wind_2"
+  ],
+  "event_wall_s": 144000,
+  "telemetry_policy": "three actual failed queries or30s outage; two spaced healthy readings plus fresh guards",
+  "user_authorized": true,
+  "preserve_GPU1": true,
+  "source_upgrades_or_migrations": false
+}

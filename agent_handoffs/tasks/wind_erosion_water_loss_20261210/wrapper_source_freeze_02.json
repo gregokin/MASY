@@ -1,0 +1,83 @@
+{
+  "schema": "masy.wrapper_source_freeze.v1",
+  "utc": "2026-12-10T02:33:28.595407+00:00",
+  "root": "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/masy_worktree",
+  "baseline_commit": "0e66365801fc15fed431d85e8c26cad73a20f26c",
+  "profile": "masy.paired_shallow_wind_loss_wtw_runner.cuda.v1",
+  "entrypoint": "masy.paired_shallow_wind_loss_wtw_runner:main",
+  "input_schema": "masy.paired_bare_inputs.shallow_wind_loss_wtw.v1",
+  "control": "controls.wind_soil_water_policy",
+  "enum": [
+    "preserve",
+    "remove_net_erosion"
+  ],
+  "files": [
+    {
+      "path": "src/masy/paired_terrain_runner.py",
+      "sha256": "88ee8b7536b089e140a43e3481cfb67da3af93c88efb6cef54e186fef50155d1",
+      "bytes": 111889
+    },
+    {
+      "path": "src/masy/paired_restart.py",
+      "sha256": "b859842dc2d28f5f0808279490e8a92744f206af5b50597f346c1edadaabd950",
+      "bytes": 25330
+    },
+    {
+      "path": "src/masy/paired_shallow_wind_loss_wtw_runner.py",
+      "sha256": "464236bb4f4aa6b0bbd821094c4ccfdc440bac2304d44d6447ae01b44cba2589",
+      "bytes": 3442
+    },
+    {
+      "path": "src/masy/paired_shallow_wind_loss_wtw_wind.py",
+      "sha256": "1b3ace64c665f048edde0ed98a5b160e4c35480531b03d73576f320fbec8857b",
+      "bytes": 1566
+    },
+    {
+      "path": "tests/test_paired_shallow_wind_loss_wtw.py",
+      "sha256": "d2337193fcbcde4ff44ef3f9cb59c21adc585fab56a4f54ac18efad7f046c2f1",
+      "bytes": 18224
+    },
+    {
+      "path": "docs/wind_erosion_water_loss.md",
+      "sha256": "bd105bf7f868fed38f7159a0eb45a676d1902cba703affc6d32f45577071bd9b",
+      "bytes": 4123
+    }
+  ],
+  "native_package_sha256": "39b04d8aaa829c9f8c72394540085f7927a17f646b6a5e1f58801c5af0396726",
+  "native_core_files": 200,
+  "physical_acceptance_pending": true,
+  "prior_freeze": {
+    "path": "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/wrapper_source_freeze_01.json",
+    "sha256": "196b069c0a267fc1bbf68ee2b484fc9f1264dc05268259a2bd83bc58d4806eee"
+  },
+  "changes_since_prior": [
+    "new adapter exact native pin",
+    "new adapter docstring source-binding status",
+    "documentation source-binding status"
+  ],
+  "other_frozen_files_unchanged": true,
+  "old_shallow_pin_unchanged": {
+    "path": "src/masy/paired_shallow_wtw_wind.py",
+    "sha256": "b54a07174c92afada4abf56c9f11dd03c9b7343bd44b2b217083e17c0eea2eb7",
+    "native_package_sha256": "440c4444dcc8f6f715771a00871ade44c9d68d182df1c482ff30a5bec2db29a4"
+  },
+  "functional_cpu_tests_before_pin": {
+    "report_path": "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/wrapper_tests_01.json",
+    "report_sha256": "a0f7722bc4792b7596beb61053d8f309ee409acd178e42da8cc2b306eba49f9a",
+    "raw_log": "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/wrapper_tests_01.log",
+    "raw_log_sha256": "acf3a3ae2047c5d8920917919a803702e0b99bde60c35f61229e968f85f87ba9",
+    "tests": 65,
+    "exit_code": 0
+  },
+  "focused_pin_check": {
+    "report_path": "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/wrapper_pin_tests_02.json",
+    "report_sha256": "709b60142922f0af34372080333307ff133156b24cf02163327bf21a4dff9085",
+    "raw_log": "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/wrapper_pin_tests_02.log",
+    "raw_log_sha256": "977841afa5e77fafd101005848ee063af7ac4e7731a79b8cd193750734663326",
+    "tests": 1,
+    "exit_code": 0
+  },
+  "all_source_frozen": true,
+  "model_gpu_git_mutations": false,
+  "independent_review_pending": true
+}

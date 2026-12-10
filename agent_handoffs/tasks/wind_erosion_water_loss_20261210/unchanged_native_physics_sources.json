@@ -1,0 +1,13 @@
+{
+  "compared_against": "8e6fc88a5d9bb988d4dd010001cabea590c2cc70",
+  "byte_exact": {
+    "floating_soil_layers.py": "76215f1c9090369e75f0e2775812a0ea1f6b549df785928e1acd5be2ac9b1176",
+    "floating_soil_layers_cuda.py": "78455ff51abe743fc542c4f6291d209aac1fa14f9c809aaf59902c8f90bdc2e2",
+    "subsurface_cuda_floating.py": "0092d689e84af46860d20610df59482e637dde037f764867005ecd462adc7f93",
+    "routing_cuda.py": "3dcd436abd8181482516fa6b4713d7e33fea6fbbf900216177e41d88b508350a",
+    "native_floating_soil.py": "9d3a0e2726517f3b8ec41178214931b4c6705f5ecfc88baaf4254a813b270b38",
+    "native_floating_soil_cuda.py": "639e4d4be14caf813d9b5285f129a6dbbb641203f159f0fd789a62323d8af14f",
+    "pond_event.py": "ada64720d6e7c4d8e05c5e76c600058fcb467f8c08efe2ee2d143dd98625b5d4"
+  },
+  "water_loss_is_separate_new_boundary_operation": true
+}

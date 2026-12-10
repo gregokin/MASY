@@ -1,0 +1,2 @@
+{"tests": 1, "checks": ["new exact native package pin", "actual source helper forwards exact pair pin/profile", "historical pin and entire adapter unchanged"], "exit_code": 0, "cpu_only": true, "native_api_mocked": true, "model_execution": false, "gpu_execution": false, "source_binding_only": true, "physical_acceptance_pending": true, "native_package_sha256": "39b04d8aaa829c9f8c72394540085f7927a17f646b6a5e1f58801c5af0396726", "wall_s": 0.0005245280917733908}
+PASS: focused exact source-pin forwarding; no native execution

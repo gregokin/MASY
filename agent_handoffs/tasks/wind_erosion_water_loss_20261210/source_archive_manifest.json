@@ -1,0 +1,516 @@
+{
+  "saved_payloads_included": false,
+  "source_only_review_packets": true,
+  "files": [
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/baseline.json",
+      "sha256": "fc5e86cdb1de3ab4e8d721e07ad3344c8dacaeaa199cc8fcc3fac8c4c2d01399",
+      "bytes": 1009
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/claude_report.md",
+      "sha256": "c39e7287428d5ed6c5c217d4082c71fb1aa0f85dbf85dbd8ae69abf987b48082",
+      "bytes": 10040
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/codex_acceptance.json",
+      "sha256": "7f283aa7db4de2943e3a3a9fce82a2bdc0287dba342b833c14539f7f9debcb0d",
+      "bytes": 571
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/codex_review.md",
+      "sha256": "39fbac834d1f212b2214cc6f6fa4a01a07b3a108b68408a645b5ace6baa7d716",
+      "bytes": 2499
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/component_check.py",
+      "sha256": "93868c97f79f852ff2325c77b376594be5e887615a71adbe5858d3ed99e79bad",
+      "bytes": 3187
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/control/spawn_guard.py",
+      "sha256": "fa043b1897c68980e33b8f41a31016e0faf35b713b6e231d3427fef9f2e37af1",
+      "bytes": 4295
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/control_acceptance.json",
+      "sha256": "3a3251906aca4ff4e3a4cf27a58732d27cda51ede61a619e3b1402a346886a21",
+      "bytes": 2895
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/control_checks_01.json",
+      "sha256": "468fa6ea6862e59d73f1e4db196ebbeb7cb0f30d8914f30b89c2d39da634b01b",
+      "bytes": 1598
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/current_prompt.md",
+      "sha256": "ad487e20e1d0d92b779218d8cf193b31eff47ab69d9bf95bbb28c236cadca6ab",
+      "bytes": 1241
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_help.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_help.stdout",
+      "sha256": "b296ad20ed563e8c57033bd8570724d63a508dd5a7c1de126e95edcbc73461f3",
+      "bytes": 22345
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_launch.json",
+      "sha256": "101bda6cd1491384ace3dc0aaa474b2ce47000c789e2c99df3ffe5438fdf69be",
+      "bytes": 1222
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_packet/floating_event_lifecycle.py",
+      "sha256": "b951d162efc368ffbd31410fa6279143a7be06487668f922524a11365d67b200",
+      "bytes": 78493
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_packet/floating_event_lifecycle_cuda.py",
+      "sha256": "5df3fac4c55038fc04e6bcdf8ca15ac3642a448d7c284039a454c812f81edfb8",
+      "bytes": 17704
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_packet/floating_lifecycle_checkpoint.py",
+      "sha256": "398d82cf8caeb45de8881db3fb7e4691a438070d6bcf01fa3f6e9ba595356256",
+      "bytes": 34350
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_packet/floating_lifecycle_checkpoint_cuda.py",
+      "sha256": "dc093464c994e7a0d2d0416f24a26ab1799bec19b99cf2229867adeef10c8d98",
+      "bytes": 38812
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_packet/floating_soil_layers.py",
+      "sha256": "76215f1c9090369e75f0e2775812a0ea1f6b549df785928e1acd5be2ac9b1176",
+      "bytes": 94977
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_packet/floating_soil_layers_cuda.py",
+      "sha256": "78455ff51abe743fc542c4f6291d209aac1fa14f9c809aaf59902c8f90bdc2e2",
+      "bytes": 26351
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_packet/floating_wind_handoff_cuda.py",
+      "sha256": "be6fd16c86775d570259ddcc22d12285fee3b534c473662eb680b9780b5e41f7",
+      "bytes": 45942
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_packet/native_floating_soil_cuda.py",
+      "sha256": "639e4d4be14caf813d9b5285f129a6dbbb641203f159f0fd789a62323d8af14f",
+      "bytes": 29594
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_packet/request.md",
+      "sha256": "ad487e20e1d0d92b779218d8cf193b31eff47ab69d9bf95bbb28c236cadca6ab",
+      "bytes": 1241
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_prompt_01.md",
+      "sha256": "804a6f7bd4115d29ef92d3f0c0d2cabe589e467a5e64d3beae66fc22a5cf06e9",
+      "bytes": 2344
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_stdout.json",
+      "sha256": "9111ba5ceda74ccdb31b142cf3753fdea9d9b84a70fba0bee045b57a9e347e17",
+      "bytes": 11525
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/design_submitted.json",
+      "sha256": "a799a396069891c462915a799e642913d3640dea8b7016d5bd09a16031e578de",
+      "bytes": 1692
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_claude_report.md",
+      "sha256": "254577afc18baab8af5796171fcc41bcab0d71269e269d92ab83e5ff25b0ef9f",
+      "bytes": 7563
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_help.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_help.stdout",
+      "sha256": "b296ad20ed563e8c57033bd8570724d63a508dd5a7c1de126e95edcbc73461f3",
+      "bytes": 22345
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_launch.json",
+      "sha256": "aa1a9c797614b18adfe7310b9204c2c4683169818368e61a129213269d8ec521",
+      "bytes": 1348
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/controls/control/spawn_guard.py",
+      "sha256": "fa043b1897c68980e33b8f41a31016e0faf35b713b6e231d3427fef9f2e37af1",
+      "bytes": 4295
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/controls/launch_bound_case.py",
+      "sha256": "d29728c61bd1d5204af31d0f50febf3284d1d70a82f0580afbef96ca5a21333b",
+      "bytes": 5446
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/controls/launch_native_check.py",
+      "sha256": "e5b3ba93582625d2214d094667814812e0d7ad6e4a40bd5783fada4474b8508d",
+      "bytes": 7944
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/controls/launch_production.py",
+      "sha256": "3fd74fd913e6a29bef7bd2e3972c74d54dbd4abe7258eb5a98327f61ceedfcb6",
+      "bytes": 3581
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/controls/observer/watch.py",
+      "sha256": "e70171751376b9f58bbb3272eccebea4aedc4a1cdd52c56ae4bf56559f4143e7",
+      "bytes": 3583
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/controls/prepare_inputs.py",
+      "sha256": "e93a93d72f4ea1257fc9e8adb21a2d0da63740353bb671fe1ae13fa4e6862293",
+      "bytes": 3130
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/controls/prepare_runtime.py",
+      "sha256": "1c949b15077508f19444575b7fb94a319d544be7c9f89277b7ad393279c7c56c",
+      "bytes": 2262
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/controls/verify_preflight.py",
+      "sha256": "8a6272a62fa466f48118fe15b29949f97e12427fe80a78e0dc0f88f87345ced2",
+      "bytes": 9386
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/current_prompt.md",
+      "sha256": "ad487e20e1d0d92b779218d8cf193b31eff47ab69d9bf95bbb28c236cadca6ab",
+      "bytes": 1241
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/native/docs/wind_erosion_water_loss.md",
+      "sha256": "aea324d2de75bdd96049f6118ff6d90a8d2d11fb8eb438b77321b6a2cab3d501",
+      "bytes": 3107
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/native/src/maple_syrup/floating_boundary_checkpoint_cuda.py",
+      "sha256": "494a0c643a6a009d3678ceddc3491f2db979a3288f13d68922123d285e2ef0a3",
+      "bytes": 111061
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/native/src/maple_syrup/floating_event_lifecycle.py",
+      "sha256": "4dd4c24dc4ccd75cc4ff98270b951006b32883c91eb0f639a2e472eac02a0ead",
+      "bytes": 79687
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/native/src/maple_syrup/floating_event_lifecycle_cuda.py",
+      "sha256": "745ff6b49cd0efec89ff0750e17cd8cf9a1e421175c7fbd2d488a2939f77db2f",
+      "bytes": 17933
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/native/src/maple_syrup/floating_wind_handoff.py",
+      "sha256": "28702e77d3fd483cf1d72caf3576bd34f68a0422a5f6a43182ee10fa8a304482",
+      "bytes": 72199
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/native/src/maple_syrup/floating_wind_handoff_cuda.py",
+      "sha256": "fb83095fdb43fcabe9d28ba49859a52287205a9548034ffa6685c11aae4347c7",
+      "bytes": 50595
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/native/src/maple_syrup/floating_wind_water_loss.py",
+      "sha256": "89d49efc4530e3db62a13f2806e2a25528941bf46e628a050c7845e2919d4fa2",
+      "bytes": 12223
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/native/tests/wind_erosion_water_loss/conftest.py",
+      "sha256": "5ac684368b92c7ed0c069f362b7c056774065f682531cd227e995261b853e152",
+      "bytes": 162
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/native/tests/wind_erosion_water_loss/test_loss.py",
+      "sha256": "facad4ea2d588ef560bea4dd3be5ab06207774c6df141842c27abc3b93f3e0a0",
+      "bytes": 10018
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/native_audit.md",
+      "sha256": "f4c7c83c66b491414a6c425cfbe12c6964cc1047f18565e609dd68acf079caf0",
+      "bytes": 8651
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/native_tracked_changes.diff",
+      "sha256": "9d7ce532274d05c0b0b2733024a9cbbdfe0e4e25a8c8584ada59b1becef56150",
+      "bytes": 32000
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/peer_control_review.md",
+      "sha256": "3eb741e8eb3b241b3cc166ef16b92b83c2ff61f33533cf1f40ccf67d23378fc5",
+      "bytes": 7620
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/reference/accepted_evidence_watch.py",
+      "sha256": "52fd749362fc3ecc04fa90155e2276965d5b18400d3033b1fac394b8aff34535",
+      "bytes": 22100
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/reference/accepted_fresh_observer.py",
+      "sha256": "06f1c6e6a10bedfc9b07a1f6a7e73a7258b2e6f9f4a02a9c656c0fb916a91be7",
+      "bytes": 9898
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/reference/accepted_per_event_supervisor.py",
+      "sha256": "aeed998fc663970adae5629cc4c4a684fef9042998bd523e998307cbd23903fa",
+      "bytes": 82065
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/reference/accepted_spawn_guard.py",
+      "sha256": "9ef3561a77d07ae6b0a8df9f167377732452188f78940911e21fa984d8425765",
+      "bytes": 9028
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/reference/accepted_telemetry_guard.py",
+      "sha256": "b144700857bdda248bc1ea162e63a9994c8b80fd263b6b97ae608d00a1e9a2af",
+      "bytes": 30233
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/reference/native_selected_reconcile.py",
+      "sha256": "639e4d4be14caf813d9b5285f129a6dbbb641203f159f0fd789a62323d8af14f",
+      "bytes": 29594
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/validation_scope.md",
+      "sha256": "0cc1bd8a7b509bef8d27fd52ad1919d1c91c25d9afca46cd0612e6d56842524a",
+      "bytes": 745
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/wrapper/docs/wind_erosion_water_loss.md",
+      "sha256": "bd105bf7f868fed38f7159a0eb45a676d1902cba703affc6d32f45577071bd9b",
+      "bytes": 4123
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/wrapper/src/masy/paired_restart.py",
+      "sha256": "b859842dc2d28f5f0808279490e8a92744f206af5b50597f346c1edadaabd950",
+      "bytes": 25330
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/wrapper/src/masy/paired_shallow_wind_loss_wtw_runner.py",
+      "sha256": "464236bb4f4aa6b0bbd821094c4ccfdc440bac2304d44d6447ae01b44cba2589",
+      "bytes": 3442
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/wrapper/src/masy/paired_shallow_wind_loss_wtw_wind.py",
+      "sha256": "1b3ace64c665f048edde0ed98a5b160e4c35480531b03d73576f320fbec8857b",
+      "bytes": 1566
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/wrapper/src/masy/paired_terrain_runner.py",
+      "sha256": "88ee8b7536b089e140a43e3481cfb67da3af93c88efb6cef54e186fef50155d1",
+      "bytes": 111889
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/wrapper/tests/test_paired_shallow_wind_loss_wtw.py",
+      "sha256": "d2337193fcbcde4ff44ef3f9cb59c21adc585fab56a4f54ac18efad7f046c2f1",
+      "bytes": 18224
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/wrapper_audit.md",
+      "sha256": "0be23687200f48b005e18960fe70f62ce92edfd82a48696b085e2cb949941d91",
+      "bytes": 8961
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_packet/wrapper_tracked_changes.diff",
+      "sha256": "cc30f94aee5224e85a995113452dafb6ce4fd6670d6e111a79780401dc6f756a",
+      "bytes": 19034
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_prompt_01.md",
+      "sha256": "1396e4f9b1b2e0760b23e0ee82ad1bf87abe1eb8cbdee58de11f122080badae6",
+      "bytes": 2170
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_stdout.json",
+      "sha256": "6b90021beb9f15e1fed4da783e77f21ccabca4cbc84eaa076b78f013924e6623",
+      "bytes": 9645
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/implementation_review_submitted.json",
+      "sha256": "5cba402bfa2d89ac69032e9cb462298a4f9b71313a8e8089b47cd883cf177222",
+      "bytes": 6049
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/launch_bound_case.py",
+      "sha256": "d29728c61bd1d5204af31d0f50febf3284d1d70a82f0580afbef96ca5a21333b",
+      "bytes": 5446
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/launch_claude.py",
+      "sha256": "6c7e5a5b017c7f2809a0d5a8787ad340403dd4e0e8e6750326ca28d0f8cd9857",
+      "bytes": 4170
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/launch_native_check.py",
+      "sha256": "02d4bc2bbe0fe8192413f8265e6c52738829eb948115b306355cc8c82c30077d",
+      "bytes": 8094
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/launch_production.py",
+      "sha256": "7505881ee2f23a5d6685ace07cb4f7e5a835bd278411e4490cb26621e9d90b58",
+      "bytes": 5218
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/launch_watch.py",
+      "sha256": "6d1b288787ac4981a53d6e5e14745ee40bbef8f5aacce88bbaceabdd34682113",
+      "bytes": 3582
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/native_audit.md",
+      "sha256": "f4c7c83c66b491414a6c425cfbe12c6964cc1047f18565e609dd68acf079caf0",
+      "bytes": 8651
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/observer/test_watch.py",
+      "sha256": "5a2c880154ddd9f9150841af5e0acdecf22a55da57859d4aa9ab5859c02ad369",
+      "bytes": 13905
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/observer/watch.py",
+      "sha256": "e70171751376b9f58bbb3272eccebea4aedc4a1cdd52c56ae4bf56559f4143e7",
+      "bytes": 3583
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/orchestration_state.md",
+      "sha256": "b384a10f133aa90d4700b4a744e208d5894786a968569f240f96202f99c1392f",
+      "bytes": 5090
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/peer_control_review.md",
+      "sha256": "f618fbdc6b77108f480806347b151275f06986ba4a1178ff9af38fd83ee28866",
+      "bytes": 16054
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/prepare_component.py",
+      "sha256": "543e868d8a3c883387ecd719f076bb12fd876f6da2f80c6a04b23186b96d121c",
+      "bytes": 2942
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/prepare_inputs.py",
+      "sha256": "e93a93d72f4ea1257fc9e8adb21a2d0da63740353bb671fe1ae13fa4e6862293",
+      "bytes": 3130
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/prepare_production.py",
+      "sha256": "6e5d8ace1e0dc7142c70ab118445b237084e43d4b8cfb212e9f165300dc1778e",
+      "bytes": 4714
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/prepare_runtime.py",
+      "sha256": "1c949b15077508f19444575b7fb94a319d544be7c9f89277b7ad393279c7c56c",
+      "bytes": 2262
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/run_component_check.py",
+      "sha256": "32e9d09f8f6a66d5be88e68d83999958697b569b6a632ad7b43abf0008ef5a60",
+      "bytes": 5287
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/source_acceptance.json",
+      "sha256": "60132d6a44dcb3f2b5c3c2f2956c5ed34b6a76ebd3c9d01025a93d0e5b73ee63",
+      "bytes": 3571
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/tests/test_guard_scope.py",
+      "sha256": "2abf172c5d0cae6dc42e4850941975f0bb49593fb90059c06fea83c0e4997bf1",
+      "bytes": 3178
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/tests/test_production_proofs.py",
+      "sha256": "afb630b375ee7e7990cb80ece6bd63b672d8775883efc244fefd494d0f74c707",
+      "bytes": 2762
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/tests/test_spawn_guard.py",
+      "sha256": "7085eed1881a46c6e484b5d3a79a12e93969223c180ea0bd60b481668a697c62",
+      "bytes": 14662
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/tests/test_spawn_startup.py",
+      "sha256": "87ea68b5d4a7cc171dd501a00d13f912ed3ce23c0990cd238e734d8281309a72",
+      "bytes": 1895
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/tests/test_verify_preflight.py",
+      "sha256": "c207cebecc5e4eddce3e93cd0055638bd30bf898a6a51826aa6ffa94d5888e49",
+      "bytes": 2031
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/unchanged_native_physics_sources.json",
+      "sha256": "0a1c13f06631ed051822be9dc7e7ac8435a6d2cc75900df80fd6c00ab5dc8c05",
+      "bytes": 837
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/verification.md",
+      "sha256": "1175241c3e9153c921690c2f2403d557d1d88bfd66f2a040703ba40c29f73144",
+      "bytes": 1816
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/verify_preflight.py",
+      "sha256": "dc9d1a85362709239d37caab375f2a1887e175512cc4937eb552ae603e407ac2",
+      "bytes": 10387
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/verify_preserve.py",
+      "sha256": "7851d9b12fe01bca4e8dddab4d5e51c44f44b4239563740b8115137fd1568ca1",
+      "bytes": 6015
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/verify_short.py",
+      "sha256": "c2754bf1cffe70f3fee47b9d84c7fc5827a463c5d7aa667689f5540365a3eb5a",
+      "bytes": 8160
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/wrapper_audit.md",
+      "sha256": "0be23687200f48b005e18960fe70f62ce92edfd82a48696b085e2cb949941d91",
+      "bytes": 8961
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/wrapper_pin_tests_02.json",
+      "sha256": "709b60142922f0af34372080333307ff133156b24cf02163327bf21a4dff9085",
+      "bytes": 503
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/wrapper_pin_tests_02.log",
+      "sha256": "977841afa5e77fafd101005848ee063af7ac4e7731a79b8cd193750734663326",
+      "bytes": 526
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/wrapper_source_freeze_01.json",
+      "sha256": "196b069c0a267fc1bbf68ee2b484fc9f1264dc05268259a2bd83bc58d4806eee",
+      "bytes": 3074
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/wrapper_source_freeze_02.json",
+      "sha256": "ef90285271f6e7542f834992688f7231c2a5d0c74888de4e54a642411e57a244",
+      "bytes": 3527
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/wrapper_tests_01.json",
+      "sha256": "a0f7722bc4792b7596beb61053d8f309ee409acd178e42da8cc2b306eba49f9a",
+      "bytes": 970
+    },
+    {
+      "path": "agent_handoffs/tasks/wind_erosion_water_loss_20261210/wrapper_tests_01.log",
+      "sha256": "acf3a3ae2047c5d8920917919a803702e0b99bde60c35f61229e968f85f87ba9",
+      "bytes": 11023
+    }
+  ]
+}

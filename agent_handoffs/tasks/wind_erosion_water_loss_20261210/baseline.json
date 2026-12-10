@@ -1,0 +1,30 @@
+{
+  "utc": "2026-12-10T02:06:30.136711+00:00",
+  "task": "opt-in net-wind-erosion soil-water loss and new 5cm GPU0 WTW run",
+  "authorizations": {
+    "net_erosion": true,
+    "pre_wind_layer_moisture": true,
+    "removed_water_leaves_landscape": true,
+    "deposition_adds_no_water": true,
+    "water_cargo_deferred_by_user": true,
+    "claude_source_only": true,
+    "new_GPU0_rerun": true
+  },
+  "sources": {
+    "masy": {
+      "repo": "/home/okin/MASY/agent_handoffs/tasks/thin_bed_wtw_20261207/masy_worktree",
+      "commit": "0e66365801fc15fed431d85e8c26cad73a20f26c",
+      "status": ""
+    },
+    "syrup": {
+      "repo": "/home/okin/MASY/agent_handoffs/tasks/shallow_basal_drainage_20261207/syrup_worktree",
+      "commit": "8e6fc88a5d9bb988d4dd010001cabea590c2cc70",
+      "status": ""
+    },
+    "maple": {
+      "repo": "/home/okin/MASY/agent_handoffs/tasks/upstream_integration_20261203/maple_worktree",
+      "commit": "cac231e92ce963ee749a413be50ae8fd5d0c1e2c",
+      "status": ""
+    }
+  }
+}
