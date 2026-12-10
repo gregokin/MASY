@@ -26,6 +26,7 @@
       <div class="machine-store"><dt>Case store (on worker)</dt><dd id="machine-store">—</dd></div>
     </dl>
     <div class="header-actions">
+      <button type="button" class="btn btn-quiet" id="btn-library-location">Library location…</button>
       <span id="conn-status" class="conn conn-pending" role="status">Connecting…</span>
       <button type="button" class="btn btn-quiet" id="btn-limits">Service limits</button>
       <button type="button" class="btn btn-quiet" id="btn-help">Help</button>
@@ -44,7 +45,7 @@
         </div>
         <div class="side-actions">
           <button type="button" class="btn btn-primary btn-small" id="btn-new">New case</button>
-          <button type="button" class="btn btn-small" id="btn-import">Import…</button>
+          <button type="button" class="btn btn-small" id="btn-import" title="Copy an existing native case folder (local computer or worker) into the library as a new case. The original folder is not changed.">Import existing case folder…</button>
         </div>
         <label class="visually-hidden" for="case-filter">Filter cases</label>
         <input type="search" id="case-filter" class="input input-small" placeholder="Filter cases" autocomplete="off">
@@ -68,7 +69,7 @@
         <div id="welcome-error" class="banner banner-error" role="alert" hidden></div>
         <div class="welcome-actions">
           <button type="button" class="btn btn-primary" id="btn-welcome-new">Create a case</button>
-          <button type="button" class="btn" id="btn-welcome-import">Import native case…</button>
+          <button type="button" class="btn" id="btn-welcome-import">Import existing case folder…</button>
           <button type="button" class="btn btn-quiet" id="btn-welcome-retry" hidden>Retry connection</button>
         </div>
         <div class="welcome-grid">
@@ -81,12 +82,12 @@ http://127.0.0.1:&lt;port&gt;/</pre>
             <p class="small muted">Use the worker start command documented with your MSL installation. Closing this page does not affect files on the worker.</p>
           </section>
           <section>
-            <h2>Phase 1 scope</h2>
+            <h2>Authoring scope</h2>
             <ul>
-              <li>Create, import, edit, duplicate and export cases.</li>
+              <li>Create, edit, duplicate and export cases; import an existing native case folder (such as <code>cases/xxx</code>) into the library as a new case.</li>
               <li>Validate drafts and request bounded native terrain previews.</li>
               <li>Manage calibration records and manual reduced-wind parameter sets.</li>
-              <li>No simulations are launched here. Scheduling, run setup, monitoring and results arrive in later phases; nothing shown here claims production execution readiness.</li>
+              <li>Author and save ordered wind/rain schedules in Scheduler. No simulations are launched; daily/growth scheduling, run setup, monitoring and results remain later work. Authoring checks do not establish production execution readiness.</li>
             </ul>
           </section>
         </div>
@@ -96,16 +97,17 @@ http://127.0.0.1:&lt;port&gt;/</pre>
         <div class="case-bar">
           <div class="case-title-wrap">
             <h1 id="case-title" class="case-title">—</h1>
-            <span class="badge badge-warn" id="dirty-badge" hidden>Unsaved draft</span>
+            <span class="badge save-status" id="save-status" aria-hidden="true"></span>
             <span class="small muted" id="case-meta"></span>
           </div>
           <div class="toolbar" role="toolbar" aria-label="Case actions">
-            <button type="button" class="btn btn-primary" id="btn-save" title="Save draft as a new revision (Ctrl+S)">Save</button>
+            <button type="button" class="btn btn-primary" id="btn-save" title="Save the draft as a new case revision (Ctrl/⌘+S). Saving never starts a simulation.">Save</button>
             <button type="button" class="btn" id="btn-revert">Revert</button>
             <button type="button" class="btn" id="btn-validate" title="Validate current draft without saving (Ctrl+Enter)">Validate</button>
             <button type="button" class="btn" id="btn-preview">Preview</button>
             <button type="button" class="btn" id="btn-duplicate">Duplicate…</button>
             <button type="button" class="btn" id="btn-versions" title="Saved versions of this case">Versions…</button>
+            <button type="button" class="btn" id="btn-components">Import components…</button>
             <button type="button" class="btn" id="btn-export">Export ZIP</button>
           </div>
         </div>
@@ -160,6 +162,10 @@ http://127.0.0.1:&lt;port&gt;/</pre>
     </main>
 
     <aside class="inspector" aria-label="Inspector">
+      <div class="inspector-savebar" id="inspector-savebar" hidden>
+        <span class="badge save-status" id="save-status-inspector" role="status" aria-live="polite"></span>
+        <button type="button" class="btn btn-primary btn-small" id="btn-save-inspector" title="Save the draft as a new case revision (Ctrl/⌘+S). Saving never starts a simulation.">Save</button>
+      </div>
       <div class="inspector-tabs" role="tablist" id="inspector-tabs" aria-label="Inspector sections"></div>
       <div class="inspector-body" id="inspector-body" role="tabpanel" tabindex="0"></div>
       <section class="validation" aria-labelledby="validation-heading">

@@ -9,7 +9,11 @@
   // ------------------------------------------------------------------
   // Constants
   // ------------------------------------------------------------------
-  const FILES = ['case.yaml', 'model.yaml', 'wind.yaml', 'water.yaml', 'leaf.yaml', 'slope.yaml'];
+  const FILES = ['case.yaml', 'model.yaml', 'wind.yaml', 'water.yaml', 'leaf.yaml', 'slope.yaml', 'coupling.yaml'];
+  // coupling.yaml is the wrapper-owned MASY controls file: edited only through
+  // its controls (no raw YAML text editing), strictly validated by the worker.
+  const COUPLING_FILE = 'coupling.yaml';
+  const NATIVE_DOC_FILES = FILES.filter((f) => f !== COUPLING_FILE);
   const MODE_ORDER = ['maple', 'syrup', 'maple_syrup', 'syrup_leaf', 'msl'];
   const MODE_FALLBACK = {
     maple: { label: 'MAPLE', wind: true, water: false, plants: 'prescribed', growth: false },
@@ -86,6 +90,12 @@
     parsedFiles: null,     // the exact draft.files object state.parsed was parsed from
     previewSeed: undefined,
     previewSeedSource: null,
+    saveUi: { phase: 'idle', message: '' }, // explicit Save progress: idle | saving | failed
+    scheduleSession: null,
+    scheduleDirty: false,
+    scheduleSave: null,
+    scheduleOpen: false,
+    scheduleEpoch: 0,
   };
 
   // ------------------------------------------------------------------
@@ -170,6 +180,7 @@
 
   async function api(method, path, body) {
     const headers = { Accept: 'application/json' };
+    if (state.boot && state.boot.library) headers['X-MSL-Library'] = state.boot.library.scope;
     const init = { method, headers, credentials: 'same-origin', cache: 'no-store' };
     if (method !== 'GET') {
       if (!state.token) throw new ApiError(0, 'no_token', 'No session token from /api/bootstrap; reload the page.');
@@ -195,6 +206,9 @@
           res.ok ? 'Worker returned a response that is not JSON.' : `HTTP ${res.status} ${res.statusText || ''}`.trim());
       }
     }
+    if (path !== '/api/bootstrap' && path !== '/api/libraries/open' && headers['X-MSL-Library'] &&
+        headers['X-MSL-Library'] !== state.boot?.library?.scope)
+      throw new ApiError(409, 'library_changed', 'The library changed while this request was in flight. Its response was not applied to your new library.');
     if (!res.ok) {
       const err = data && data.error;
       throw new ApiError(res.status,
@@ -326,6 +340,7 @@
     if (file === 'wind.yaml') return !!m.wind;
     if (file === 'water.yaml') return !!m.water;
     if (file === 'leaf.yaml') return !!m.growth;
+    if (file === COUPLING_FILE) return !!(m.wind && m.water);
     return true;
   }
 
@@ -407,6 +422,7 @@
       state.recoverable = [];
       state.drill = null; pageState.clear();
       state.previewPrior = null; state.previewFailure = null; state.showPrior = false;
+      if (state.saveUi.phase === 'failed') state.saveUi = { phase: 'idle', message: '' };
       if (!keepAnalysis) state.row = 0;
     }
     state.conflict = null;
@@ -577,6 +593,41 @@
     if (kind === 'group') return { value: {} };
     return { error: 'Choose a value type.' };
   }
+  // Exact decimal-point shift of decimal text by `places` (e.g. metres ->
+  // micrometres is +6). Pure string arithmetic: no binary multiplication, so
+  // 0.00025 m shows as 250 µm and 250 µm is sent as the number parsed from
+  // "0.00025" — the same value YAML would read from that text. Returns null
+  // for text that is not a strict finite decimal.
+  function shiftDecimal(text, places) {
+    const m = /^([-+]?)(\d*)(?:\.(\d*))?(?:[eE]([-+]?\d+))?$/.exec(String(text).trim());
+    if (!m || (!m[2] && !m[3])) return null;
+    const exp = (m[4] ? parseInt(m[4], 10) : 0) + places;
+    let digits = (m[2] || '') + (m[3] || '');
+    let point = (m[2] || '').length + exp; // digits before the decimal point
+    const lead = digits.length - digits.replace(/^0+/, '').length;
+    digits = digits.slice(lead); point -= lead;
+    digits = digits.replace(/0+$/, '');
+    if (!digits) return '0';
+    const sign = m[1] === '-' ? '-' : '';
+    let body;
+    if (point > 40 || point < -40) body = `${digits[0]}${digits.length > 1 ? `.${digits.slice(1)}` : ''}e${point - 1}`;
+    else if (point <= 0) body = `0.${'0'.repeat(-point)}${digits}`;
+    else if (point >= digits.length) body = digits + '0'.repeat(point - digits.length);
+    else body = `${digits.slice(0, point)}.${digits.slice(point)}`;
+    return sign + body;
+  }
+  // GUI display unit for a native field (from /api/metadata display_units;
+  // the native unit is read from the committed snapshot). Only list-row
+  // fields such as grain_classes[i].diameter_m are mapped.
+  function displayUnitFor(file, path) {
+    if (!metaReady() || !Array.isArray(state.meta.display_units) || path.length !== 3 || typeof path[1] !== 'number') return null;
+    return state.meta.display_units.find((u) => u && u.file === file && u.path === `${path[0]}[]` && u.field === path[2]
+      && Number.isInteger(u.decimal_shift)) || null;
+  }
+  function displayUnitsFor(file, listPath) {
+    if (!metaReady() || !Array.isArray(state.meta.display_units)) return [];
+    return state.meta.display_units.filter((u) => u && u.file === file && u.path === `${listPath}[]`);
+  }
   // Native default description: known value, explicitly unavailable, or none.
   function defaultText(field) {
     if (!field) return null;
@@ -585,12 +636,26 @@
     return null;
   }
 
-  function numField({ file, path, label, unit, integer, help }) {
+  // Placeholder/status for an ABSENT value: its native default (shown in the
+  // control, never written), "required; no native default", or a caller
+  // override. A placeholder is not a value: rendering or focusing the control
+  // never publishes it.
+  function absentText(field, override) {
+    if (override) return override;
+    if (!field) return 'not present';
+    if (field.required) return 'required; no native default';
+    if (field.default_unavailable) return 'not authored; native default unavailable';
+    if (Object.prototype.hasOwnProperty.call(field, 'default')) {
+      return field.default === null ? 'not authored; native default: none' : `${display(field.default)} — native default; not authored`;
+    }
+    return 'not present';
+  }
+  function numField({ file, path, label, unit, integer, help, field, absent }) {
     const v = docValue(file, path);
     const input = h('input', {
       class: 'input', type: 'text', inputmode: integer ? 'numeric' : 'decimal', spellcheck: 'false', autocomplete: 'off',
       value: v === undefined || v === null ? '' : (typeof v === 'object' ? JSON.stringify(v) : String(v)),
-      placeholder: v === undefined ? 'not present' : '',
+      placeholder: v === undefined ? absentText(field, absent) : '',
       disabled: !structuredReady(), 'data-key': `num:${file}|${path.join('.')}`,
     });
     const scalarKey = input.dataset.key;
@@ -600,6 +665,8 @@
     input.addEventListener('change', () => {
       const raw = input.value.trim();
       err.hidden = true; input.classList.remove('invalid');
+      // Typing and then clearing an absent field returns it to "not authored".
+      if (raw === '' && v === undefined) { state.pendingScalars.delete(scalarKey); updateDirtyUI(); return; }
       if (raw === '') { showErr('Enter a value. To clear it, use the Remove (use native default) button where offered.'); return; }
       const parsedNum = parseStrictNumber(raw, integer);
       if (parsedNum.error) { showErr(parsedNum.error); return; }
@@ -615,12 +682,12 @@
     const inl = inlineFindings(file, path); if (inl) fld.appendChild(inl);
     return fld;
   }
-  function textField({ file, path, label, help }) {
+  function textField({ file, path, label, help, field, absent }) {
     const v = docValue(file, path);
     const input = h('input', {
       class: 'input', type: 'text', spellcheck: 'false', autocomplete: 'off',
       value: v === undefined || v === null ? '' : (typeof v === 'object' ? JSON.stringify(v) : String(v)),
-      placeholder: v === undefined ? 'not present' : '',
+      placeholder: v === undefined ? absentText(field, absent) : '',
       disabled: !structuredReady(), 'data-key': `text:${file}|${path.join('.')}`,
     });
     const scalarKey = input.dataset.key;
@@ -628,6 +695,8 @@
     input.addEventListener('input', () => { state.pendingScalars.set(scalarKey, input.value); updateDirtyUI(); });
     input.addEventListener('change', () => {
       const submitted = input.value;
+      // Typing and then clearing an absent field leaves it unauthored (no empty string is published).
+      if (submitted === '' && v === undefined) { state.pendingScalars.delete(scalarKey); updateDirtyUI(); return; }
       applyEdits([{ file, path, value: submitted, expect: v === undefined ? null : v }], `${file} ${path.join('.')}`).then(ok => {
         if (ok && state.pendingScalars.get(scalarKey) === submitted) state.pendingScalars.delete(scalarKey);
       });
@@ -641,7 +710,7 @@
   function boolSelect({ file, path, value, field, small, ariaLabel }) {
     const dflt = field && !field.default_unavailable && Object.prototype.hasOwnProperty.call(field, 'default') ? field.default : undefined;
     const unsetLabel = field && field.default_unavailable ? 'not set (native default unavailable)'
-      : dflt !== undefined ? `not set (native default: ${display(dflt)})` : 'not set';
+      : dflt !== undefined && dflt !== null ? `not set (native default: ${display(dflt)}; not authored)` : 'not set';
     const sel = h('select', { class: `input${small ? ' input-small' : ''}`, disabled: !structuredReady(), 'data-key': `bool:${file}|${path.join('.')}`, 'aria-label': ariaLabel || path.join('.') },
       h('option', { value: '', text: unsetLabel }),
       h('option', { value: 'true', text: 'true' }),
@@ -662,8 +731,8 @@
   function boolField({ file, path, label, field, help }) {
     const v = docValue(file, path);
     const sel = boolSelect({ file, path, value: v, field });
-    const state_ = v === undefined ? (field && Object.prototype.hasOwnProperty.call(field, 'default') && !field.default_unavailable
-      ? `Not authored; native default ${display(field.default)} applies.` : 'Not authored.') : null;
+    const state_ = v === undefined ? (field && Object.prototype.hasOwnProperty.call(field, 'default') && !field.default_unavailable && field.default !== null
+      ? `Native default ${display(field.default)}; not authored.` : 'Not authored.') : null;
     const fld = labeled(label, sel, { help: [help, state_].filter(Boolean).join(' ') || undefined, path: `${file} · ${path.join('.')}` });
     const inl = inlineFindings(file, path); if (inl) fld.appendChild(inl);
     return fld;
@@ -813,18 +882,31 @@
       onclick: () => applyEdits([{ file, path, op: 'remove', expect: docValue(file, path) }], `remove ${path.join('.')}`),
     });
   }
-  function selectField({ file, path, label, choiceKey, help, onPick, allowUnset = true, field }) {
+  // `labels` maps native values to presentation labels (the native value is
+  // what is stored); `optionNote(value)` adds a restriction note to a choice
+  // without hiding or disabling it. An absent value shows its native default
+  // as "native default; not authored"; that option never writes anything.
+  function selectField({ file, path, label, choiceKey, help, onPick, allowUnset = true, field, labels, optionNote }) {
     const v = docValue(file, path);
     const meta = metaChoice(file, choiceKey || path.join('.'));
     if (!meta) {
-      const f = textField({ file, path, label, help });
+      const f = textField({ file, path, label, help, field });
       f.appendChild(metaGapNote(label));
       return f;
     }
     const sel = h('select', { class: 'input', disabled: !structuredReady(), 'data-key': `sel:${file}|${path.join('.')}` });
-    const dflt = defaultText(field);
-    if (v === undefined || allowUnset) sel.appendChild(h('option', { value: '', text: v === undefined ? `— not set${dflt ? ` (${dflt})` : ''} —` : `— not set (remove${dflt ? `; ${dflt}` : ''}) —` }));
-    for (const c of meta.choices) sel.appendChild(h('option', { value: c, text: c }));
+    const nameOf = (c) => (labels && labels[c] ? `${labels[c]} — ${c}` : c);
+    const hasDefault = field && !field.default_unavailable && Object.prototype.hasOwnProperty.call(field, 'default') && field.default !== null;
+    const dflt = hasDefault ? `${labels && labels[field.default] ? labels[field.default] : display(field.default)} — native default` : defaultText(field);
+    if (v === undefined || allowUnset) {
+      sel.appendChild(h('option', { value: '', text: v === undefined
+        ? (hasDefault ? `${dflt}; not authored` : `— not set${dflt ? ` (${dflt})` : ''} —`)
+        : `— remove (use native default${hasDefault ? `: ${dflt.replace(/ — native default$/, '')}` : dflt ? `; ${dflt}` : ''}) —` }));
+    }
+    for (const c of meta.choices) {
+      const extra = optionNote ? optionNote(c) : null;
+      sel.appendChild(h('option', { value: c, text: `${nameOf(c)}${extra ? ` (${extra})` : ''}` }));
+    }
     if (v !== undefined && !meta.choices.includes(v)) sel.appendChild(h('option', { value: `__current__`, text: `${display(v)} (not a native choice)` }));
     sel.value = v === undefined ? '' : (meta.choices.includes(v) ? v : '__current__');
     sel.addEventListener('change', () => {
@@ -833,6 +915,7 @@
       if (onPick) onPick(sel.value, v); else applyEdits([{ file, path, value: sel.value }], `${file} ${path.join('.')}`);
     });
     const fld = labeled(label, sel, { help, path: `${file} · ${path.join('.')}` });
+    if (v === undefined && hasDefault) fld.appendChild(h('span', { class: 'default-tag', text: `Native default ${display(field.default)}; not authored` }));
     fld.appendChild(h('details', { class: 'raw small' }, h('summary', { text: 'Choice source' }), h('p', { class: 'mono', text: meta.source })));
     const inl = inlineFindings(file, path); if (inl) fld.appendChild(inl);
     return fld;
@@ -959,9 +1042,9 @@
       const unit = field.dimension ? String(field.dimension) : (/_m$/.test(field.name) ? 'm' : undefined);
       const cont = containerKind(field.type);
       if (kind === 'bool') ctl = boolField({ file, path: p, label, field });
-      else if (kind === 'int') ctl = numField({ file, path: p, label, integer: true, unit });
-      else if (kind === 'number') ctl = numField({ file, path: p, label, unit });
-      else if (kind === 'text') ctl = textField({ file, path: p, label });
+      else if (kind === 'int') ctl = numField({ file, path: p, label, integer: true, unit, field });
+      else if (kind === 'number') ctl = numField({ file, path: p, label, unit, field });
+      else if (kind === 'text') ctl = textField({ file, path: p, label, field });
       else if (v === undefined && cont) {
         // Unset native list/group: create the native container type, never a string.
         ctl = h('div', { class: 'field' }, h('div', { class: 'field-label', text: label }),
@@ -1177,8 +1260,10 @@
     // Columns from the schema plus every key present on the CURRENT page, so a
     // key that appears only in a later row is shown when that page is shown.
     for (const r of pageRows) if (r && typeof r === 'object' && !Array.isArray(r)) for (const k of Object.keys(r)) if (!cols.find((c) => c.name === k) && !nested.find((f) => f.name === k)) cols.push({ name: k, field: null });
+    const units = path.length === 1 ? displayUnitsFor(file, path[0]) : [];
+    const unitOf = (name) => units.find((u) => u.field === name) || null;
     const table = h('table', { class: 'data editable' },
-      h('thead', null, h('tr', null, h('th', { text: '#' }), cols.map((c) => h('th', { title: c.field ? `${c.field.type}${c.field.required ? ' · required' : ''}${defaultText(c.field) ? ` · ${defaultText(c.field)}` : ''}` : 'not in native schema adapter (preserved)' }, c.name, c.field && c.field.required ? ' *' : '', c.field ? '' : ' †')), h('th', { text: '' }))),
+      h('thead', null, h('tr', null, h('th', { text: '#' }), cols.map((c) => { const u = unitOf(c.name); return h('th', { title: c.field ? `${c.field.type}${c.field.required ? ' · required' : ''}${defaultText(c.field) ? ` · ${defaultText(c.field)}` : ''}${u ? ` · shown in ${u.display_unit}, stored in ${u.native_unit}` : ''}` : 'not in native schema adapter (preserved)' }, c.name, c.field && c.field.required ? ' *' : '', c.field ? '' : ' †', u ? h('span', { class: 'unit', text: ` (${u.display_unit})` }) : null); }), h('th', { text: '' }))),
       h('tbody', null, pageRows.map((row, j) => { const i = start + j; return h('tr', null,
         h('td', { class: 'num', text: String(i) }),
         cols.map((c) => h('td', null, cellInput(file, [...path, i, c.name], row && typeof row === 'object' ? row[c.name] : undefined, c.field, depth))),
@@ -1207,12 +1292,20 @@
   }
 
   function cellInput(file, path, value, field, depth = 0) {
+    const du = displayUnitFor(file, path);
+    const key = `${du ? `cellunit-${du.display_unit}` : 'cell'}:${file}|${path.join('.')}`;
+    return recoverUnitPending(cellInputRaw(file, path, value, field, depth), file, path, key);
+  }
+
+  function cellInputRaw(file, path, value, field, depth = 0) {
     // Typed by the native field when known, else by the current value. An
     // absent value of unknown type gets an explicit type choice.
     let kind = field ? typeKind(field.type) : (typeof value === 'number' ? 'number' : typeof value === 'boolean' ? 'bool' : typeof value === 'string' ? 'text' : 'value');
     if (kind === 'value' && typeof value === 'number') kind = 'number';
     if (kind === 'value' && typeof value === 'string') kind = 'text';
     const key = `cell:${file}|${path.join('.')}`;
+    const du = displayUnitFor(file, path);
+    if (du) return displayUnitCell(file, path, value, field, du);
     if (kind === 'bool') return boolSelect({ file, path, value, field, small: true });
     if (kind === 'value' && value !== undefined && value !== null && typeof value === 'object') {
       if (depth + 2 > DEPTH_LIMIT) return h('button', { type: 'button', class: 'btn btn-small', text: Array.isArray(value) ? `Open list (${value.length})` : 'Open group', onclick: () => openDrill(file, path) });
@@ -1253,6 +1346,62 @@
       applyEdits([edit], path.join('.')).then((ok) => { if (ok && state.pendingScalars.get(key) === submitted) { state.pendingScalars.delete(key); updateDirtyUI(); } });
     });
     return input;
+  }
+
+  function recoverUnitPending(control, file, path, currentKey) {
+    const suffix = `:${file}|${path.join('.')}`;
+    const stranded = [...state.pendingScalars].filter(([k]) => k !== currentKey &&
+      (k.startsWith('cell:') || k.startsWith('cellunit-')) && k.endsWith(suffix));
+    if (!stranded.length) return control;
+    return h('span', { class: 'unit-cell' }, control, stranded.map(([k, text]) => h('span', { class: 'small banner-warn' },
+      `Pending ${k.startsWith('cellunit-') ? k.slice(9, k.indexOf(':')) : 'native-unit'} text “${text}” from before metadata changed. `,
+      h('button', { type: 'button', class: 'btn btn-small', text: 'Discard pending text', onclick: () => {
+        state.pendingScalars.delete(k); renderInspector(); updateDirtyUI();
+      } }))));
+  }
+
+  // A numeric list-row cell shown and entered in a GUI display unit (e.g. a
+  // grain diameter in µm) while the document keeps the native unit (m). It
+  // uses the ordinary pending/flush/stale-guard path; its pending key differs
+  // from the native-unit cell so typed µm text is never read as metres if
+  // metadata becomes unavailable. Unedited values are never rewritten.
+  function displayUnitCell(file, path, value, field, du) {
+    // Exactly one ':' before the file so pendingUnder/pendingOutsidePage
+    // (which strip the "kind:" prefix) still see this pending value.
+    const key = `cellunit-${du.display_unit}:${file}|${path.join('.')}`;
+    const shown = typeof value === 'number' ? shiftDecimal(String(value), du.decimal_shift) : null;
+    const input = h('input', {
+      class: `input input-small${value === undefined && field && field.required ? ' invalid' : ''}`, type: 'text', autocomplete: 'off', spellcheck: 'false',
+      inputmode: 'decimal', 'data-key': key, 'aria-label': `${path.join('.')} in ${du.display_unit} (stored in ${du.native_unit})`,
+      value: shown === null ? '' : shown,
+      placeholder: value === undefined || value === null ? (field && field.required ? `required (${du.display_unit})` : `not set (${du.display_unit})`) : '',
+      disabled: !structuredReady(),
+    });
+    if (state.pendingScalars.has(key)) input.value = state.pendingScalars.get(key);
+    const nativeText = h('span', { class: 'unit-native small muted mono', text: value === undefined ? `stored as ${path[path.length - 1]} (${du.native_unit})` : `= ${String(value)} ${du.native_unit} stored` });
+    input.title = `Shown in ${du.display_unit}; case.yaml stores ${path.join('.')} in ${du.native_unit}. ${du.conversion || ''}`.trim();
+    input.addEventListener('input', () => { state.pendingScalars.set(key, input.value); updateDirtyUI(); });
+    input.addEventListener('change', () => {
+      const raw = input.value.trim();
+      const submitted = input.value;
+      let edit;
+      if (raw === '') {
+        if (value === undefined || value === null) { state.pendingScalars.delete(key); updateDirtyUI(); return; }
+        edit = { file, path, op: 'remove', expect: value };
+      } else {
+        const r = parseStrictNumber(raw, false);
+        const nativeDecimal = r.error ? null : shiftDecimal(raw, -du.decimal_shift);
+        const n = nativeDecimal === null ? NaN : Number(nativeDecimal);
+        if (r.error || !isFinite(n)) { input.classList.add('invalid'); input.title = r.error || 'Not a finite number.'; return; }
+        input.classList.remove('invalid');
+        // Re-entering the displayed value is not a change: the document is not re-rendered.
+        if (typeof value === 'number' && n === value) { state.pendingScalars.delete(key); updateDirtyUI(); return; }
+        edit = { file, path, value: n, expect: value === undefined ? null : value };
+      }
+      applyEdits([edit], path.join('.')).then((ok) => { if (ok && state.pendingScalars.get(key) === submitted) { state.pendingScalars.delete(key); updateDirtyUI(); } });
+    });
+    return h('span', { class: 'unit-cell' }, h('span', { class: 'unit-input' }, input, h('span', { class: 'unit small', text: du.display_unit })), nativeText,
+      value !== undefined && value !== null && typeof value !== 'number' ? h('span', { class: 'small banner-warn', text: 'Stored value is not a number; enter its replacement in µm.' }) : null);
   }
 
   // Mapping keyed by grain class (grain_mixture.fractions, inflow fluxes).
@@ -1570,25 +1719,52 @@
     if (!meta) { out.appendChild(metaGapNote('SYRUP soil layer parameters')); out.appendChild(valueEditor({ file, path: ['soil_layers'], label: 'soil_layers' })); return out; }
     out.appendChild(h('p', { class: 'small muted', text: `Fields from ${meta.source}. ${L} layer(s) from depth_edges_m. Shapes follow the native docstring: retention values per layer (L), diffusivity/conductivity per interface (L−1), stress/factor/coefficient scalar only.` }));
     const choices = meta.choices || {};
-    const diffusionMode = docValue(file, ['soil_layers', 'diffusion_mode']);
+    const rules = meta.mode_rules || null;
+    const selectorParam = rules ? meta.parameters.find((x) => x.name === rules.selector) : null;
+    const authoredMode = rules ? docValue(file, ['soil_layers', rules.selector]) : undefined;
+    const effMode = authoredMode !== undefined ? authoredMode : selectorParam && selectorParam.default;
+    const modeRule = rules && typeof effMode === 'string' ? rules.modes[effMode] || null : null;
+    const modeName = `${rules ? rules.selector : 'diffusion_mode'} “${display(effMode)}”${authoredMode === undefined ? ' (native default; not authored)' : ''}`;
+    // Status of an absent parameter: native default shown (not authored),
+    // required with no native default, or required/refused by the selected mode.
+    const status = (p) => {
+      if (p.required) return { kind: 'required', text: 'required; no native default' };
+      if (modeRule && modeRule.requires.includes(p.name)) return { kind: 'required', text: `required by ${modeName}; no native default` };
+      if (modeRule && modeRule.refuses.includes(p.name)) return { kind: 'refused', text: `not used: ${modeName} refuses it — leave unset` };
+      if (rules && !modeRule && Object.values(rules.modes).some((r) => r.requires.includes(p.name) || r.refuses.includes(p.name))) return { kind: 'mode', text: 'depends on the diffusion mode; native validation decides' };
+      if (p.default_unavailable) return { kind: 'default', text: 'native default unavailable' };
+      if (Object.prototype.hasOwnProperty.call(p, 'default') && p.default !== null) return { kind: 'default', text: `${display(p.default)} — native default; not authored` };
+      if (Object.prototype.hasOwnProperty.call(p, 'default')) return { kind: 'default', text: 'not authored; native default: none' };
+      return { kind: 'default', text: 'not authored' };
+    };
+    const defaults = meta.parameters.filter((p) => !p.required && Object.prototype.hasOwnProperty.call(p, 'default') && p.default !== null);
+    const needed = meta.parameters.filter((p) => status(p).kind === 'required');
+    out.appendChild(h('div', { class: 'callout' },
+      h('p', null, h('strong', { text: 'Native defaults (shown in the controls, not authored): ' }),
+        defaults.length ? defaults.map((p) => `${p.name} = ${display(p.default)}`).join(' · ') : 'none'),
+      h('p', null, h('strong', { text: 'Required; no native default: ' }),
+        needed.length ? needed.map((p) => p.name).join(' · ') : 'none',
+        rules ? ` (mode-dependent entries follow ${modeName}).` : '.'),
+      h('p', { class: 'small', text: `${meta.defaults_scope || 'Native defaults are shown, not authored.'} A default is written only if you choose a value; viewing or focusing a field never saves it.` })));
     for (const p of meta.parameters) {
       const path = ['soil_layers', p.name];
       const v = docValue(file, path);
-      const badge = requiredBadge(p, v !== undefined);
+      const st = status(p);
+      const badge = v !== undefined ? requiredBadge(p, true)
+        : h('span', { class: `badge ${st.kind === 'required' ? 'badge-warn' : st.kind === 'refused' ? 'badge-info' : 'badge-default'}`, text: st.text });
       let ctl;
       if (p.name === 'depth_edges_m') ctl = h('div', { class: 'field' }, h('div', { class: 'field-label' }, 'depth_edges_m', h('span', { class: 'unit', text: 'm, from 0, increasing' })), listEditor({ file, path, itemKind: 'number' }));
       else if (choices[p.name]) ctl = selectField({ file, path, label: p.name, choiceKey: `soil_layers.${p.name}`, field: p });
       else if (typeof p.default === 'boolean' || typeof v === 'boolean') ctl = boolField({ file, path, label: p.name, field: p });
-      else if (typeof p.default === 'string' || typeof v === 'string') ctl = textField({ file, path, label: p.name });
-      else ctl = shapedSoilField(file, path, p, v, L);
-      out.appendChild(h('div', { class: 'schema-field' }, ctl, h('div', { class: 'row-actions' }, badge, p.required ? null : removeButton(file, path))));
+      else if (typeof p.default === 'string' || typeof v === 'string') ctl = textField({ file, path, label: p.name, field: p });
+      else ctl = shapedSoilField(file, path, p, v, L, st.text);
+      const present = v !== undefined;
+      const conflictNote = present && st.kind === 'refused'
+        ? h('p', { class: 'small field-error', text: `${p.name} is authored but ${modeName} refuses it. It is kept; native validation will refuse it. Remove it or change the diffusion mode.` }) : null;
+      out.appendChild(h('div', { class: 'schema-field' }, ctl, conflictNote, h('div', { class: 'row-actions' }, badge, p.required ? null : removeButton(file, path))));
     }
     if (meta.diffusion_note) {
-      const effMode = diffusionMode !== undefined ? diffusionMode : (meta.parameters.find((x) => x.name === 'diffusion_mode') || {}).default;
-      const present = (n) => docValue(file, ['soil_layers', n]) !== undefined;
-      const conflict = (effMode === 'constant' && (present('interface_conductivity_m_s') || present('diffusion_coefficient')))
-        || (effMode === 'tietjen_donor_depth' && present('diffusivity_m2_s'));
-      out.appendChild(h('p', { class: `small ${conflict ? 'field-error' : 'muted'}`, text: `${conflict ? 'Current diffusion fields conflict with the selected diffusion mode; they are kept and native validation will refuse them. ' : ''}Native rule: ${meta.diffusion_note}` }));
+      out.appendChild(h('p', { class: 'small muted', text: `Native rule: ${meta.diffusion_note}${rules ? '' : ' (Mode-dependent labels unavailable: see metadata gaps.)'}` }));
     }
     const sl = docValue(file, ['soil_layers']);
     if (sl && typeof sl === 'object') {
@@ -1602,7 +1778,7 @@
   // (L-1) or 'scalar'. Conversions are offered only where native accepts the
   // resulting shape; collapsing a vector is confirmed and the removed values
   // stay restorable.
-  function shapedSoilField(file, path, p, v, L) {
+  function shapedSoilField(file, path, p, v, L, absent) {
     const shape = p.shape || null;
     const n = shape === 'layer' ? L : shape === 'interface' ? Math.max(0, L - 1) : 0;
     const what = shape === 'layer' ? `one value per layer (${L})` : shape === 'interface' ? `one value per interface between layers (L−1 = ${n})` : 'one number (scalar only)';
@@ -1616,7 +1792,7 @@
           onclick: () => collapseToScalar(file, path, v) }));
     }
     const offerVector = shape && shape !== 'scalar' && typeof v === 'number' && n > 0;
-    return h('div', null, numField({ file, path, label, help: shape ? `Native shape: ${what}.` : 'Native shape not described by the adapter; native validation decides.' }),
+    return h('div', null, numField({ file, path, label, field: p, absent, help: shape ? `Native shape: ${what}.` : 'Native shape not described by the adapter; native validation decides.' }),
       offerVector ? h('button', { type: 'button', class: 'btn btn-small btn-quiet', disabled: !structuredReady(),
         text: shape === 'layer' ? `Enter per-layer values (${n})` : `Enter per-interface values (${n})`,
         onclick: () => applyEdits([{ file, path, value: Array(n).fill(v), expect: v }], p.name) }) : null);
@@ -1710,6 +1886,10 @@
   function renderPhases() {
     const ol = $('phase-list'); clear(ol);
     PHASES.forEach((p, i) => {
+      if (i === 1) {
+        ol.appendChild(h('li', { class: 'phase-item' }, h('button', { class: 'btn btn-quiet', text: '2  Scheduler · authoring', onclick: openScheduler })));
+        return;
+      }
       ol.appendChild(h('li', {
         class: `phase-item${p.active ? ' active' : ''}`,
         'aria-current': p.active ? 'page' : null,
@@ -1763,13 +1943,12 @@
   }
 
   function updateDirtyUI() {
-    if (!state.saved) { document.title = 'MSL — Case designer'; return; }
+    if (!state.saved) { document.title = 'MSL — Case designer'; updateSaveStatus(false); return; }
     const dirty = isDirty() || state.pendingScalars.size > 0 || state.pendingJson.size > 0;
     $('case-title').textContent = state.draft.name || '(unnamed)';
     $('case-title').title = state.draft.name || '';
-    $('dirty-badge').hidden = !dirty;
     $('case-meta').textContent = `${modeLabel(state.saved.mode)} · revision ${state.saved.revision} · saved ${fmtTime(state.saved.updated_at)}`;
-    $('btn-save').disabled = !dirty;
+    updateSaveStatus(dirty);
     $('btn-revert').disabled = !dirty;
     document.title = `${dirty ? '• ' : ''}${state.draft.name || 'Case'} — MSL`;
     renderLibrary();
@@ -1779,6 +1958,38 @@
       const dot = b.querySelector('.dot');
       if (dot) dot.hidden = !docDirty(f);
     });
+  }
+
+  // Save status shown beside both Save buttons (case toolbar and the
+  // inspector's always-visible save bar). Saving publishes a new case
+  // revision only; it never starts a model run.
+  function setSavePhase(phase, message = '') {
+    state.saveUi = { phase, message };
+    updateDirtyUI();
+  }
+  function updateSaveStatus(dirty) {
+    const bar = $('inspector-savebar');
+    if (!state.saved) { if (bar) bar.hidden = true; return; }
+    if (bar) bar.hidden = false;
+    const phase = state.saveUi.phase;
+    const pendingN = state.pendingScalars.size + state.pendingJson.size;
+    let text; let cls;
+    if (phase === 'saving') { text = 'Saving…'; cls = 'badge-info'; }
+    else if (state.conflict && dirty) { text = 'Not saved: the case changed on the worker; your draft is kept'; cls = 'badge-error'; }
+    else if (phase === 'failed' && dirty) { text = `Last save failed; draft kept${state.saveUi.message ? ` (${state.saveUi.message})` : ''}`; cls = 'badge-error'; }
+    else if (dirty) { text = pendingN ? `Unsaved changes · ${pendingN} field edit${pendingN === 1 ? '' : 's'} not yet applied` : 'Unsaved changes'; cls = 'badge-warn'; }
+    else { text = `All changes saved · revision ${state.saved.revision}`; cls = 'badge-ok'; }
+    for (const id of ['save-status', 'save-status-inspector']) {
+      const el = $(id);
+      if (el) { el.textContent = text; el.className = `badge save-status ${cls}`; }
+    }
+    for (const id of ['btn-save', 'btn-save-inspector']) {
+      const b = $(id);
+      if (!b) continue;
+      b.disabled = !dirty || phase === 'saving';
+      b.textContent = phase === 'saving' ? 'Saving…' : 'Save';
+      b.setAttribute('aria-busy', phase === 'saving' ? 'true' : 'false');
+    }
   }
 
   function renderModeSelector() {
@@ -1962,7 +2173,10 @@
       h('ul', { class: 'small' }, FILES.map((f) => h('li', null,
         h('span', { class: 'mono', text: f }), ' — ',
         docUsedByMode(f, m) ? 'used by this mode' : 'preserved, not used by this mode',
+        f === COUPLING_FILE ? ' (MASY controls, not a native document)' : '',
         docDirty(f) ? ' · edited in draft' : '')))));
+    // Wind-bearing modes show these controls in the Wind tab.
+    if (!m.wind) frag.appendChild(couplingSection());
     return frag;
   }
 
@@ -2037,6 +2251,7 @@
     const topoSkip = new Set(['base', 'perturbation', 'additional_bases', 'nz', ...sections]);
     const base = docValue(f, ['topography', 'base']);
     return h('div', null,
+      hardBedForm(),
       section('Base surface',
         note('Base forms and their parameters come from the native topography definitions. Changing the form keeps exactly one matching parameter section; required values are flagged, never invented.'),
         basePicker({ path: ['topography'], choiceKey: 'topography.base', label: 'Base form' }),
@@ -2086,9 +2301,18 @@
     const gc = metaSchema(f, 'grain_classes[]');
     const strat = metaSchema(f, 'stratigraphy.layers[]');
     const layers = docValue(f, ['stratigraphy', 'layers']);
+    const du = displayUnitsFor(f, 'grain_classes');
+    const unitNote = du.length
+      ? h('div', { class: 'callout' },
+        h('p', null, h('strong', { text: `Grain diameters are shown and entered in ${du[0].display_unit}. ` }),
+          `The native case stores ${du.map((u) => u.field).join(', ')} in ${du[0].native_unit} (for example 250 ${du[0].display_unit} is saved as 0.00025 ${du[0].native_unit}). `
+          + 'The conversion is an exact decimal shift; values you do not edit are not rewritten. Other columns keep their native units (density in kg/m3).'),
+        h('details', { class: 'raw small' }, h('summary', { text: 'Unit source' }), h('p', { class: 'mono', text: du[0].source })))
+      : (metaReady() ? h('p', { class: 'small field-error', text: 'No native unit mapping for grain diameters is available from this snapshot; diameters are shown in their native unit (see column names).' }) : null);
     return h('div', null,
       section('Grain classes',
         note('Class order and properties are native; * marks constructor-required fields. Adding, deleting or reordering rows never renames a class ID.'),
+        unitNote,
         gc ? listTable({ file: f, path: ['grain_classes'], schema: gc }) : h('div', null, metaGapNote('Grain class fields'), listTable({ file: f, path: ['grain_classes'], schema: null }))),
       section('Mixture',
         sumNote,
@@ -2122,16 +2346,18 @@
     const empty = state.parsed && (doc === null || doc === undefined || (typeof doc === 'object' && Object.keys(doc).length === 0));
     const edges = docValue(f, ['soil_layers', 'depth_edges_m']);
     return h('div', null,
-      empty ? h('div', { class: 'banner banner-warn', role: 'note', text: 'water.yaml is empty or a draft. Author native soil and water values; MSL does not supply scientific defaults. Validation will report required fields.' }) : null,
+      empty ? h('div', { class: 'banner banner-warn', role: 'note', text: 'water.yaml is empty or a draft. Native defaults are shown in the controls below but not written; required scientific inputs with no native default must be authored. MSL supplies no soil presets. Validation will report required fields.' }) : null,
       section('Soil layers',
         Array.isArray(edges) ? h('div', { class: 'derived', text: `Depth edges (m): ${edges.map((e) => display(e)).join(', ')} → ${Math.max(0, edges.length - 1)} layer(s)` }) : null,
         soilLayersForm()),
       section('Starting water',
-        note('Volumetric water content, one value per layer. No values are supplied by MSL.'),
+        note('Volumetric water content, one value per layer (native uniform_state theta_by_layer). Required; no native default — MSL supplies no values.'),
+        docValue(f, ['initial_theta']) === undefined || (Array.isArray(docValue(f, ['initial_theta'])) && !docValue(f, ['initial_theta']).length)
+          ? h('span', { class: 'badge badge-warn', text: 'required; no native default' }) : null,
         scalarList({ file: f, path: ['initial_theta'], itemKind: 'number' })),
       section('Water profile',
-        note('This authoring adapter supports the layered_subsurface profile only; other water.yaml keys are refused by native validation and kept.'),
-        textField({ file: f, path: ['profile'], label: 'profile' }),
+        note('This authoring adapter supports the layered_subsurface profile only; other water.yaml keys are refused by native validation and kept. An absent profile is treated as layered_subsurface by the MSL authoring adapter (not a SYRUP constructor default).'),
+        textField({ file: f, path: ['profile'], label: 'profile', absent: 'layered_subsurface — MSL adapter default; not authored' }),
         otherKeys(f, [], new Set(['soil_layers', 'initial_theta', 'profile']))),
       recoverablePanel());
   }
@@ -2141,6 +2367,10 @@
     const f = 'case.yaml';
     const plants = docValue(f, ['vegetation', 'plants']);
     const out = h('div', null,
+      section('Generate a plant layout',
+        note('Choose a native species catalog, cover, canopy diameter and overlap; preview and regenerate before explicitly using the layout. No growth is advanced.'),
+        h('button', { type: 'button', class: 'btn btn-primary', text: 'Design plant population…', onclick: designPlants }),
+        note('Edge buffer: unavailable in the native generator. Its scientific definition is still an open choice.')),
       section(`Plants — ${m.plants}`,
         note(m.plants === 'prescribed'
           ? 'Prescribed plants are present; growth is disabled. The native vegetation treatment applies; MSL defines no burial, damage or mortality law.'
@@ -2155,7 +2385,7 @@
       const empty = state.parsed && (doc === null || doc === undefined || (typeof doc === 'object' && Object.keys(doc).length === 0));
       out.appendChild(section('Growth inputs',
         empty ? h('div', { class: 'banner banner-warn', role: 'note', text: 'Species and population inputs are empty. Author native values; MSL does not invent them.' }) : null,
-        note('Validated natively as inputs only; no plants are generated or grown here. No native schema adapter exists for these fields yet, so generic controls are used and all fields are preserved.'),
+        note('Native biological inputs. The population designer above generates initial plants; growth is not advanced here. Additional fields stay accessible through controls.'),
         valueEditor({ file: lf, path: ['species_catalog'], label: 'Species catalogue', group: true }),
         valueEditor({ file: lf, path: ['population'], label: 'Population', group: true })));
     }
@@ -2168,11 +2398,179 @@
   function parameterSets() { return (state.boot && Array.isArray(state.boot.parameter_sets)) ? state.boot.parameter_sets : []; }
   function calLabel(c) { return `${c.name || '(unnamed)'} · ${c.status || 'status unknown'} · ${c.id}`; }
 
-  function impactOnlyCallout() {
+  // Reduced activation policies. Choices and the effective production default
+  // come ONLY from native metadata/capabilities; nothing is remembered here.
+  const ACTIVATION_LABELS = {
+    block_initiation_continuation: 'Block initiation / continuation',
+    impact_only: 'Impact-only (stateless)',
+  };
+  const ACTIVATION_HELP = {
+    block_initiation_continuation: 'At the start of each authored wind block every cell is classified once and frozen for that block. A continuing cell (positive realized wind transport in the most recent accepted numerical interval, or airborne sediment over it) sources strictly above u*it (impact threshold, continuation). An inactive cell must ALSO be strictly above its current native bulk fluid threshold u*ft, which is COMPUTED per cell from the fluid_threshold settings (initiation). C and u*it are unchanged and u*ft never enters the flux. Per-cell activity is retained native restart state; finite-interval recency and the per-block freeze are approximations.',
+    impact_only: 'Stateless compatibility/reference rule: a cell sources wherever local shear is strictly above u*it, regardless of the fluid threshold or whether sediment was already moving. No initiation gate and no retained hysteresis.',
+  };
+  function activationInfo() {
+    const caps = (state.boot && state.boot.capabilities) || {};
+    const fromCaps = caps.reduced_activation && typeof caps.reduced_activation === 'object' ? caps.reduced_activation : null;
+    const fromMeta = metaReady() && state.meta.wind && state.meta.wind.reduced_activation ? state.meta.wind.reduced_activation : null;
+    const a = fromMeta || fromCaps;
+    if (!a || a.available !== true || !Array.isArray(a.policies) || !a.policies.length) return { available: false, reason: (a && a.reason) || 'native activation-policy metadata unavailable' };
+    const dflt = a.production_default_verified === true && a.policies.includes(a.production_default) ? a.production_default : null;
+    return Object.assign({}, a, { productionDefault: dflt });
+  }
+  function activationCallout() {
+    const a = activationInfo();
+    if (!a.available) {
+      return h('div', { class: 'callout' }, h('p', { class: 'field-error', text: `Reduced activation policies: native metadata unavailable (${a.reason}). No default is assumed; native validation decides.` }));
+    }
     return h('div', { class: 'callout' },
-      h('p', null, h('strong', { text: 'Impact-only reduced wind. ' }),
-        'The reduced editor offers u*it and C only. There is no manual u*ft field because the production impact_only approximation does not use the fluid threshold to activate this mode.'),
-      h('p', { text: 'Local shear strictly above u*it can permit new reduced detachment, even from rest and below u*ft, subject to the other native detachment/supply conditions. At or below u*it the new reduced source is zero; existing mobile sediment still follows native routing and deposition. There is no separate fluid-initiation gate and no initiation/continuation hysteresis. The fluid threshold’s role in other native wind physics is unchanged.' }));
+      h('p', null, h('strong', { text: 'Reduced wind activation. ' }),
+        a.productionDefault
+          ? `An authored reduced_detachment block without activation_policy resolves natively to ${windLabel(ACTIVATION_LABELS, a.productionDefault)}. Direct dataclass/resolver construction keeps ${display(a.direct_construction_default)}.`
+          : 'The native production default could not be verified from this snapshot; choose a policy explicitly.'),
+      a.policies.map((p) => h('p', { class: 'small', text: `${windLabel(ACTIVATION_LABELS, p)}: ${ACTIVATION_HELP[p] || 'Native policy (no MSL description; see native documentation).'}` })),
+      h('p', { class: 'small', text: 'There is no manual u*ft input: MAPLE has no fluid-threshold value override. u*ft is computed from the native fluid_threshold controls (air properties, Shao–Lu coefficients, cohesion, mixture rule, modifiers). C and u*it remain the reduced parameters.' }));
+  }
+  function activationLabel(p) {
+    const has = Object.prototype.hasOwnProperty.call(p, 'activation_policy');
+    return has ? windLabel(ACTIVATION_LABELS, p.activation_policy) : `${windLabel(ACTIVATION_LABELS, 'impact_only')} — legacy record without a stored policy`;
+  }
+
+  function activationSection() {
+    const f = 'model.yaml';
+    const a = activationInfo();
+    const block = docValue(f, ['reduced_detachment']);
+    const sec = section('Reduced activation policy', activationCallout());
+    if (!block || typeof block !== 'object' || Array.isArray(block)) {
+      sec.appendChild(note('No reduced_detachment block is authored. Attach a manual set or apply a calibration first; the policy applies only to a configured reduced block.'));
+      return sec;
+    }
+    const field = a.available ? { name: 'activation_policy', required: false } : null;
+    if (field && a.productionDefault) field.default = a.productionDefault;
+    else if (field) field.default_unavailable = 'native production default not verified';
+    sec.appendChild(selectField({ file: f, path: ['reduced_detachment', 'activation_policy'], label: 'Activation policy',
+      choiceKey: 'reduced_detachment.activation_policy', field, labels: ACTIVATION_LABELS,
+      help: 'Changing this edits the authored block. A bound manual set whose stored policy differs is unbound on save (kept as parent provenance).' }));
+    return sec;
+  }
+
+  function fluidThresholdSection() {
+    const f = 'model.yaml';
+    const schema = metaSchema(f, 'fluid_threshold');
+    const choice = (n) => ({ law: 'fluid_threshold.law', bulk_mixture_rule: 'fluid_threshold.bulk_mixture_rule', 'modifiers.moisture_law': 'fluid_threshold.modifiers.moisture_law' })[n] || null;
+    return section('Fluid threshold (computed u*ft)',
+      note('Native controls of the computed bulk fluid threshold. With block_initiation_continuation it gates initiation of inactive cells; it never enters the reduced flux. There is no direct u*ft value field because MAPLE has none.'),
+      schema ? objectForm({ file: f, path: ['fluid_threshold'], schema, choiceFor: choice }) : metaGapNote('Fluid threshold fields'));
+  }
+
+  function couplingInfo() {
+    const c = state.boot && state.boot.coupling_controls;
+    return c && Array.isArray(c.policies) && c.policies.length ? c : null;
+  }
+  const COUPLING_LABELS = { preserve: 'Preserve soil water', remove_net_erosion: 'Remove water in net-eroded strip' };
+  function couplingSection() {
+    const c = couplingInfo();
+    const m = currentMode();
+    const sec = section('MASY wind soil-water boundary policy (coupling.yaml)');
+    if (!c) { sec.appendChild(h('p', { class: 'small field-error', text: 'Coupling-control capability not reported by this worker; coupling.yaml is kept unchanged.' })); return sec; }
+    const authored = docValue(COUPLING_FILE, [c.key]);
+    const supported = (c.remove_net_erosion_modes || []).includes(m.id);
+    sec.appendChild(note(`Wrapper-owned MASY input metadata (${c.schema}), separate from native documents. It never changes water.yaml and never launches a run. Absent file = ${c.default} (native default).`));
+    const sel = h('select', { class: 'input', disabled: !structuredReady(), 'data-key': `sel:${COUPLING_FILE}|${c.key}` });
+    if (authored === undefined) sel.appendChild(h('option', { value: '', text: `${COUPLING_LABELS[c.default] || c.default} — ${c.default} (native default; no coupling.yaml)` }));
+    for (const p of c.policies) {
+      const off = p !== c.default && !supported && authored !== p;
+      sel.appendChild(h('option', { value: p, disabled: off, text: `${COUPLING_LABELS[p] || p} — ${p}${p === c.default ? ' (native default)' : ''}${p !== c.default && !supported ? ' (not supported in this mode)' : ''}` }));
+    }
+    sel.value = authored === undefined ? '' : String(authored);
+    sel.addEventListener('change', () => {
+      if (!sel.value) return;
+      applyEdits([{ file: COUPLING_FILE, path: ['schema'], value: c.schema }, { file: COUPLING_FILE, path: [c.key], value: sel.value }],
+        `${COUPLING_FILE} ${c.key}`);
+    });
+    sec.appendChild(labeled('wind_soil_water_policy', sel, { path: `${COUPLING_FILE} · ${c.key}` }));
+    const ex = c.explanations || {};
+    c.policies.forEach((p) => sec.appendChild(h('p', { class: 'small', text: `${p}: ${ex[p] || ''}` })));
+    sec.appendChild(h('div', { class: `banner ${authored === 'remove_net_erosion' && !supported ? 'banner-error' : 'banner-info'}`, role: 'note' },
+      h('p', { text: c.limits || '' }),
+      authored === 'remove_net_erosion' && !supported
+        ? h('p', { text: `This case is ${m.label}; remove_net_erosion is not supported here. The authored value is kept; choose preserve or a compatible mode explicitly.` }) : null));
+    sec.appendChild(note('Only the explicit run-latest-* input preparation consumes this wrapper file. Existing runs and older source profiles keep their original settings.'));
+    sec.appendChild(h('details', { class: 'raw' }, h('summary', { text: 'View coupling.yaml' }),
+      h('pre', { text: state.draft.files[COUPLING_FILE] || '# Not authored. The wrapper default is preserve.' })));
+    const inl = inlineFindings(COUPLING_FILE, [c.key]); if (inl) sec.appendChild(inl);
+    return sec;
+  }
+
+  // Presentation labels only. The stored value is always the native
+  // identifier (shown beside each label); choices come from native metadata.
+  const PROCESS_LABELS = {
+    detachment_transport_deposition: 'Reduced (detachment–transport–deposition)',
+    coupled_saltation: 'Coupled saltation',
+  };
+  const ENTRAINMENT_LABELS = {
+    prescribed: 'Prescribed lift-off rates',
+    aerodynamic: 'Aerodynamic law',
+    reduced: 'Reduced C/u*it law',
+  };
+  const ENTRAINMENT_HELP = {
+    prescribed: 'Sediment lift-off rates are specified directly in the case inputs. This is not manual C/u*it entry.',
+    aerodynamic: 'Lift-off is computed by the native aerodynamic (threshold-driven launch-rate) law from its own parameters.',
+    reduced: 'Lift-off follows the reduced C/u*it law. C and u*it come from a saved calibration or a manual parameter set (Reduced-wind parameter source below).',
+  };
+  function windLabel(map, v) { return v === undefined || v === null ? '—' : map[v] ? `${map[v]} (${v})` : String(v); }
+  function windSchemaField(section, name) {
+    const s = metaSchema('model.yaml', section);
+    return s && Array.isArray(s.fields) ? s.fields.find((x) => x.name === name) || null : null;
+  }
+  function windSelectionSection() {
+    const f = 'model.yaml';
+    const w = metaReady() && state.meta.wind && typeof state.meta.wind === 'object' ? state.meta.wind : null;
+    const defaults = (w && w.defaults) || {};
+    // The resolver default (what applies to an absent key) wins over the dataclass default.
+    const fieldFor = (section, key) => {
+      const sf = windSchemaField(section, 'mode');
+      if (Object.prototype.hasOwnProperty.call(defaults, key)) return Object.assign({}, sf || { name: 'mode' }, { default: defaults[key], required: false });
+      return sf;
+    };
+    const pmField = fieldFor('aeolian_process_mode', 'aeolian_process_mode.mode');
+    const dsField = fieldFor('detachment_source', 'detachment_source.mode');
+    const pmAuthored = docValue(f, ['aeolian_process_mode', 'mode']);
+    const dsAuthored = docValue(f, ['detachment_source', 'mode']);
+    const pmEff = pmAuthored !== undefined ? pmAuthored : pmField ? pmField.default : undefined;
+    const dsEff = dsAuthored !== undefined ? dsAuthored : dsField ? dsField.default : undefined;
+    const rules = w && Array.isArray(w.rules) ? w.rules : [];
+    const lawRule = rules.find((r) => r && r.when && r.when.path === 'detachment_source.mode' && r.requires && r.requires.path === 'aeolian_process_mode.mode') || null;
+    const entrainmentNote = (c) => (lawRule && c === lawRule.when.value && pmEff !== undefined && pmEff !== lawRule.requires.value
+      ? `refused with ${PROCESS_LABELS[pmEff] || pmEff}` : null);
+    const processNote = (c) => (lawRule && dsEff === lawRule.when.value && c !== lawRule.requires.value
+      ? `refuses the current ${ENTRAINMENT_LABELS[dsEff] || dsEff}` : null);
+    const tag = (authored) => (authored === undefined ? ' — native default; not authored' : ' — authored');
+    const lawActive = lawRule ? dsEff === lawRule.when.value && pmEff === lawRule.requires.value : null;
+    const conflict = lawRule && dsEff === lawRule.when.value && pmEff !== undefined && pmEff !== lawRule.requires.value;
+    const flags = w && w.process_mode_flags && typeof pmEff === 'string' ? w.process_mode_flags[pmEff] : null;
+    const onOff = (b) => (b === true ? 'on' : b === false ? 'off' : display(b));
+    const sec = section('Native wind model selection',
+      note('Choose physics independently of parameter source. Attaching a manual set changes only reduced_detachment; it does not switch these selections. MSL never changes them for you.'),
+      selectField({ file: f, path: ['aeolian_process_mode', 'mode'], label: 'Wind transport pathway (process mode)', choiceKey: 'aeolian_process_mode.mode',
+        field: pmField, labels: PROCESS_LABELS, optionNote: processNote,
+        help: 'Which aeolian transport pathway runs. The label is a display name; the native identifier shown after it is what the case stores.' }),
+      flags ? h('p', { class: 'small muted', text: `Native resolved flags for ${windLabel(PROCESS_LABELS, pmEff)}: impact response ${display(flags.impact_response)} · rebound ${onOff(flags.rebound)} · splash ${onOff(flags.splash)} · wind–grain feedback ${onOff(flags.wind_grain_feedback)} · coupled iteration ${onOff(flags.coupled_iteration)}.` }) : null,
+      selectField({ file: f, path: ['detachment_source', 'mode'], label: 'Bed entrainment law', choiceKey: 'detachment_source.mode',
+        field: dsField, labels: ENTRAINMENT_LABELS, optionNote: entrainmentNote,
+        help: 'The rule that decides how much new sediment is lifted off the bed (native key detachment_source.mode).' }),
+      typeof dsEff === 'string' && ENTRAINMENT_HELP[dsEff] ? h('p', { class: 'small', text: `${windLabel(ENTRAINMENT_LABELS, dsEff)}: ${ENTRAINMENT_HELP[dsEff]}` }) : null,
+      h('div', { class: 'callout' },
+        h('p', null, h('strong', { text: 'How the two settings combine. ' }),
+          'The Reduced transport pathway (detachment_transport_deposition) permits several bed entrainment laws: prescribed lift-off rates, the aerodynamic law or the reduced C/u*it law. Choosing the Reduced pathway does not by itself select the C/u*it law.'),
+        h('p', { text: lawRule
+          ? `The C/u*it model runs only when BOTH the process mode is ${windLabel(PROCESS_LABELS, lawRule.requires.value)} AND the bed entrainment law is ${windLabel(ENTRAINMENT_LABELS, lawRule.when.value)}, with ${lawRule.also}. Native validation refuses the reduced law with any other process mode; coupled saltation keeps its own native requirements.`
+          : 'The native cross-field rule for the reduced law is not available from this metadata; native validation decides.' }),
+        h('p', { class: 'small', text: `Effective now: ${windLabel(PROCESS_LABELS, pmEff)}${tag(pmAuthored)} · ${windLabel(ENTRAINMENT_LABELS, dsEff)}${tag(dsAuthored)} → C/u*it law ${lawActive === null ? 'status unknown' : lawActive ? 'selected (requires a configured parameter source)' : 'not selected'}.` }),
+        lawRule ? h('details', { class: 'raw small' }, h('summary', { text: 'Rule source' }), h('p', { class: 'mono', text: lawRule.source })) : null),
+      conflict ? h('div', { class: 'banner banner-error', role: 'note', text: `${windLabel(ENTRAINMENT_LABELS, dsEff)} is selected with ${windLabel(PROCESS_LABELS, pmEff)}. Native validation refuses this combination. Both values are kept as authored; change one of them explicitly.` }) : null,
+      metaReady() && !w ? h('p', { class: 'small field-error', text: 'Native wind defaults/flags/rules are unavailable from this snapshot (see metadata gaps); effective defaults are not shown. Native validation still decides.' }) : null,
+      note('Clearing a choice removes it so the native default applies. Changing a method does not add or alter scientific parameters.'));
+    return sec;
   }
 
   function panelWind() {
@@ -2181,13 +2579,12 @@
     const out = h('div');
     if (m.wind && m.water) {
       out.appendChild(h('div', { class: 'banner banner-info', role: 'note' },
-        h('p', { text: 'Persistent-water wind profile: wind treats the soil as dry regardless of soil moisture or surface water (temporary approximation; moisture suppression of entrainment is missing). Actual SYRUP water inventories are preserved, never reset.' })));
+        h('p', { text: 'Persistent-water wind profile: wind treats the soil as dry regardless of soil moisture or surface water (temporary approximation; moisture suppression of entrainment is missing). SYRUP water inventories are never reset; they are preserved unless the MASY wind soil-water boundary policy below explicitly selects net-erosion water removal on its qualified profile.' })));
     }
-    out.appendChild(section('Native wind model selection',
-      note('Choose physics independently of parameter source. Attaching a manual set changes only reduced_detachment; it does not switch this model selection.'),
-      selectField({ file: 'model.yaml', path: ['aeolian_process_mode', 'mode'], label: 'Aeolian process mode', choiceKey: 'aeolian_process_mode.mode' }),
-      selectField({ file: 'model.yaml', path: ['detachment_source', 'mode'], label: 'Detachment source', choiceKey: 'detachment_source.mode' }),
-      note('Clearing a choice removes it so the native default applies. Changing a method does not add or alter scientific parameters.')));
+    out.appendChild(windSelectionSection());
+    out.appendChild(activationSection());
+    out.appendChild(fluidThresholdSection());
+    if (m.water || docValue(COUPLING_FILE, ['wind_soil_water_policy']) !== undefined) out.appendChild(couplingSection());
     const tw = metaSchema('model.yaml', 'topographic_wind');
     const twChoice = (n) => ({ model: 'topographic_wind.model', 'filter.kind': 'topographic_wind.filter.kind', 'spectral.low_wavenumber_policy': 'topographic_wind.spectral.low_wavenumber_policy' })[n] || null;
     out.appendChild(section('Topographic wind',
@@ -2195,15 +2592,16 @@
       updatePolicyForm()));
     out.appendChild(section('Advanced model settings',
       note('Other model.yaml sections with generic controls; unknown fields are preserved and validated natively. Reduced-wind parameters are edited only through the parameter-source workflow below.'),
-      otherKeys('model.yaml', [], new Set(['aeolian_process_mode', 'detachment_source', 'topographic_wind', 'reduced_detachment'])),
+      otherKeys('model.yaml', [], new Set(['aeolian_process_mode', 'detachment_source', 'topographic_wind', 'reduced_detachment', 'fluid_threshold'])),
       addFieldRow('model.yaml', [])));
     const linkedPs = state.saved.parameter_set_id ? parameterSets().find((p) => p.id === state.saved.parameter_set_id) : null;
     const linkedCal = state.saved.calibration_id ? calibrations().find((c) => c.id === state.saved.calibration_id) : null;
-    out.appendChild(section('Currently bound to this case (saved revision)',
+    out.appendChild(section('Saved parameter provenance',
       h('dl', { class: 'kv' },
         h('dt', { text: 'Calibration' }), h('dd', { text: state.saved.calibration_id ? (linkedCal ? calLabel(linkedCal) : `${state.saved.calibration_id} (record not in library list)`) : 'none' }),
-        h('dt', { text: 'Manual parameter set' }), h('dd', { text: state.saved.parameter_set_id ? (linkedPs ? `${linkedPs.name} · ${linkedPs.id}` : `${state.saved.parameter_set_id} (record not in library list)`) : 'none' })),
-      linkedPs ? paramValuesTable(linkedPs, 'Manual entry (user-prescribed)') : null));
+        h('dt', { text: 'Recorded manual set' }), h('dd', { text: state.saved.parameter_set_id ? (linkedPs ? `${linkedPs.name} · ${linkedPs.id}` : `${state.saved.parameter_set_id} (record not in library list)`) : 'none' })),
+      linkedPs ? savedParameterBindingNote() : null,
+      linkedPs ? paramValuesTable(linkedPs, 'Stored manual record (user-prescribed)') : null));
 
     const choiceName = uid('src');
     const choices = [
@@ -2212,7 +2610,7 @@
       ['native', 'Native case values'],
     ];
     out.appendChild(section('Reduced-wind parameter source',
-      note('This choice only changes which editor is displayed. It never rewrites YAML by itself.'),
+      note('Supplies C and u*it for the reduced C/u*it bed entrainment law. This choice only changes which editor is displayed; it never rewrites YAML, selects the reduced law or picks a calibration by itself.'),
       h('div', { class: 'choice-row', role: 'radiogroup', 'aria-label': 'Parameter source editor' },
         choices.map(([v, l]) => {
           const id = uid('src');
@@ -2228,8 +2626,24 @@
         note('The advanced native editor is the authoritative fallback. Reduced-wind settings authored in the native documents are used as written; MSL does not reinterpret them.'),
         h('div', { class: 'row-actions' }, openDocButton('model.yaml'), openDocButton('wind.yaml'))));
     }
-    out.appendChild(section('Approximation', impactOnlyCallout()));
     return out;
+  }
+
+  function savedParameterBindingNote() {
+    const caseId = state.saved.id; const revision = state.saved.revision_id;
+    const scope = state.boot.library.scope;
+    const box = h('p', { class: 'small muted', text: 'Checking the saved manual reference against the native activation default…' });
+    api('GET', `/api/cases/${enc(caseId)}/parameter-binding`).then((status) => {
+      if (!box.isConnected || !state.saved || state.saved.id !== caseId || state.saved.revision_id !== revision || state.boot.library.scope !== scope) return;
+      if (status.revision_id !== revision) { box.textContent = 'The saved revision changed; reload before assessing this reference.'; return; }
+      box.className = status.consistent === true ? 'small muted' : 'banner banner-warn';
+      box.textContent = status.reason;
+    }).catch((err) => {
+      if (box.isConnected && state.saved && state.saved.id === caseId && state.saved.revision_id === revision && state.boot.library.scope === scope) {
+        box.className = 'banner banner-warn'; box.textContent = `Manual binding is unverified: ${err.message}`;
+      }
+    });
+    return box;
   }
 
   function paramValuesTable(p, source) {
@@ -2240,7 +2654,8 @@
       h('thead', null, h('tr', null, ['Parameter', 'Value', 'Units', 'Source', 'Native use'].map((t) => h('th', { text: t })))),
       h('tbody', null,
         h('tr', null, h('td', { text: 'u*it — impact threshold friction velocity' }), h('td', { class: 'num', text: display(p.impact_threshold_m_s) }), h('td', { text: 'm/s' }), h('td', { text: source }), h('td', { text: used })),
-        h('tr', null, h('td', { text: 'C — reduced transport coefficient' }), h('td', { class: 'num', text: display(p.coefficient_c) }), h('td', { text: 'dimensionless' }), h('td', { text: source }), h('td', { text: used })))));
+        h('tr', null, h('td', { text: 'C — reduced transport coefficient' }), h('td', { class: 'num', text: display(p.coefficient_c) }), h('td', { text: 'dimensionless' }), h('td', { text: source }), h('td', { text: used })),
+        h('tr', null, h('td', { text: 'Activation policy' }), h('td', { text: activationLabel(p) }), h('td', { text: '—' }), h('td', { text: source }), h('td', { text: used })))));
   }
 
   function calibrationSection() {
@@ -2316,11 +2731,11 @@
         const bound = state.saved.parameter_set_id === p.id;
         sec.appendChild(h('div', { class: 'list-card' },
           h('header', null, h('span', { class: 'title', text: p.name || '(unnamed)' }),
-            bound ? h('span', { class: 'badge badge-ok', text: 'bound to case' }) : null,
+            bound ? h('span', { class: 'badge', text: 'recorded on case' }) : null,
             h('span', { class: 'small muted mono', text: p.id })),
-          h('p', { class: 'small', text: `C = ${display(p.coefficient_c)} (dimensionless) · u*it = ${display(p.impact_threshold_m_s)} m/s${p.parent_calibration_id ? ` · parent calibration ${p.parent_calibration_id}` : ''}` }),
+          h('p', { class: 'small', text: `C = ${display(p.coefficient_c)} (dimensionless) · u*it = ${display(p.impact_threshold_m_s)} m/s · activation ${activationLabel(p)}${p.parent_calibration_id ? ` · parent calibration ${p.parent_calibration_id}` : ''}` }),
           h('div', { class: 'row-actions' },
-            bound ? null : h('button', { type: 'button', class: 'btn btn-small btn-primary', text: 'Attach to case (saves revision)', onclick: () => applyParameterSet(p.id) }),
+            h('button', { type: 'button', class: 'btn btn-small btn-primary', text: bound ? 'Reattach with explicit policy (saves revision)' : 'Attach to case (saves revision)', onclick: () => applyParameterSet(p.id) }),
             h('button', { type: 'button', class: 'btn btn-small', text: 'Prefill new set', onclick: () => openParameterSetDialog(p) }))));
       });
     } else {
@@ -2338,13 +2753,25 @@
     const parent = h('select', { class: 'input' }, h('option', { value: '', text: 'None' }),
       calibrations().map((cal) => h('option', { value: cal.id, text: calLabel(cal) })));
     if (prefill && prefill.parent_calibration_id) parent.value = prefill.parent_calibration_id;
+    // Native choices only; defaults to the verified native production default.
+    // A prefilled set does not carry its policy over silently.
+    const a = activationInfo();
+    const policy = h('select', { class: 'input', disabled: !a.available });
+    if (a.available) {
+      if (!a.productionDefault) policy.appendChild(h('option', { value: '', text: 'Choose explicitly (native production default not verified)' }));
+      a.policies.forEach((p) => policy.appendChild(h('option', { value: p, text: `${windLabel(ACTIVATION_LABELS, p)}${p === a.productionDefault ? ' — native production default' : ''}` })));
+      policy.value = a.productionDefault || '';
+    } else {
+      policy.appendChild(h('option', { value: '', text: 'Unavailable — native activation-policy metadata missing' }));
+    }
     const el = h('div', null,
       labeled('Name', name),
       h('div', { class: 'field-grid' },
         labeled('C — reduced transport coefficient', c, { unit: 'dimensionless', help: 'Entered text is sent exactly as typed to preserve precision.' }),
         labeled('u*it — impact threshold friction velocity', u, { unit: 'm/s' })),
+      labeled('Activation policy', policy, { help: prefill ? `Prefilled from a set with ${activationLabel(prefill)}; this new set uses the policy chosen here.` : 'Stored with the set and written explicitly when it is attached.' }),
       labeled('Parent calibration (optional provenance link)', parent, { help: 'Records where values came from. The new set does not inherit the parent’s acceptance, uncertainty or validity.' }),
-      impactOnlyCallout());
+      activationCallout());
     return {
       el,
       read() {
@@ -2353,7 +2780,9 @@
         const numRe = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
         if (!numRe.test(cv)) throw new Error('C must be a decimal number.');
         if (!numRe.test(uv)) throw new Error('u*it must be a decimal number in m/s.');
-        const body = { name: nv, coefficient_c: cv, impact_threshold_m_s: uv };
+        if (!a.available) throw new Error('Native activation-policy metadata is unavailable; a manual set cannot be created with an unverified policy.');
+        if (!policy.value) throw new Error('Choose an activation policy.');
+        const body = { name: nv, coefficient_c: cv, impact_threshold_m_s: uv, activation_policy: policy.value };
         if (parent.value) body.parent_calibration_id = parent.value;
         return body;
       },
@@ -2390,7 +2819,8 @@
     const m = currentMode();
     const wrap = h('div');
     const tabs = h('div', { class: 'doc-tabs', role: 'group', 'aria-label': 'Native documents' });
-    FILES.forEach((f) => {
+    if (!NATIVE_DOC_FILES.includes(state.activeDoc)) state.activeDoc = NATIVE_DOC_FILES[0];
+    NATIVE_DOC_FILES.forEach((f) => {
       const used = docUsedByMode(f, m);
       const b = h('button', {
         type: 'button', class: `doc-tab${used ? '' : ' unused'}`, 'aria-pressed': state.activeDoc === f ? 'true' : 'false',
@@ -2663,12 +3093,14 @@
     const n = normalizeField(field);
     const tokens = n.path.split('.').filter((t) => t && !/^\d+$/.test(t));
     let file = n.file;
+    // The wrapper coupling controls live in the Wind tab, not a raw editor.
+    if (file === COUPLING_FILE) { selectTab(currentMode().wind ? 'wind' : 'case'); return; }
     if (!file) {
       const first = tokens[0] || '';
       if (['soil_layers', 'initial_theta'].includes(first)) file = 'water.yaml';
       else if (['species_catalog', 'population'].includes(first)) file = 'leaf.yaml';
       else {
-        file = FILES.find((f) => locateInText(state.draft.files[f] || '', tokens) !== null) || 'case.yaml';
+        file = NATIVE_DOC_FILES.find((f) => locateInText(state.draft.files[f] || '', tokens) !== null) || 'case.yaml';
       }
     }
     state.activeDoc = file;
@@ -3018,10 +3450,14 @@
     $('row-output').textContent = `${r + 1}/${g.ny} · y = ${fmtNum(yRow)} m`;
     $('row-slider').setAttribute('aria-valuetext', `Row ${r + 1} of ${g.ny}, y ${fmtNum(yRow)} metres`);
     if (pts.length < 1) { $('xs-empty').textContent = 'No finite elevations in this row.'; $('xs-note').textContent = ''; return; }
-    const edges = (Array.isArray(state.preview.soil_edges_m) ? state.preview.soil_edges_m : []).filter((e) => typeof e === 'number' && isFinite(e) && e > 0);
+    const displayPreview = shownPreview();
+    const baseRow = Array.isArray(displayPreview.fixed_base_m) ? displayPreview.fixed_base_m[r] || [] : [];
+    const basePoints = pts.filter((p) => typeof baseRow[p[2]] === 'number' && isFinite(baseRow[p[2]])).map((p) => [p[0], baseRow[p[2]]]);
+    const edges = (Array.isArray(displayPreview.soil_edges_m) ? displayPreview.soil_edges_m : []).filter((e) => typeof e === 'number' && isFinite(e) && e > 0);
     const maxEdge = edges.length ? Math.max(...edges) : 0;
     const plants = plantsShown().filter((q) => Math.abs(q.y_m - yRow) <= Math.abs(g.sy) / 2);
     let zmin = Math.min(...pts.map((p) => p[1])) - maxEdge;
+    if (basePoints.length) zmin = Math.min(zmin, ...basePoints.map((p) => p[1]));
     let zmax = Math.max(...pts.map((p) => p[1]));
     for (const q of plants) {
       const zc = nearestZ(pts, q.x_m);
@@ -3039,6 +3475,13 @@
     ctx.beginPath(); ctx.moveTo(X(pts[0][0]), mt + ph);
     for (const p of pts) ctx.lineTo(X(p[0]), Z(p[1]));
     ctx.lineTo(X(pts[pts.length - 1][0]), mt + ph); ctx.closePath(); ctx.fill();
+    if (basePoints.length) {
+      ctx.fillStyle = '#a5a7aa'; ctx.beginPath(); ctx.moveTo(X(basePoints[0][0]), mt + ph);
+      for (const p of basePoints) ctx.lineTo(X(p[0]), Z(p[1]));
+      ctx.lineTo(X(basePoints[basePoints.length - 1][0]), mt + ph); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#535962'; ctx.lineWidth = 2;
+      ctx.beginPath(); basePoints.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](X(p[0]), Z(p[1]))); ctx.stroke();
+    }
     // soil edges (depth below surface as reported by the preview)
     ctx.strokeStyle = 'rgba(120, 84, 50, 0.75)'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
     for (const e of edges) {
@@ -3072,6 +3515,7 @@
     $('xs-note').textContent = `Row ${r + 1} of ${g.ny} preview rows (row 1 = south) at y = ${fmtNum(yRow)} m. ` +
       `${g.stride > 1 ? `Preview stride ${g.stride}: every ${g.stride}th native cell; an approximation of the resolved inputs. ` : 'Approximation of the resolved native inputs. '}` +
       `Vertical exaggeration ×${fmtNum(ve, 2)}.` +
+      (basePoints.length ? ' Grey region: native fixed nonerodible base; sand is above it. No impermeable water boundary is inferred.' : '') +
       (edges.length ? ` Dashed lines: soil edges as reported by the preview, drawn as depth below the surface.` : '') +
       (plants.length ? ` ${plants.length} plant(s) within half a row of this section.` : '');
   }
@@ -3091,7 +3535,8 @@
     const y = g.ymax - (my - mg.oy) / mg.scale;
     const c = Math.min(g.nx - 1, Math.max(0, Math.round((x - g.xs[0]) / g.sx)));
     const r = Math.min(g.ny - 1, Math.max(0, Math.round((y - g.ys[0]) / g.sy)));
-    return { x, y, r, c, z: (g.E[r] || [])[c] };
+    const p = shownPreview();
+    return { x, y, r, c, z: (g.E[r] || [])[c], base: p.fixed_base_m?.[r]?.[c], thickness: p.sediment_thickness_m?.[r]?.[c] };
   }
 
   // ------------------------------------------------------------------
@@ -3162,14 +3607,20 @@
   async function saveDraft() {
     if (savePending) return false;
     savePending = true;
-    try { return await saveDraftOnce(); } finally { savePending = false; }
+    const gen = state.gen;
+    if (state.saved) setSavePhase('saving');
+    let ok = false;
+    try { ok = await saveDraftOnce(); return ok; } finally {
+      savePending = false;
+      // A failed attempt keeps its 'failed' status until the next save or case switch.
+      if (state.saveUi.phase === 'saving' || gen !== state.gen) setSavePhase('idle');
+    }
   }
 
   async function saveDraftOnce() {
     if (!state.saved || !(await flushStructuredEdits())) return false;
     if (!isDirty()) return true;
     const gen = state.gen;
-    const btn = $('btn-save'); btn.disabled = true;
     try {
       const body = {
         base_revision: state.saved.revision,
@@ -3203,6 +3654,7 @@
       notify('success', `Saved “${c.name}” as revision ${c.revision} on ${machineName()}.`);
       return true;
     } catch (e) {
+      if (gen === state.gen) state.saveUi = { phase: 'failed', message: e && e.status === 409 ? 'conflict' : (e && e.code) || '' };
       if (e.status === 409) handleConflict(e);
       else reportError('Save failed; your draft is kept', e);
       return false;
@@ -3297,15 +3749,17 @@
     }
   }
 
-  function exportCase() {
+  async function exportCase() {
     if (!state.saved) return;
     if (hasLocalEdits()) notify('warn', 'Export contains the saved revision only; unsaved draft edits are not included.');
-    const a = h('a', { href: `/api/cases/${enc(state.saved.id)}/export`, download: '' });
-    a.hidden = true;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => a.remove(), 0);
-    notify('info', `Downloading revision ${state.saved.revision} from ${machineName()} as a ZIP. If the download fails, the browser shows the error.`);
+    try {
+      const res = await fetch(`/api/cases/${enc(state.saved.id)}/export`, { cache: 'no-store', headers: { 'X-MSL-Library': state.boot.library.scope } });
+      if (!res.ok) throw new Error(`Export refused (HTTP ${res.status}); reload if the library changed.`);
+      const url = URL.createObjectURL(await res.blob());
+      const a = h('a', { href: url, download: `${state.saved.name}.zip` });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (e) { reportError('Export failed', e); }
   }
 
   // A scientific case mutation keeps the page inert until its saved revision
@@ -3462,13 +3916,14 @@
           h('div', { class: 'row-actions' }, regText))));
 
       content.appendChild(h('h3', { text: `Manual parameter sets (${sets.length})` }));
-      content.appendChild(h('p', { class: 'small muted', text: 'User-prescribed u*it and C values. They carry no measured acceptance or uncertainty.' }));
+      content.appendChild(h('p', { class: 'small muted', text: 'User-prescribed u*it, C and activation policy. They carry no measured acceptance or uncertainty.' }));
       if (sets.length) {
         content.appendChild(h('div', { class: 'table-scroll' }, h('table', { class: 'data' },
-          h('thead', null, h('tr', null, ['Name', 'C (–)', 'u*it (m/s)', 'Parent calibration', 'ID', ''].map((t) => h('th', { text: t })))),
+          h('thead', null, h('tr', null, ['Name', 'C (–)', 'u*it (m/s)', 'Activation', 'Parent calibration', 'ID', ''].map((t) => h('th', { text: t })))),
           h('tbody', null, sets.map((p) => h('tr', null,
             h('td', { text: display(p.name) }), h('td', { class: 'num', text: display(p.coefficient_c) }),
             h('td', { class: 'num', text: display(p.impact_threshold_m_s) }),
+            h('td', { text: activationLabel(p) }),
             h('td', { class: 'mono', text: p.parent_calibration_id ? display(p.parent_calibration_id) : '—' }),
             h('td', { class: 'mono', text: display(p.id) }),
             h('td', null, h('button', { type: 'button', class: 'btn btn-small', text: 'Prefill new', onclick: async () => { await openParameterSetDialog(p); render(); } }))))))));
@@ -3532,6 +3987,11 @@
       summary.appendChild(h('p', { class: 'small', text: `Selected for upload: ${selection.docs.size} document(s), ${selection.assets.length} source asset(s), ${fmtBytes(total)} before base64 encoding.` }));
       if (selection.docs.size) summary.appendChild(h('ul', null, [...selection.docs.keys()].map((k) => h('li', { class: 'mono', text: k }))));
       if (selection.assets.length) summary.appendChild(h('ul', null, selection.assets.slice(0, 200).map((c) => h('li', { class: 'mono', text: `${c.path} (${fmtBytes(c.file.size)})` }))));
+      // The worker refuses a case without these native documents (files_checked).
+      const missingDocs = ['case.yaml', 'model.yaml', 'wind.yaml'].filter((d) => !selection.docs.has(d));
+      if ((selection.docs.size || selection.assets.length) && missingDocs.length) {
+        summary.appendChild(h('p', { class: 'small field-error', text: `Missing required native document(s) at the folder top level: ${missingDocs.join(', ')}. The worker will refuse this import; MSL does not create or fill missing documents.` }));
+      }
       if (selection.excluded.length) {
         summary.appendChild(h('p', { class: 'small muted', text: `Excluded ${selection.excluded.length} file(s):` }));
         summary.appendChild(h('ul', null, selection.excluded.slice(0, 100).map((c) => h('li', { class: 'mono muted', text: `${c.path} — ${c.reason}` }))));
@@ -3549,23 +4009,33 @@
     rUpload.addEventListener('change', toggle); rServer.addEventListener('change', toggle);
 
     uploadBox.appendChild(h('div', null,
-      labeled('Case directory (from this computer)', dir, { help: 'Only case.yaml, model.yaml, wind.yaml, water.yaml, leaf.yaml and optional slope.yaml at the top level and files under source/ are uploaded. processed/, outputs/, diagnostics/ and masks/ are excluded. Relative paths are kept.' }),
-      labeled('Native documents (optional, from this computer)', docs, { help: 'Choose individual YAML documents; these replace same-named documents from the directory.' }),
+      labeled('Case folder (from this computer)', dir, { help: 'Choose the case folder itself (for example cases/xxx). Uploaded: case.yaml, model.yaml, wind.yaml, water.yaml, leaf.yaml, optional slope.yaml and optional MASY coupling.yaml at the top level, and every file under source/ with its relative path and exact bytes. processed/, outputs/, diagnostics/ and masks/ are excluded.' }),
+      labeled('Native documents (optional, from this computer)', docs, { help: 'Choose individual YAML documents; these replace same-named documents from the folder.' }),
       summary,
+      h('p', { class: 'small muted', text: 'A source file referenced by the YAML but not present under source/ is reported as missing when you validate or preview; it is never filled in.' }),
       h('p', { class: 'small muted', text: budgets.length ? `Worker byte budgets: ${budgets.map(([k, v]) => `${k} = ${fmtLimit(k, v)}`).join('; ')}.` : 'Upload size limits are enforced by the worker (see Service limits).' })));
+    const roots = state.boot && Array.isArray(state.boot.import_roots) ? state.boot.import_roots : [];
     serverBox.appendChild(h('div', null,
-      labeled(`Server-side path on ${machineName()}`, path, { help: 'Resolved on the worker machine within its configured import roots. Nothing is uploaded from this computer.' })));
+      labeled(`Case folder path on ${machineName()} (worker)`, path, { help: 'Read on the worker machine; nothing is uploaded from this computer. Copied: the top-level native YAML documents and the source/ files they reference (plus a CSV’s companion .metadata.json). The import records the original folder path.' }),
+      roots.length
+        ? h('div', { class: 'small' }, h('p', { class: 'muted', text: 'Allowed worker import roots (configured with --import-root):' }), h('ul', null, roots.map((r) => h('li', { class: 'mono', text: r }))))
+        : h('p', { class: 'small field-error', text: 'This worker has no import roots configured, so worker paths are refused. Upload the folder from this computer, or restart the worker with --import-root <directory>.' })));
 
     const c = await openModal({
-      title: 'Import native case',
+      title: 'Import existing case folder',
+      wide: true,
       body: h('div', null,
+        h('div', { class: 'callout' },
+          h('p', null, h('strong', { text: 'Creates a new case in the library. ' }),
+            `Native inputs are copied into the case library on ${machineName()} (YAML documents in a saved revision; source files as hash-addressed assets). The original folder is read only and is not changed or moved. The import does not replace or merge into the case you have open.`),
+          h('p', { text: 'Supported: native case folders with case.yaml, model.yaml and wind.yaml at the top level (water.yaml, leaf.yaml and slope.yaml optional, plus the optional MASY coupling.yaml controls, which must match masy.coupling_controls.v1 exactly) and inputs under source/. Not every historical case layout is compatible, and no format migration is performed. The worker reports missing required documents, invalid or duplicate-key YAML, YAML aliases, unsafe or out-of-folder paths, missing referenced source files and over-budget sizes; it does not claim success for those.' }),
+          h('p', { class: 'small', text: 'Imported inputs are editable case settings. Import does not load simulation state, resume a checkpoint or start a run. Validate the imported case before relying on it.' })),
         labeled('Case name', name),
         labeled('Model mode', mode),
         h('div', { class: 'choice-row', role: 'radiogroup', 'aria-label': 'Import source' },
-          h('label', { for: rUpload.id }, rUpload, 'Upload from this computer'),
-          h('label', { for: rServer.id }, rServer, `Server-side path on ${machineName()}`)),
-        uploadBox, serverBox,
-        h('p', { class: 'small muted', text: 'Import creates an editable case revision. It is not a running checkpoint and does not resume any simulation.' })),
+          h('label', { for: rUpload.id }, rUpload, 'Upload a folder from this computer'),
+          h('label', { for: rServer.id }, rServer, `Folder on the worker (${machineName()})`)),
+        uploadBox, serverBox),
       actions: [
         { label: 'Cancel' },
         { label: 'Import', primary: true, run: async () => {
@@ -3623,12 +4093,17 @@
         h('p', { class: 'small muted', text: 'Closing this page or losing the connection does not change files on the worker. Reload to reconnect.' }),
         h('h3', { text: 'Drafts, saving and validation' }),
         h('ul', null,
-          h('li', { text: 'Edits are drafts in this page until you Save. Each save creates a new revision; if the case changed on the worker meanwhile, the save is refused and your draft is kept.' }),
+          h('li', { text: 'Edits are drafts in this page until you Save. Save is in the case toolbar and in the bar at the top of the inspector; both show whether there are unsaved changes, a save in progress or a confirmed saved revision. Each save creates a new revision and never starts a simulation; if the case changed on the worker meanwhile, the save is refused and your draft is kept.' }),
+          h('li', { text: 'Fields that are not authored show their native default in grey (“native default; not authored”). Nothing is written unless you choose a value. Required scientific inputs without a native default are labelled “required; no native default”.' }),
+          h('li', { text: 'Grain diameters are shown and entered in µm; the case file keeps them in metres.' }),
+          h('li', { text: 'Import existing case folder copies a native case folder (from this computer or an allowed worker path) into the library as a new case; the original folder is not changed.' }),
           h('li', { text: 'Validate checks the current draft through the worker without saving. Click a finding with a field to jump to it in the native editor.' }),
           h('li', { text: 'Switching mode keeps all authored native documents and re-validates; documents unused by a mode are preserved.' }),
           h('li', { text: 'Preview requests a bounded native preview; no transport is simulated.' })),
         h('h3', { text: 'Reduced wind parameters' }),
-        impactOnlyCallout(),
+        activationCallout(),
+        h('h3', { text: 'MASY wind soil-water boundary policy' }),
+        h('p', { text: 'coupling.yaml (masy.coupling_controls.v1) is MASY input metadata edited with its Wind-tab controls. Absent means preserve. remove_net_erosion is limited to bare MAPLE–SYRUP on the separately qualified resident Dense CUDA shallow wind-water-wind profile; it never changes water.yaml or launches a run.' }),
         h('h3', { text: 'Keyboard' }),
         h('ul', null,
           h('li', { text: 'Ctrl/⌘+S — save draft' }),
@@ -3642,6 +4117,502 @@
   }
 
   // ------------------------------------------------------------------
+  // Worker-side libraries and component selection
+  // ------------------------------------------------------------------
+  async function chooseLibrary() {
+    if (!state.boot) return;
+    if (state.scheduleDirty) { reportError('Library change', new Error('Save or discard the retained Scheduler draft before switching libraries.')); return; }
+    const path = h('input', { class: 'input', value: state.boot.library.path, 'aria-label': 'Library directory on worker' });
+    const create = h('input', { type: 'checkbox' });
+    const copy = h('input', { type: 'checkbox', disabled: !state.saved });
+    const dirs = h('div'); let browsing = 0;
+    async function browse(where, page = 0) {
+      const serial = ++browsing;
+      try {
+        const r = await api('POST', '/api/libraries/browse', { path: where, page });
+        if (serial !== browsing || !dirs.isConnected) return;
+        clear(dirs);
+        dirs.appendChild(note(r.path));
+        if (r.parent) dirs.appendChild(h('button', { class: 'btn btn-small', text: 'Parent directory', onclick: () => { path.value = r.parent; browse(r.parent); } }));
+        r.items.forEach((d) => dirs.appendChild(h('button', { type: 'button', class: 'btn btn-small directory-item', text: d.name + (d.library ? ' · MSL library' : '/'), onclick: () => { path.value = d.path; browse(d.path); } })));
+        if (page) dirs.appendChild(h('button', { class: 'btn btn-small', text: 'Previous folders', onclick: () => browse(where, page - 1) }));
+        if (r.has_more) dirs.appendChild(h('button', { class: 'btn btn-small', text: 'More folders', onclick: () => browse(where, page + 1) }));
+      } catch (e) { if (serial === browsing) { clear(dirs); dirs.appendChild(note(e.message)); } }
+    }
+    const result = await openModal({ title: 'Choose a library directory', wide: true,
+      body: h('div', null, note(`Directories belong to ${machineName()}, the execution worker. A remote laptop folder is not a worker directory. Cases and schedules are versioned in library.sqlite3 with source assets; opening another library preserves the original.`),
+        note(`Allowed roots: ${state.boot.library.roots.join(', ')}. Additional roots can be configured with --library-root.`),
+        h('div', { class: 'row-actions' }, state.boot.library.roots.map((r) => h('button', { class: 'btn btn-small', text: r, onclick: () => { path.value = r; browse(r); } }))),
+        labeled('Directory on worker', path), h('button', { class: 'btn btn-small', text: 'Browse this directory', onclick: () => browse(path.value) }), dirs,
+        h('label', null, create, ' Create if this directory is new or empty'),
+        h('label', null, copy, ' Copy the current saved case, source assets and provenance into the chosen library')),
+      actions: [{ label: 'Cancel' }, { label: 'Open library', primary: true, run: async () => {
+        if (copy.checked) { if (!(await ensureSaved('Copying a case'))) return false; }
+        else if (!(await guardDiscard())) return false;
+        return api('POST', '/api/libraries/open', { path: path.value, create: create.checked,
+          ...(copy.checked ? { copy_case_id: state.saved.id, base_revision: state.saved.revision } : {}) });
+      } }],
+    });
+    if (!result || typeof result !== 'object') return;
+    state.scheduleEpoch++; state.scheduleSession = null; state.scheduleDirty = false;
+    state.gen++; state.saved = null; state.draft = null; state.meta = null; state.preview = null; state.previewPrior = null;
+    state.validation = null; state.parsed = null; state.pendingScalars.clear(); state.pendingJson.clear();
+    applyBootstrap(result.bootstrap); renderAll(); loadMetadata();
+    if (result.case) { loadCase(result.case); requestPreview(); }
+    notify('success', `Library opened: ${result.bootstrap.library.path}. Original library preserved.`);
+  }
+
+  async function importComponents() {
+    if (!state.saved || !(await ensureSaved('Importing case components'))) return;
+    const target = state.saved;
+    const choices = state.boot.cases || [];
+    const donor = h('select', { class: 'input', 'aria-label': 'Source case' }, choices.map((c) => h('option', { value: c.id, text: `${c.name} · ${modeLabel(c.mode)}` })));
+    const revision = h('input', { class: 'input', type: 'number', min: 1, step: 1, 'aria-label': 'Source revision' });
+    const checks = Object.fromEntries(['landscape', 'soil', 'plants', 'wind_blocks', 'schedule'].map((k) => [k, h('input', { type: 'checkbox', 'aria-label': `Import ${k}` })]));
+    const seed = h('select', { class: 'input', 'aria-label': 'Landscape seed policy' },
+      h('option', { value: '', text: 'Choose if seeds differ…' }), h('option', { value: 'target', text: 'Keep target seed; regenerate the imported recipe' }), h('option', { value: 'donor', text: 'Use source global seed (also affects other stochastic inputs)' }));
+    const windStrategy = choiceControl(['replace', 'append', 'insert'], 'Wind block strategy');
+    const windAt = h('input', { class: 'input', type: 'number', min: 0, step: 1, value: 0, 'aria-label': 'Wind block insertion index' });
+    const scheduleStrategy = choiceControl(['replace', 'append', 'insert'], 'Schedule event strategy');
+    const scheduleAt = h('input', { class: 'input', type: 'number', min: 0, step: 1, value: 0, 'aria-label': 'Schedule event insertion index' });
+    windAt.disabled = true; scheduleAt.disabled = true;
+    windStrategy.addEventListener('change', () => { windAt.disabled = windStrategy.value !== 'insert'; });
+    scheduleStrategy.addEventListener('change', () => { scheduleAt.disabled = scheduleStrategy.value !== 'insert'; });
+    const blocks = h('div'); const selected = new Set(); let source = null; let serial = 0; let plan = null; let signature = null;
+    const result = h('div');
+    function showBlocks(page = 0) {
+      clear(blocks); if (!source) return;
+      const list = source.blocks; const start = page * 40;
+      blocks.appendChild(note(`Source has ${list.length} wind blocks. Select the blocks to import; insertion indices are zero-based.`));
+      blocks.appendChild(h('button', { class: 'btn btn-small', text: 'Select all blocks', onclick: () => { list.forEach((_, i) => selected.add(i)); showBlocks(page); } }));
+      blocks.appendChild(h('button', { class: 'btn btn-small', text: 'Clear selection', onclick: () => { selected.clear(); showBlocks(page); } }));
+      list.slice(start, start + 40).forEach((v, j) => { const i = start + j; const cb = h('input', { type: 'checkbox', checked: selected.has(i), onchange: () => cb.checked ? selected.add(i) : selected.delete(i) }); blocks.appendChild(h('label', { class: 'directory-item' }, cb, `Block ${i + 1}: ${JSON.stringify(v)}`)); });
+      if (page) blocks.appendChild(h('button', { class: 'btn btn-small', text: 'Previous blocks', onclick: () => showBlocks(page - 1) }));
+      if (start + 40 < list.length) blocks.appendChild(h('button', { class: 'btn btn-small', text: 'More blocks', onclick: () => showBlocks(page + 1) }));
+    }
+    async function readSource() {
+      const ticket = ++serial; source = null; plan = null; clear(result); clear(blocks);
+      try {
+        const c = await api('GET', `/api/cases/${enc(donor.value)}/revisions/${enc(revision.value)}`);
+        const parsed = await api('POST', '/api/editor/parse', { files: c.case.files });
+        if (ticket !== serial) return;
+        source = { blocks: (parsed.documents['wind.yaml'] || {}).wind_forcing?.blocks || [], case: c.case };
+        selected.clear(); source.blocks.forEach((_, i) => selected.add(i)); showBlocks();
+      } catch (e) { result.textContent = e.message; }
+    }
+    function pickDonor() { revision.value = (choices.find((c) => c.id === donor.value) || {}).revision || 1; readSource(); }
+    donor.addEventListener('change', pickDonor); revision.addEventListener('change', readSource);
+    const getData = () => ({ base_revision: target.revision, donor_case_id: donor.value, donor_revision: Number(revision.value),
+      components: Object.keys(checks).filter((k) => checks[k].checked), seed_policy: seed.value || undefined,
+      wind_indices: [...selected].sort((a, b) => a - b), wind_strategy: windStrategy.value,
+      ...(windStrategy.value === 'insert' ? { wind_insert_index: Number(windAt.value) } : {}),
+      schedule_strategy: scheduleStrategy.value, ...(scheduleStrategy.value === 'insert' ? { schedule_insert_index: Number(scheduleAt.value) } : {}) });
+    const saved = await openModal({ title: 'Import components from a saved case', wide: true,
+      body: () => { setTimeout(pickDonor, 0); return h('div', null,
+        note('Selected components replace or extend the current saved case. Unselected inputs and original cases remain saved. Preview the exact selection before applying.'),
+        labeled('Source case', donor), labeled('Exact source revision (see Versions in the source case)', revision),
+        Object.entries(checks).map(([k, cb]) => h('label', { class: 'directory-item' }, cb, { landscape: 'Landscape, sediment, grid & hard bed', soil: 'Soil & water document', plants: 'Plant inputs & biological catalog', wind_blocks: 'Selected wind blocks', schedule: 'Attached sequential schedule' }[k])),
+        labeled('Landscape seed policy', seed), labeled('Wind blocks: replace / append / insert', windStrategy), labeled('Wind insertion index', windAt), blocks,
+        labeled('Schedule events: replace / append / insert', scheduleStrategy), labeled('Schedule insertion index', scheduleAt),
+        note('For an arbitrary subset of sequential schedule events, use Scheduler → Import events. This case-component action imports the entire attached donor schedule.'), result); },
+      actions: [{ label: 'Cancel' }, { label: 'Preview selection', run: async () => {
+        const data = getData(); plan = await api('POST', `/api/cases/${enc(target.id)}/components/preview`, data); signature = JSON.stringify(data);
+        result.textContent = `Preview: ${plan.components.join(', ')}; changed ${plan.changed_documents.join(', ') || 'case metadata'}; ${plan.assets_added} new source assets. Native draft valid: ${plan.validation.valid}. ${plan.validation.findings.map((f) => f.message).join(' ')}`;
+        return false;
+      } }, { label: 'Apply and save revision', primary: true, run: async () => {
+        if (!plan || signature !== JSON.stringify(getData())) throw new Error('Preview the current selection before applying.');
+        return api('POST', `/api/cases/${enc(target.id)}/components/apply`, { preview_id: plan.preview_id });
+      } }],
+    });
+    if (saved && typeof saved === 'object') { loadCase(saved); requestPreview(); notify('success', `Imported components; saved revision ${saved.revision}.`); }
+  }
+
+  function choiceControl(values, label) {
+    return h('select', { class: 'input', 'aria-label': label }, values.map((v) => h('option', { value: v, text: v })));
+  }
+
+  async function designPlants() {
+    if (!state.saved || !(await ensureSaved('Designing plants'))) return;
+    const target = state.saved; const route = `/api/cases/${enc(target.id)}/plants/`;
+    const catalogSelect = choiceControl(['', ...target.assets.filter((a) => a.name.toLowerCase().endsWith('.json') && !a.name.endsWith('.metadata.json')).map((a) => a.name)], 'Species catalog source');
+    catalogSelect.options[0].textContent = 'Use the existing leaf.yaml or vegetation.leaf catalog';
+    const recipe = h('div'); const results = h('div'); let cat = null; let last = null; let prior = null; let lastSignature = null; let catalogUsed = null;
+    let busy = false; let failure = null;
+    recipe.addEventListener('input', () => drawResults());
+    recipe.addEventListener('change', () => drawResults());
+    let seed, overlap, speciesRows = [], limits = {}, options = {}, baseConfig = {};
+    const signature = (cfg) => JSON.stringify({ config: cfg, catalog_hash: cat?.catalog_hash, catalog_asset: catalogUsed });
+    function setBusy(value) { busy = value; recipe.inert = value; catalogSelect.disabled = value; loadButton.disabled = value; }
+    const number = (v, label, integer = false) => {
+      const r = parseStrictNumber(String(v).trim(), integer);
+      if (r.error) throw new Error(`${label}: ${r.error}`);
+      return r.value;
+    };
+    function percentNumber(text, label) {
+      number(text, label);
+      return Number(shiftDecimal(text.trim(), -2));
+    }
+    const numeric = (label, value) => h('input', { class: 'input', type: 'text', inputmode: 'decimal', value: value === undefined ? '' : value, 'aria-label': label });
+    function config() {
+      if (!cat || catalogUsed !== catalogSelect.value) throw new Error('Load the selected catalog before generating.');
+      const cfg = { ...baseConfig, domain: cat.domain, seed: number(seed.value, 'Seed', true), overlap: overlap.value, species: {}, limits: {} };
+      for (const row of speciesRows) if (row.enabled.checked) cfg.species[row.id] = { ...row.original,
+        target_cover: percentNumber(row.cover.value, `${row.id} cover`),
+        diameter_mean_m: number(row.mean.value, `${row.id} diameter mean`), diameter_std_m: number(row.std.value, `${row.id} diameter deviation`) };
+      for (const [k, v] of Object.entries(limits)) cfg.limits[k] = number(v.value, k, true);
+      for (const [k, v] of Object.entries(options)) cfg[k] = number(v.value, k, ['cover_subsamples', 'max_iterations'].includes(k));
+      return cfg;
+    }
+    function drawResults(failed) {
+      clear(results);
+      if (failed) failure = failed;
+      if (failure) results.appendChild(h('p', { class: 'banner banner-error', text: `Last generation failed: ${failure}. The last successful layout is retained.` }));
+      if (!last) return;
+      let current = false; try { current = signature(config()) === lastSignature; } catch (_) { /* incomplete draft */ }
+      results.appendChild(note(current ? 'Current successful layout; not yet saved to the case.' : 'Recipe changed: this is the previous success. Generate again before using the changed recipe.'));
+      for (const [label, value] of [['Latest success', last], ['Previous success', prior]]) {
+        if (!value) continue;
+        const canvas = h('canvas', { width: 600, height: 360, class: 'population-canvas', role: 'img', 'aria-label': `${label}: native plant positions over initial world elevation` });
+        results.appendChild(h('h3', { text: `${label}: ${value.report.n_plants} plants · seed ${value.report.seed}` }));
+        results.appendChild(note(value.report.species.map((s) => `${s.species}: ${(100 * s.measured_union_cover).toPrecision(4)}% union cover; target ${(100 * s.target_cover).toPrecision(4)}%`).join('; ')));
+        results.appendChild(canvas); drawPopulation(canvas, value.preview);
+      }
+      results.appendChild(note(last.anchors));
+    }
+    async function loadCatalog() {
+      if (busy) return false;
+      loadError.hidden = true;
+      setBusy(true);
+      try {
+      const selected = catalogSelect.value;
+      const response = await api('POST', route + 'catalog', { base_revision: target.revision, ...(selected ? { catalog_asset: selected } : {}) });
+      if (catalogSelect.value !== selected) throw new Error('Catalog selection changed; load it again.');
+      cat = response; catalogUsed = selected; clear(recipe); speciesRows = []; limits = {}; options = {};
+      baseConfig = JSON.parse(JSON.stringify(cat.config || {}));
+      seed = numeric('Population seed', baseConfig.seed === undefined ? docValue('case.yaml', ['seed']) : baseConfig.seed);
+      overlap = choiceControl(cat.overlap_modes, 'Canopy overlap'); overlap.value = baseConfig.overlap || cat.defaults.overlap;
+      recipe.appendChild(note(`Catalog ${cat.catalog_hash}; ${cat.species.join(', ')}. New generation uses the current MAPLE grid and boundaries. Cover is LEAF’s per-species union area over the full domain, within its visible tolerance.`));
+      recipe.appendChild(labeled('Population seed (same seed reproduces the layout)', seed));
+      recipe.appendChild(labeled('Canopy overlap', overlap));
+      for (const id of cat.species) {
+        const original = baseConfig.species?.[id] || {};
+        const row = { id, original, enabled: h('input', { type: 'checkbox', checked: !!baseConfig.species?.[id], 'aria-label': `Generate ${id}` }),
+          cover: numeric(`${id} target cover percent`, original.target_cover === undefined ? undefined : shiftDecimal(String(original.target_cover), 2)),
+          mean: numeric(`${id} canopy diameter mean m`, original.diameter_mean_m), std: numeric(`${id} canopy diameter standard deviation m`, original.diameter_std_m) };
+        speciesRows.push(row);
+        recipe.appendChild(section(id, h('label', null, row.enabled, ` Include ${id}`), labeled('Target cover', row.cover, { unit: '%' }),
+          labeled('Canopy diameter mean', row.mean, { unit: 'm' }), labeled('Canopy diameter standard deviation (0 = constant)', row.std, { unit: 'm' }),
+          note(`Initial-age rule: ${JSON.stringify(original.initial_age_days || cat.age_default)}. Existing explicit rules are preserved; the native default samples from the species life expectancy.`)));
+      }
+      const budgets = section('Generation limits and measurement settings', note('Worker limits are engineering budgets. They are visible and configurable at worker startup; changing these fields does not change already saved layouts.'));
+      for (const [k, value] of Object.entries(cat.limits)) {
+        limits[k] = numeric(k, baseConfig.limits?.[k] ?? (k === 'max_plants' ? Math.min(value, cat.gui_max_plants) : value));
+        budgets.appendChild(labeled(k, limits[k], { help: k === 'max_plants' ? `Worker maximum ${cat.gui_max_plants}` : 'Native default shown when not already specified.' }));
+      }
+      for (const k of ['cover_tolerance', 'cover_subsamples', 'max_iterations']) {
+        options[k] = numeric(k, baseConfig[k] ?? cat.defaults[k]); budgets.appendChild(labeled(k, options[k]));
+      }
+      recipe.appendChild(budgets);
+      recipe.appendChild(note('Edge buffer is unavailable. Periodic axes use native wrapping; MSL adds no inset or placement law.'));
+      drawResults(); return false;
+      } finally { setBusy(false); }
+    }
+    async function generate(random = false) {
+      if (busy) return false;
+      if (random && seed) { const a = new Uint32Array(1); crypto.getRandomValues(a); seed.value = a[0] & 0x7fffffff; }
+      const cfg = config(); const sig = signature(cfg); setBusy(true);
+      try {
+        const value = await api('POST', route + 'generate', { base_revision: target.revision, config: cfg, ...(catalogUsed ? { catalog_asset: catalogUsed } : {}) });
+        prior = last; last = value; lastSignature = sig; failure = null; drawResults();
+      } catch (e) { drawResults(e.message); throw e; }
+      finally { setBusy(false); }
+      return false;
+    }
+    const replace = h('input', { type: 'checkbox', 'aria-label': 'Replace current vegetation with generated plants' });
+    const loadError = h('p', { class: 'banner banner-error', role: 'alert', hidden: true });
+    const loadButton = h('button', { class: 'btn btn-small', text: 'Load selected catalog', onclick: () => loadCatalog().catch((e) => { loadError.textContent = e.message; loadError.hidden = false; }) });
+    const saved = await openModal({ title: 'Design a native plant population', wide: true,
+      body: h('div', null, note('Saved case sources stay unchanged until Use plants and save. Upload a native species JSON catalog in Provenance & assets if no catalog is configured.'),
+        labeled('Species catalog source', catalogSelect), loadButton, loadError,
+        recipe, results, h('label', null, replace, ' Replace current vegetation with this chosen native layout; the original remains in earlier revisions.')),
+      actions: [{ label: 'Close' }, { label: 'Generate / regenerate', run: () => generate(false) }, { label: 'New seed and generate', run: () => generate(true) },
+        { label: 'Use plants and save', primary: true, run: async () => {
+          if (busy || !last || lastSignature !== signature(config())) throw new Error('Generate the current recipe and catalog before using its layout.');
+          if (!replace.checked) throw new Error('Choose explicitly to replace the current vegetation.');
+          return api('POST', route + 'apply', { generation_id: last.generation_id, replace_existing: true });
+        } }],
+    });
+    if (saved && typeof saved === 'object') { loadCase(saved); requestPreview(); notify('success', `Selected generated plants; saved revision ${saved.revision}.`); }
+  }
+
+  function drawPopulation(canvas, preview) {
+    const ctx = canvas.getContext('2d'); const W = canvas.width, H = canvas.height;
+    const grid = preview.elevation_m; const flat = grid.flat(); const lo = Math.min(...flat), hi = Math.max(...flat);
+    const ny = grid.length, nx = grid[0].length;
+    grid.forEach((row, y) => row.forEach((v, x) => { const rgb = rampColor((v - lo) / (hi - lo || 1)); ctx.fillStyle = `rgb(${rgb.join(',')})`; ctx.fillRect(x * W / nx, H - (y + 1) * H / ny, W / nx + 1, H / ny + 1); }));
+    const sx = W / (preview.nx * preview.dx_m), sy = H / (preview.ny * preview.dy_m);
+    ctx.strokeStyle = '#112f26'; ctx.fillStyle = '#34744788';
+    for (const p of preview.plants) { ctx.beginPath(); ctx.ellipse(p.x_m * sx, H - p.y_m * sy, Math.max(1, p.radius_m * sx), Math.max(1, p.radius_m * sy), 0, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  }
+
+  async function openScheduler() {
+    if (!state.boot || state.scheduleOpen) return;
+    state.scheduleOpen = true;
+    const epoch = ++state.scheduleEpoch;
+    try {
+    const s = state.scheduleSession || { saved: null, draft: { schema: 'masy.dense_schedule.v1', events: [] }, name: '', head: null, raw: new Map(), page: 0 };
+    state.scheduleSession = s;
+    const clone = (v) => JSON.parse(JSON.stringify(v));
+    const selector = choiceControl([], 'Saved schedule');
+    const title = h('input', { class: 'input', value: s.name, 'aria-label': 'Schedule name' });
+    const status = h('p', { role: 'status', 'aria-live': 'polite' }); const events = h('div'); const findings = h('div'); const history = h('div');
+    const jsonView = h('pre', { class: 'code' });
+    const caseNote = note('');
+    function bindingText() { return state.saved ? `Current case: ${state.saved.name}. Attached: ${state.saved.schedule_binding ? `${state.saved.schedule_binding.name} · revision ${state.saved.schedule_binding.schedule_revision}` : 'none'}. Attachment stores an exact saved schedule version; it does not replace wind.yaml or qualify execution.` : 'Open a case to attach a saved schedule.'; }
+    caseNote.textContent = bindingText();
+    const errorNote = h('p', { class: 'banner banner-error', role: 'alert', hidden: true });
+    function problem(label, error) { errorNote.textContent = `${label}: ${error.message}${error.code ? ` [${error.code}]` : ''}`; errorNote.hidden = false; }
+    let saving = false; let moving = false;
+    async function exclusive(read) {
+      if (saving || moving) throw new Error('Wait for the current schedule operation.');
+      moving = true;
+      const body = document.querySelector('dialog[data-workspace="scheduler"] .modal-body');
+      if (body) body.inert = true;
+      try { return await read(); }
+      finally { if (body) body.inert = false; moving = false; update(); }
+    }
+    function dirty() { return !s.saved ? !!s.name || s.draft.events.length > 0 : s.name !== s.saved.name || JSON.stringify(s.draft) !== JSON.stringify(s.saved.document) || s.raw.size > 0; }
+    function update() {
+      if (epoch !== state.scheduleEpoch) return;
+      state.scheduleDirty = dirty();
+      status.textContent = saving ? 'Saving schedule…' : dirty() ? `Unsaved schedule changes${s.raw.size ? ' · finish invalid number entries before saving' : ''}` : s.saved ? `Saved revision ${s.saved.revision} · ${s.saved.validation.valid ? 'valid sequential schedule' : 'incomplete draft'}` : 'New schedule; enter a name and events';
+      jsonView.textContent = JSON.stringify(s.draft, null, 2);
+    }
+    title.addEventListener('input', () => { s.name = title.value; update(); });
+    async function list() {
+      const r = await api('GET', '/api/schedules'); if (epoch !== state.scheduleEpoch) return; state.boot.schedules = r.schedules;
+      clear(selector); selector.appendChild(h('option', { value: '', text: 'Choose a saved schedule…' }));
+      r.schedules.forEach((v) => selector.appendChild(h('option', { value: v.id, text: `${v.name || '(damaged record)'} · r${v.revision || '?'} · ${v.event_count ?? '?'} events`, disabled: v.integrity !== 'ok' })));
+      if (s.saved) selector.value = s.saved.schedule_id;
+    }
+    function load(value, head = value.revision) {
+      if (epoch !== state.scheduleEpoch) return;
+      s.saved = value; s.draft = clone(value.document); s.name = value.name; s.head = head; s.page = 0; s.raw.clear(); title.value = s.name;
+      selector.value = value.schedule_id; renderEvents(); showValidation(value.validation); update();
+    }
+    function showValidation(v) {
+      clear(findings); findings.appendChild(note(v.valid ? `Validated by DenseSchedule. Hash ${v.schedule_sha256}.` : `Draft incomplete: ${(v.findings || []).map((f) => f.message).join(' ')}`));
+      if (v.mode_findings?.length) findings.appendChild(note(v.mode_findings.map((f) => f.message).join(' ')));
+    }
+    function requireFinished() { if (s.raw.size) throw new Error('Finish the highlighted number entries before moving, importing or saving.'); }
+    function change(mutator) {
+      try { if (saving || moving) throw new Error('Wait for the current schedule operation.'); requireFinished(); mutator(); renderEvents(); update(); clear(findings); }
+      catch (e) { problem('Schedule edit refused', e); }
+    }
+    function inputNumber(owner, field, label, key) {
+      const input = h('input', { class: 'input input-small', type: 'text', inputmode: 'decimal', 'aria-label': label, value: s.raw.has(key) ? s.raw.get(key) : owner[field] ?? '' });
+      if (s.raw.has(key)) input.classList.add('invalid');
+      input.addEventListener('input', () => {
+        const text = input.value.trim(); const r = text === '' ? { value: null } : parseStrictNumber(text, false);
+        if (!r.error && text !== '' && (Object.is(r.value, -0) || (/^[+-]?\d+$/.test(text) && BigInt(text) !== BigInt(r.value))))
+          r.error = 'Enter a number that round-trips exactly; negative zero and inexact integers are refused.';
+        if (r.error) { s.raw.set(key, input.value); input.classList.add('invalid'); input.title = r.error; }
+        else { s.raw.delete(key); input.classList.remove('invalid'); input.title = ''; owner[field] = r.value; }
+        update(); clear(findings);
+      });
+      return labeled(label, input);
+    }
+    function renderEvents() {
+      clear(events); const count = s.draft.events.length; s.page = Math.max(0, Math.min(s.page, Math.floor(Math.max(0, count - 1) / 20)));
+      events.appendChild(note(`${count} ordered events. Wind and water never overlap. A recession guard is a failure limit, not an event duration; settlement and physical recession determine realized time. No growth/daily periods or absolute calendar forcing are encoded by this schema.`));
+      const navigation = h('div', { class: 'row-actions' });
+      if (s.page) navigation.appendChild(h('button', { class: 'btn btn-small', text: 'Previous events', onclick: () => { s.page--; renderEvents(); } }));
+      if ((s.page + 1) * 20 < count) navigation.appendChild(h('button', { class: 'btn btn-small', text: 'More events', onclick: () => { s.page++; renderEvents(); } }));
+      events.appendChild(navigation);
+      s.draft.events.slice(s.page * 20, (s.page + 1) * 20).forEach((event, j) => {
+        const i = s.page * 20 + j;
+        const card = section(`Event ${i + 1}: ${event.kind}`,
+          h('div', { class: 'row-actions' },
+            h('button', { class: 'btn btn-small', text: 'Move up', disabled: i === 0, onclick: () => change(() => { [s.draft.events[i - 1], s.draft.events[i]] = [s.draft.events[i], s.draft.events[i - 1]]; }) }),
+            h('button', { class: 'btn btn-small', text: 'Move down', disabled: i === count - 1, onclick: () => change(() => { [s.draft.events[i + 1], s.draft.events[i]] = [s.draft.events[i], s.draft.events[i + 1]]; }) }),
+            h('button', { class: 'btn btn-small', text: 'Delete event', onclick: () => change(() => s.draft.events.splice(i, 1)) })));
+        if (event.kind === 'wind') for (const [field, label] of [['duration_s', 'Wind duration (s)'], ['shear_velocity_m_s', 'Friction velocity u* (m/s)'], ['direction_deg_cw_from_north', 'Direction clockwise from north (degrees)']]) card.appendChild(inputNumber(event, field, `Event ${i + 1}: ${label}`, `${i}.${field}`));
+        else {
+          card.appendChild(inputNumber(event, 'recession_guard_s', `Event ${i + 1}: Recession guard after rainfall (s)`, `${i}.guard`));
+          const intervals = event.intervals || (event.intervals = []);
+          const intervalPage = eventPage.get(event) || 0; const start = intervalPage * 20;
+          intervals.slice(start, start + 20).forEach((row, n) => {
+            const k = start + n;
+            card.appendChild(h('div', { class: 'list-card' }, h('strong', { text: `Rain interval ${k + 1}` }),
+              inputNumber(row, 'duration_s', `Event ${i + 1} interval ${k + 1}: Duration (s)`, `${i}.${k}.duration`),
+              inputNumber(row, 'intensity_mm_h', `Event ${i + 1} interval ${k + 1}: Rainfall intensity (mm/h)`, `${i}.${k}.intensity`),
+              h('button', { class: 'btn btn-small', text: 'Delete interval', onclick: () => change(() => { intervals.splice(k, 1); eventPage.set(event, Math.max(0, Math.min(intervalPage, Math.floor(Math.max(0, intervals.length - 1) / 20)))); }) })));
+          });
+          if (intervalPage) card.appendChild(h('button', { class: 'btn btn-small', text: 'Previous rain intervals', onclick: () => { eventPage.set(event, intervalPage - 1); renderEvents(); } }));
+          if (start + 20 < intervals.length) card.appendChild(h('button', { class: 'btn btn-small', text: 'More rain intervals', onclick: () => { eventPage.set(event, intervalPage + 1); renderEvents(); } }));
+          card.appendChild(h('button', { class: 'btn btn-small', text: 'Add rain interval', onclick: () => change(() => { intervals.push({ duration_s: null, intensity_mm_h: null }); eventPage.set(event, Math.floor((intervals.length - 1) / 20)); }) }));
+        }
+        events.appendChild(card);
+      });
+    }
+    const eventPage = new WeakMap();
+    async function save() {
+      if (saving || moving) return false; requireFinished();
+      const sent = clone(s.draft), name = s.name; saving = true; update();
+      const body = document.querySelector('dialog[data-workspace="scheduler"] .modal-body');
+      if (body) body.inert = true;
+      try {
+        const result = s.saved ? await api('PUT', `/api/schedules/${enc(s.saved.schedule_id)}`, { base_revision: s.head, loaded_revision: s.saved.revision, name, schedule: sent })
+          : await api('POST', '/api/schedules', { name, schedule: sent });
+        if (epoch !== state.scheduleEpoch) return false;
+        if (JSON.stringify(s.draft) === JSON.stringify(sent) && s.name === name && !s.raw.size) load(result);
+        else { s.saved = result; s.head = result.revision; }
+        clear(history); await list(); notify('success', `Saved schedule revision ${result.revision}.`);
+      } finally { if (body) body.inert = false; saving = false; update(); }
+      return false;
+    }
+    state.scheduleSave = async () => { try { return await save(); } catch (e) { problem('Save schedule', e); return false; } };
+    const jsonFile = h('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'Import sequential schedule JSON' });
+    jsonFile.addEventListener('change', async () => {
+      try {
+        await exclusive(async () => {
+        if (saving || dirty()) throw new Error('Finish saving or discard the current schedule draft before importing another.');
+        const file = jsonFile.files[0]; if (!file) return;
+        if (file.size > state.boot.limits.max_document_bytes) throw new Error('Schedule JSON exceeds the configured document allowance.');
+        const before = s.draft, beforeName = s.name, beforeSaved = s.saved;
+        const parsed = await api('POST', '/api/schedules/parse', { text: await file.text() });
+        if (epoch !== state.scheduleEpoch || saving || s.draft !== before || s.name !== beforeName || s.saved !== beforeSaved || s.raw.size)
+          throw new Error('The schedule changed while JSON was read. Your newer draft was kept; import again.');
+        s.saved = null; s.head = null; s.draft = parsed.document; s.name = file.name.replace(/\.json$/i, ''); title.value = s.name; s.page = 0; s.raw.clear(); renderEvents(); update(); showValidation(parsed.validation);
+        });
+      } catch (e) { problem('Schedule import refused', e); }
+    });
+    const newButton = h('button', { class: 'btn btn-small', text: 'New schedule', onclick: () => {
+      if (saving || dirty()) { problem('New schedule', new Error('Finish saving or discard this schedule draft first.')); return; }
+      s.saved = null; s.head = null; s.name = ''; s.draft = { schema: 'masy.dense_schedule.v1', events: [] }; s.raw.clear(); title.value = ''; renderEvents(); update(); clear(findings); clear(history);
+    } });
+    await list(); renderEvents(); update(); if (s.saved) showValidation(s.saved.validation);
+    await openModal({ title: 'Scheduler — sequential schedule authoring', wide: true,
+      body: (ctx) => { ctx.dialog.dataset.workspace = 'scheduler'; return h('div', null, note('Design, save and reuse ordered wind/rain schedules. No run is submitted here. Growing-plant daily/interevent scheduling and execution qualification remain later work.'),
+        labeled('Saved schedules in the chosen worker library', selector),
+        h('div', { class: 'row-actions' }, newButton, h('button', { class: 'btn btn-small', text: 'Open selected schedule', onclick: async () => { try { await exclusive(async () => { if (dirty()) throw new Error('Save or discard this schedule draft first.'); load(await api('GET', `/api/schedules/${enc(selector.value)}`)); clear(history); }); } catch (e) { problem('Open schedule', e); } } }),
+          h('button', { class: 'btn btn-small', text: 'Discard unsaved schedule changes', onclick: () => { if (saving || moving) return; if (s.saved) load(s.saved, s.head); else { s.name = ''; s.draft.events = []; s.raw.clear(); title.value = ''; renderEvents(); update(); } } })),
+        labeled('Schedule name', title), status, errorNote,
+        h('div', { class: 'row-actions' }, ['wind', 'rain'].map((kind) => h('button', { class: 'btn btn-small', text: `Add ${kind} event`, onclick: () => change(() => {
+          if (s.draft.events.length >= state.boot.limits.max_schedule_events) throw new Error('Configured event limit reached.');
+          s.draft.events.push(kind === 'wind' ? { kind, duration_s: null, shear_velocity_m_s: null, direction_deg_cw_from_north: null } : { kind, intervals: [], recession_guard_s: null }); s.page = Math.floor((s.draft.events.length - 1) / 20);
+        }) }))), events, findings,
+        h('button', { class: 'btn btn-small', text: 'Saved schedule versions…', onclick: async () => {
+          try {
+            if (!s.saved) throw new Error('Save a schedule first.');
+            const id = s.saved.schedule_id;
+            async function page(n) {
+              const r = await api('GET', `/api/schedules/${enc(id)}/revisions/page/${n}`); clear(history);
+              history.appendChild(note(`Current head r${r.head_revision}. Loading an older version preserves all saved versions; a later save appends a new head.`));
+              r.items.forEach((v) => history.appendChild(h('button', { class: 'btn btn-small directory-item', text: `Load revision ${v.revision} · ${v.name || ''} · ${v.integrity}`, disabled: v.integrity !== 'ok', onclick: async () => {
+                try { await exclusive(async () => { if (dirty()) throw new Error('Save or discard this schedule draft first.'); load(await api('GET', `/api/schedules/${enc(id)}/revisions/${v.revision}`), r.head_revision); }); } catch (e) { problem('Load schedule version', e); }
+              } })));
+              if (n) history.appendChild(h('button', { class: 'btn btn-small', text: 'Newer versions', onclick: () => page(n - 1).catch((e) => problem('Versions', e)) }));
+              if ((n + 1) * r.page_size < r.total) history.appendChild(h('button', { class: 'btn btn-small', text: 'Older versions', onclick: () => page(n + 1).catch((e) => problem('Versions', e)) }));
+            }
+            await page(0);
+          } catch (e) { problem('Schedule versions', e); }
+        } }), history,
+        h('button', { class: 'btn btn-small', text: 'Import events from another schedule…', onclick: async () => {
+          try { await exclusive(async () => { if (dirty() || !s.saved || s.head !== s.saved.revision) throw new Error('Save this schedule as the current head before importing events.'); const imported = await importScheduleEvents(s.saved); if (imported) { load(imported); await list(); } }); } catch (e) { problem('Event import', e); }
+        } }),
+        labeled('Import native sequential JSON / msl_schedule.json', jsonFile),
+        h('details', null, h('summary', { text: 'View schedule JSON (read only)' }), jsonView),
+        h('button', { class: 'btn btn-small', text: 'Download saved schedule JSON', onclick: () => {
+          if (!s.saved) return; const url = URL.createObjectURL(new Blob([JSON.stringify(s.saved.document, null, 2)], { type: 'application/json' }));
+          const a = h('a', { href: url, download: 'msl_schedule.json' }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+        } }), caseNote); },
+      actions: [{ label: 'Close (keep draft on this page)' }, { label: 'Validate schedule', run: async () => { requireFinished(); showValidation(await api('POST', '/api/schedules/preview', { schedule: s.draft, ...(state.draft ? { mode: state.draft.mode } : {}) })); return false; } },
+        { label: 'Save schedule', primary: true, run: save }, { label: 'Attach saved version to current case', run: async () => {
+          if (dirty() || !s.saved) throw new Error('Save the schedule before attaching it.');
+          if (!state.saved || !(await ensureSaved('Attaching a schedule'))) return false;
+          const r = await api('POST', `/api/cases/${enc(state.saved.id)}/schedule`, { base_revision: state.saved.revision, schedule_id: s.saved.schedule_id, schedule_revision: s.saved.revision });
+          loadCase(r.case); caseNote.textContent = bindingText(); notify('success', 'Attached the saved schedule version; no job launched.'); return false;
+        } }, { label: 'Detach case schedule', run: async () => {
+          if (!state.saved || !state.saved.schedule_binding) throw new Error('The current case has no attached schedule.');
+          if (!(await ensureSaved('Detaching the schedule'))) return false;
+          const result = await api('POST', `/api/cases/${enc(state.saved.id)}/schedule/detach`, { base_revision: state.saved.revision });
+          loadCase(result); caseNote.textContent = bindingText(); return false;
+        } }],
+    });
+    update();
+    } catch (e) { reportError('Scheduler unavailable; retained draft kept', e); }
+    finally { state.scheduleSave = null; state.scheduleOpen = false; }
+  }
+
+  async function importScheduleEvents(target) {
+    const r = await api('GET', '/api/schedules');
+    const donor = choiceControl(r.schedules.filter((v) => v.integrity === 'ok').map((v) => v.id), 'Source schedule');
+    [...donor.options].forEach((o) => { const v = r.schedules.find((x) => x.id === o.value); o.textContent = `${v.name} · revision ${v.revision}`; });
+    const revision = h('input', { class: 'input', type: 'number', min: 1, step: 1, 'aria-label': 'Source schedule revision' });
+    const strategy = choiceControl(['replace', 'append', 'insert'], 'Event import strategy'); const at = h('input', { class: 'input', type: 'number', min: 0, value: 0, 'aria-label': 'Event insertion index' });
+    at.disabled = true; strategy.addEventListener('change', () => { at.disabled = strategy.value !== 'insert'; });
+    const list = h('div'); const chosen = new Set(); let value = null; let serial = 0;
+    function page(n = 0) {
+      clear(list); if (!value) return;
+      list.appendChild(h('button', { class: 'btn btn-small', text: 'Select all events', onclick: () => { value.document.events.forEach((_, i) => chosen.add(i)); page(n); } }));
+      list.appendChild(h('button', { class: 'btn btn-small', text: 'Clear event selection', onclick: () => { chosen.clear(); page(n); } }));
+      value.document.events.slice(n * 40, (n + 1) * 40).forEach((event, j) => { const i = n * 40 + j; const cb = h('input', { type: 'checkbox', checked: chosen.has(i), onchange: () => cb.checked ? chosen.add(i) : chosen.delete(i) }); list.appendChild(h('label', { class: 'directory-item' }, cb, `Event ${i + 1}: ${JSON.stringify(event)}`)); });
+      if (n) list.appendChild(h('button', { class: 'btn btn-small', text: 'Previous source events', onclick: () => page(n - 1) }));
+      if ((n + 1) * 40 < value.document.events.length) list.appendChild(h('button', { class: 'btn btn-small', text: 'More source events', onclick: () => page(n + 1) }));
+    }
+    async function read() {
+      const ticket = ++serial; value = null; chosen.clear(); clear(list);
+      try { const v = await api('GET', `/api/schedules/${enc(donor.value)}/revisions/${revision.value}`); if (ticket !== serial) return; value = v; value.document.events.forEach((_, i) => chosen.add(i)); page(); }
+      catch (e) { list.textContent = e.message; }
+    }
+    donor.addEventListener('change', () => { revision.value = r.schedules.find((v) => v.id === donor.value)?.revision || 1; read(); });
+    revision.addEventListener('change', read);
+    return openModal({ title: 'Import selected schedule events', wide: true,
+      body: () => { setTimeout(() => { revision.value = r.schedules.find((v) => v.id === donor.value)?.revision || 1; read(); }, 0); return h('div', null, labeled('Source schedule', donor), labeled('Exact source revision', revision), labeled('Combine selected events', strategy), labeled('Insertion index (zero-based)', at), list,
+        note('Saves a new target schedule revision. Source events and all previous versions are retained. Selected events keep their source ordering.')); },
+      actions: [{ label: 'Cancel' }, { label: 'Import and save', primary: true, run: async () => {
+        if (!value || value.schedule_id !== donor.value || value.revision !== Number(revision.value)) throw new Error('Load the exact source revision first.');
+        return api('POST', `/api/schedules/${enc(target.schedule_id)}/import-events`, { base_revision: target.revision, donor_schedule_id: value.schedule_id, donor_revision: value.revision, indices: [...chosen].sort((a, b) => a - b), strategy: strategy.value, ...(strategy.value === 'insert' ? { insert_index: Number(at.value) } : {}) });
+      } }],
+    });
+  }
+
+  function hardBedForm() {
+    const file = 'case.yaml'; const path = ['fixed_base']; const base = docValue(file, path);
+    const method = base ? (base.planar ? 'planar' : base.elevation_m?.builder || 'unknown') : 'none';
+    const selector = choiceControl(['none', 'uniform', 'planar', 'imported'], 'Hard bed form'); selector.value = method;
+    selector.disabled = !structuredReady() || !metaSchema(file, 'fixed_base');
+    selector.addEventListener('change', async () => {
+      const next = selector.value;
+      if (base && !(await confirmDialog('Change hard-bed form?', 'The current hard-bed recipe will be kept in page recovery and saved revisions. Enter the new form’s required values before previewing.', 'Change form'))) { selector.value = method; return; }
+      if (base) remember(file, path, base, 'previous hard-bed recipe');
+      const value = next === 'planar' ? { planar: {}, sediment_input: base?.sediment_input || 'thickness' } : { elevation_m: { builder: next, [next]: next === 'imported' ? { source: { value_kind: 'length' } } : {} }, sediment_input: base?.sediment_input || 'thickness' };
+      applyEdits([{ file, path, ...(next === 'none' ? { op: 'remove' } : { value }), expect: base === undefined ? null : base }], 'hard bed form');
+    });
+    const form = section('Hard bed beneath sediment',
+      note('MAPLE’s native fixed, nonerodible base limits sediment erosion. It does not specify impermeable drainage; SYRUP owns water. No coupled thin-soil qualification is implied.'),
+      labeled('Form', selector, { help: 'Absent: original native zero-floor behavior. Uniform datum, planar slope, or imported elevation are native choices.' }));
+    if (base) {
+      form.appendChild(selectField({ file, path: [...path, 'sediment_input'], label: 'Topography represents', choiceKey: 'fixed_base.sediment_input' }));
+      form.appendChild(note('thickness: topography gives sediment thickness above the base. total_surface: topography gives world elevation; native subtraction refuses a negative thickness. Preview displays world elevation.'));
+      if (method === 'planar') form.appendChild(objectForm({ file, path: [...path, 'planar'], schema: metaSchema(file, 'fixed_base.planar') }));
+      if (method === 'uniform') form.appendChild(numField({ file, path: [...path, 'elevation_m', 'uniform', 'value'], label: 'Hard-bed datum', unit: 'm', required: true }));
+      if (method === 'imported') {
+        const source = [...path, 'elevation_m', 'imported', 'source'];
+        const assets = (state.saved.assets || []).map((a) => a.name);
+        const sourceSelect = choiceControl(['', ...assets], 'Hard bed source asset'); sourceSelect.value = docValue(file, [...source, 'path']) || '';
+        sourceSelect.addEventListener('change', () => sourceSelect.value && applyEdits([{ file, path: [...source, 'path'], value: sourceSelect.value }], 'hard bed source'));
+        form.appendChild(labeled('Uploaded elevation source', sourceSelect));
+        const schema = metaSchema(file, 'import.*.source');
+        if (schema) form.appendChild(objectForm({ file, path: source, schema, skip: new Set(['path']), choiceFor: (n) => ['format', 'row_order', 'horizontal_units', 'value_kind'].includes(n) ? `import.*.source.${n}` : null }));
+        form.appendChild(transformsEditor([...path, 'elevation_m', 'imported', 'transforms']));
+        form.appendChild(note('Native fixed-base transform and memory qualification applies; unsupported transforms are refused by preview/validation.'));
+      }
+    }
+    return form;
+  }
+
   // Bootstrap
   // ------------------------------------------------------------------
   async function refreshBootstrap(silent) {
@@ -3656,6 +4627,8 @@
   }
   function applyBootstrap(b) {
     if (!b || typeof b !== 'object') throw new ApiError(0, 'bad_response', 'Bootstrap response is empty.');
+    if ((state.saved || state.scheduleDirty) && state.boot && state.boot.library && b.library && state.boot.library.scope !== b.library.scope)
+      throw new ApiError(409, 'library_changed', 'The worker library changed. Your draft remains on this page; reload before continuing.');
     state.boot = b;
     if (typeof b.csrf_token === 'string' && b.csrf_token) state.token = b.csrf_token;
     renderHeader();
@@ -3695,8 +4668,12 @@
     $('btn-welcome-retry').addEventListener('click', start);
     $('btn-cal-library').addEventListener('click', openCalibrationLibrary);
     $('btn-limits').addEventListener('click', showLimits);
+    $('btn-library-location').addEventListener('click', chooseLibrary);
+    $('btn-components').addEventListener('click', importComponents);
     $('btn-help').addEventListener('click', showHelp);
     $('btn-save').addEventListener('click', saveDraft);
+    // Same save path (focus flush, pending-edit refusal, revision conflict guard).
+    $('btn-save-inspector').addEventListener('click', saveDraft);
     $('btn-revert').addEventListener('click', revertDraft);
     $('btn-validate').addEventListener('click', validateDraft);
     $('btn-preview').addEventListener('click', requestPreview);
@@ -3714,7 +4691,7 @@
     map.addEventListener('mousemove', (ev) => {
       const cell = mapCellAt(ev);
       $('map-readout').textContent = cell
-        ? `x ${fmtNum(cell.x)} m · y ${fmtNum(cell.y)} m · z ${typeof cell.z === 'number' ? `${fmtNum(cell.z)} m` : 'n/a'} · row ${cell.r + 1}, col ${cell.c + 1}`
+        ? `x ${fmtNum(cell.x)} m · y ${fmtNum(cell.y)} m · z ${typeof cell.z === 'number' ? `${fmtNum(cell.z)} m` : 'n/a'}${typeof cell.base === 'number' ? ` · base ${fmtNum(cell.base)} m · sediment ${fmtNum(cell.thickness)} m` : ''} · row ${cell.r + 1}, col ${cell.c + 1}`
         : '';
     });
     map.addEventListener('mouseleave', () => { $('map-readout').textContent = ''; });
@@ -3745,14 +4722,16 @@
     document.addEventListener('keydown', (ev) => {
       const mod = ev.ctrlKey || ev.metaKey;
       if (mod && (ev.key === 's' || ev.key === 'S')) {
-        if (state.saved) { ev.preventDefault(); if (!document.querySelector('dialog[open]')) saveDraft(); }
+        ev.preventDefault();
+        if (state.scheduleSave && document.querySelector('dialog[open]:last-of-type')?.dataset.workspace === 'scheduler') state.scheduleSave().catch((e) => reportError('Save schedule', e));
+        else if (state.saved && !document.querySelector('dialog[open]')) saveDraft();
       } else if (mod && ev.key === 'Enter') {
         if (state.saved && !document.querySelector('dialog[open]')) { ev.preventDefault(); validateDraft(); }
       }
     });
 
     window.addEventListener('beforeunload', (ev) => {
-      if (hasLocalEdits()) { ev.preventDefault(); ev.returnValue = ''; }
+      if (hasLocalEdits() || state.scheduleDirty) { ev.preventDefault(); ev.returnValue = ''; }
     });
   }
 

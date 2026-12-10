@@ -1,0 +1,71 @@
+**Verdict: ACCEPT.** M1 is closed on every path the previous review named: validation, export, save, duplicate, variant, library copy and the UI. None of the changed callers loses history in a way that matters or has a consequential race, and the native, runtime and source rules are unchanged. The four low notes below are optional.
+
+This was a source-only review of the packet using Read, Glob and Grep. I ran nothing, so none of this counts as a test result.
+
+## How M1 is now handled
+
+**One shared check (`gui/parameter_binding.py:8-23`).** A saved manual reference counts as consistent only if all of these hold:
+- C and u\*it in the authored `model.yaml` are real numbers (int or float, so a bool can't sneak in) equal to the record's values.
+- `parameter_source == "manual"`.
+- The case's effective policy equals the record's policy. A record with no policy is read as `impact_only`, matching `record_activation_policy`.
+
+The effective policy is the authored value. If none is authored, it is the native production default, but only when the native metadata marks that default as verified (`service.py:322-325`). Otherwise the result is "unknown" (`None`), and every caller treats unknown as not consistent (`is not True`). When the native code can't be checked, the answer is "unverified", never a guess.
+
+**Validation (`service.py:169-174`).** Validation checks the draft being edited (from `editable`), not the saved head. A stale or unverified reference adds an error finding, sets `valid=False` and returns `parameter_binding_status`. Nothing is written back. A missing record raises an error, which `validate` turns into an invalid result.
+
+**Export (`service.py:302-310`).**
+- A stale reference is not written under `parameters`. It goes into `stale_parameter_binding: {status, record}`.
+- `parameter_binding_status` is always included.
+- The authored bytes are exported unchanged, and the store is not written to.
+- This matches the requested minimal fix.
+
+**Save (`service.py:218`).** `put` now uses the same reconcile step instead of its own inline check. For explicitly authored policies the effect is the same as before. For a legacy block with no policy, it now resolves through native metadata (before, `None != record policy` always unbound it). That is the intended fix.
+
+**Duplicate (`:622-629`), variant (`:547`) and library copy (`library.py:100-106`, `service.py:102-103`):**
+- Each one reconciles a fresh copy of the case. `Store.get` returns a freshly parsed object (`store.py:72`), so the stored original is never touched.
+- A stale ID moves to `parent_parameter_set_id`, and that now appears in `parent.lineage` (duplicate gains lineage it didn't have before).
+- `copy_case` still copies both `parameter_set_id` and `parent_parameter_set_id` records into the destination (`library.py:113-118`), so the history record arrives with the copy.
+- `open_library` computes the status from the same `base_revision` it has just checked (`:96-98`), using the source library's native code before the switch.
+- The fallback in `copy_case` (no status passed in) gives no default, so it fails safe to stale.
+
+**Reattach (`apply_parameters`, `:416-422`).** It always writes the record's policy explicitly and saves a new revision; older revisions are never rewritten. The test at `followup.diff:78-84` checks this.
+
+**GET `parameter-binding` (`:615-618`).** It reads only, and returns `case_id`/`revision_id` alongside the status. It passes through the normal library-scope check (`server.py:66`) and the service lock.
+
+**UI (`app.js:2628-2643`).**
+- The asynchronous check guards against stale results: it ignores a response if the page changed, if the case ID, saved revision or library scope differ, or if the server's `revision_id` doesn't match.
+- A failure is shown as "unverified", never as consistent.
+- The badge changed from "bound to case" to "recorded on case", and the section is now titled "Saved parameter provenance".
+- The reattach button goes through `applyParameterSet`, which calls `ensureSaved` and saves a revision.
+
+## The other changes
+
+- **L1:** `exists() or is_symlink()` now refuses a dangling `case/coupling.yaml` (`paired_latest_runner.py:44`). Done.
+- **L2:** the new `inherited_profile_sources_role` field names the adapter that is actually used. This only adds provenance and changes no behavior.
+- **L4:** the qualification and lock schema names are now distinct (`masy.triplet_latest_terrain_cuda.*`). The profile name and the lock/bootstrap profile check are unchanged. Root must make sure any already-generated latest lock/qualification artifacts are regenerated, because the old schema string will no longer match. This is expected, since nothing has been qualified yet.
+- **L3:** documentation only. It is not in the source and I didn't check it.
+- **Metadata tests:** isolating `sys.modules` and turning skip into fail is a strict improvement. The restore step removes everything under `maple.*` and puts back the previous modules, which is correct.
+- **Unchanged:** I found no change to the native code, the physics, the pins, the restart code or the runtime routing. The "Verified correct" section of `previous_review.txt` still stands.
+
+## Low / optional (none block acceptance)
+
+1. **An earlier `parent_parameter_set_id` can be overwritten.**
+   - **Trigger:** a legacy case that already had `parent_parameter_set_id = A` (unbound earlier, then reattached to set B with an older GUI that omitted the policy). Reconciling it during duplicate, variant, copy or save replaces A with B.
+   - **Effect:** A disappears from the new case's lineage and, for a library copy, isn't copied to the destination library.
+   - **Why it's low:** the original revision still holds A, and `parent.lineage.parent` / the `case_id` and `revision_id` point back to it.
+   - **Minimal fix:** in the reconcile step and in `copy_case`, if an earlier, different parent exists, keep it (for example `earlier_parent_parameter_set_ids`) and add it to `parameter_ids`.
+2. **Export runs outside `Service.lock`.**
+   - `server.py:89-91` calls `service.export` directly, and export now also makes a native `capabilities` call (up to 45 s). If `open_library` swaps `self.store`/`self.native` mid-export, the record lookup or status check could read the new library.
+   - **Effect:** most likely a 404 or failed export, not wrong output, because record IDs are content-addressed. The problem existed before this change; the window is just longer now.
+   - **Minimal fix:** take `self.lock` in `export`, or capture `store` and `native` locally at the start.
+3. **The raw `case` object inside the exported provenance still contains the stale `parameter_set_id`.** This is intentional (the raw case is kept as evidence), but anything reading the export should use `parameter_binding_status` or `stale_parameter_binding`, not `case.parameter_set_id`. The same applies to `parameter_set_id` in revision listings (`store.py:146`), which are historical. A one-line note in the export schema documentation would be enough.
+4. **A transient native outage during save permanently unbinds a legacy reference** (status unknown, so it is treated as stale). This is the same as the previous behavior and fails safe, and the fix is an explicit reattach. It's worth stating in the UI wording.
+
+## Not covered by this review
+
+- The full combined GUI/native test suite (still running, per the prompt).
+- MAPLE's broad CPU-suite failures.
+- Root's GPU allocation problem and the requirement for exclusive-device CUDA qualification.
+- The runtime recheck that the SYRUP digest `ea722e…` matches the candidate.
+
+These remain Root's gates. Everything above is a static reading of the source.

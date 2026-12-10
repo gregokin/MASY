@@ -22,12 +22,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from masy.gui.documents import GuiError, parse, render_edits
 from masy.gui.service import Service
 
-ROOTS = {"maple": os.environ.get("MSL_TEST_MAPLE_ROOT", "/home/okin/MAPLE"), "syrup": "/home/okin/SYRUP", "leaf": "/home/okin/LEAF"}
+ROOTS = {"maple": os.environ.get("MSL_TEST_MAPLE_ROOT", "/home/okin/MAPLE"), "syrup": os.environ.get("MSL_TEST_SYRUP_ROOT", "/home/okin/SYRUP"), "leaf": os.environ.get("MSL_TEST_LEAF_ROOT", "/home/okin/LEAF")}
 STATIC = Path(__file__).resolve().parents[1] / "src" / "masy" / "gui" / "static"
 
 
 def edit(files, *edits):
     return render_edits(files, list(edits), 2_097_152)
+
+
+# Fixture native capabilities for manual-set creation (metadata only).
+ACTIVATION_CAPS = {"manual_parameters": True, "native_validation": True, "details": ["fixture"],
+                   "reduced_activation": {"available": True, "policies": ["block_initiation_continuation", "impact_only"],
+                                          "production_default": "block_initiation_continuation",
+                                          "production_default_verified": True, "direct_construction_default": "impact_only",
+                                          "source": "test fixture"}}
+
+
+def patch_capabilities(test, service):
+    original = service.native.call
+    def call(operation, **kw):
+        return json.loads(json.dumps(ACTIVATION_CAPS)) if operation == "capabilities" else original(operation, **kw)
+    patcher = mock.patch.object(service.native, "call", side_effect=call)
+    patcher.start()
+    test.addCleanup(patcher.stop)
 
 
 class StructuredEditTests(unittest.TestCase):
@@ -281,6 +298,7 @@ class VersionTests(unittest.TestCase):
         self.assertTrue(variant["name"].endswith("(from revision 1)"))
 
     def test_variant_copies_source_lineage_under_parent(self):
+        patch_capabilities(self, self.service)
         record = self.service.add_parameters({"name": "manual", "coefficient_c": "2.50", "impact_threshold_m_s": "0.21"})
         bound = self.service.apply_parameters(self.case["id"], {"parameter_set_id": record["id"], "base_revision": self.case["revision"]})
         files = edit(bound["files"], {"file": "model.yaml", "path": ["reduced_detachment", "coefficient_c"], "value": 3.0})
@@ -293,6 +311,7 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(self.service.store.get(changed["id"], changed["revision"]), changed)
 
     def test_variant_keeps_manual_binding_until_inputs_change(self):
+        patch_capabilities(self, self.service)
         record = self.service.add_parameters({"name": "manual", "coefficient_c": "2.50", "impact_threshold_m_s": "0.21"})
         bound = self.service.apply_parameters(self.case["id"], {"parameter_set_id": record["id"], "base_revision": self.case["revision"]})
         variant = self.service.dispatch("POST", f"/api/cases/{bound['id']}/revisions/{bound['revision']}/variant", {"name": "Variant"})
@@ -325,11 +344,14 @@ class MetadataTests(unittest.TestCase):
             self.skipTest(f"native MAPLE snapshot unavailable: {result['reason']}")
         return result
 
+    def snapshot_imports(self, path):
+        from _gui_native_imports import snapshot_imports
+        snapshot_imports(self, path)
+
     def test_choices_equal_owning_native_definitions(self):
         result = self.native_metadata()
         path = self.service.native.snapshot("maple")["path"]
-        sys.path.insert(0, path)
-        self.addCleanup(sys.path.remove, path)
+        self.snapshot_imports(path)
         try:
             boundaries = importlib.import_module("maple.core.boundaries")
             ci = importlib.import_module("maple.core.parameters.case_initialization")
@@ -337,7 +359,7 @@ class MetadataTests(unittest.TestCase):
             apm = importlib.import_module("maple.core.parameters.aeolian_process_mode")
             ds = importlib.import_module("maple.core.parameters.detachment_source")
         except Exception as exc:  # pragma: no cover - environment dependent
-            self.skipTest(f"cannot import native snapshot here: {exc}")
+            self.fail(f"available native snapshot cannot be imported here: {exc}")
         choices = {(c["file"], c["path"]): c["choices"] for c in result["choices"]}
         self.assertEqual(choices[("case.yaml", "geometry.boundary_x")], [k.value for k in boundaries.BoundaryKind])
         self.assertEqual(set(choices[("case.yaml", "topography.base")]), set(ci._VALID_TOPOGRAPHY_BASES))
@@ -349,11 +371,33 @@ class MetadataTests(unittest.TestCase):
         self.assertTrue(hill["height_m"]["required"])
         self.assertIn("maple", result["source_identity"])
 
+    def test_activation_policies_and_fluid_threshold_match_native(self):
+        result = self.native_metadata()
+        path = self.service.native.snapshot("maple")["path"]
+        self.snapshot_imports(path)
+        try:
+            rd = importlib.import_module("maple.core.parameters.reduced_detachment")
+            ft = importlib.import_module("maple.core.parameters.fluid_threshold")
+        except Exception as exc:  # pragma: no cover - environment dependent
+            self.fail(f"available native snapshot cannot be imported here: {exc}")
+        choices = {(c["file"], c["path"]): c["choices"] for c in result["choices"]}
+        self.assertEqual(set(choices[("model.yaml", "reduced_detachment.activation_policy")]), set(rd._VALID_ACTIVATION_POLICIES))
+        self.assertEqual(set(choices[("model.yaml", "fluid_threshold.law")]), set(ft._VALID_THRESHOLD_LAWS))
+        activation = result["wind"]["reduced_activation"]
+        self.assertEqual(set(activation["policies"]), set(rd._VALID_ACTIVATION_POLICIES))
+        self.assertEqual(activation["direct_construction_default"], rd.ReducedDetachmentSpec().activation_policy)
+        if activation["production_default_verified"] and hasattr(rd, "RESOLVED_DEFAULT_ACTIVATION_POLICY"):
+            self.assertEqual(activation["production_default"], rd.RESOLVED_DEFAULT_ACTIVATION_POLICY)
+        schemas = {(s["file"], s["path"]): s for s in result["schemas"]}
+        names = {f["name"] for f in schemas[("model.yaml", "fluid_threshold")]["fields"]}
+        self.assertEqual(names, {f.name for f in dataclasses.fields(ft.FluidThresholdSpec)})
+        # No invented direct u*ft override.
+        self.assertFalse(any("threshold_m_s" in n or n.startswith("u_") for n in names))
+
     def test_new_native_constants_units_and_transform_forms(self):
         result = self.native_metadata()
         path = self.service.native.snapshot("maple")["path"]
-        sys.path.insert(0, path)
-        self.addCleanup(sys.path.remove, path)
+        self.snapshot_imports(path)
         try:
             geometry = importlib.import_module("maple.core.parameters.geometry")
             ci = importlib.import_module("maple.core.parameters.case_import")
@@ -387,8 +431,7 @@ class MetadataTests(unittest.TestCase):
             path = self.service.native.snapshot("syrup")["path"]
         except Exception as exc:  # pragma: no cover - environment dependent
             self.skipTest(f"SYRUP snapshot unavailable: {exc}")
-        sys.path.insert(0, path)
-        self.addCleanup(sys.path.remove, path)
+        self.snapshot_imports(path)
         try:
             ss = importlib.import_module("maple_syrup.subsurface")
         except Exception as exc:  # pragma: no cover - environment dependent

@@ -18,7 +18,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from masy.gui.documents import GuiError, MODES, parse, render_edits
 from masy.gui.service import Service
 
-ROOTS = {"maple": os.environ.get("MSL_TEST_MAPLE_ROOT", "/home/okin/MAPLE"), "syrup": "/home/okin/SYRUP", "leaf": "/home/okin/LEAF"}
+ROOTS = {"maple": os.environ.get("MSL_TEST_MAPLE_ROOT", "/home/okin/MAPLE"), "syrup": os.environ.get("MSL_TEST_SYRUP_ROOT", "/home/okin/SYRUP"), "leaf": os.environ.get("MSL_TEST_LEAF_ROOT", "/home/okin/LEAF")}
+
+# Fixture native capabilities (metadata only) so library tests stay hermetic.
+ACTIVATION_CAPS = {"manual_parameters": True, "native_validation": True, "details": ["fixture"],
+                   "reduced_activation": {"available": True, "policies": ["block_initiation_continuation", "impact_only"],
+                                          "production_default": "block_initiation_continuation",
+                                          "production_default_verified": True, "direct_construction_default": "impact_only",
+                                          "source": "test fixture"}}
+
+
+def capabilities_only(caps=ACTIVATION_CAPS, other=None):
+    def call(operation, **kw):
+        if operation == "capabilities":
+            return copy.deepcopy(caps)
+        if other is None:
+            raise AssertionError(f"unexpected native operation {operation}")
+        return other(operation, **kw)
+    return call
 
 
 class LibraryTests(unittest.TestCase):
@@ -26,6 +43,9 @@ class LibraryTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.service = Service(Path(self.temp.name) / "library", ROOTS, [self.temp.name])
+        patcher = mock.patch.object(self.service.native, "call", side_effect=capabilities_only(other=self.service.native.call))
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.case = self.service.dispatch("POST", "/api/cases", {"name": "Experiment", "mode": "maple"})
 
     def save(self, case, **changes):
@@ -114,6 +134,10 @@ class LibraryTests(unittest.TestCase):
         block = parse(case["files"]["model.yaml"])["reduced_detachment"]
         self.assertEqual(set(block), {"parameter_source", "coefficient_c", "impact_threshold_m_s", "activation_policy"})
         self.assertEqual(block["parameter_source"], "manual")
+        # Omitted choice -> the verified native production default, written explicitly.
+        self.assertEqual(block["activation_policy"], "block_initiation_continuation")
+        self.assertEqual(p["activation_policy_basis"]["selection"], "native_production_default")
+        self.assertNotIn("calibration_id", p)
         self.assertEqual(self.service.store.get(case["id"])["parameter_set_id"], p["id"])
 
     def test_manual_raw_edit_does_not_keep_false_parameter_binding(self):
@@ -140,7 +164,8 @@ class LibraryTests(unittest.TestCase):
             self.save(self.case, calibration_id='a'*64)
 
     def test_ordinary_case_editing_cannot_call_calibration_or_native_physics(self):
-        with mock.patch.object(self.service.native, "call", side_effect=AssertionError("native should not be called")):
+        # Only the native capabilities METADATA (activation policies) may be read.
+        with mock.patch.object(self.service.native, "call", side_effect=capabilities_only()):
             self.save(self.case, name="Changed")
             self.service.store.get(self.case["id"])
             self.service.add_parameters({"name": "User parameters", "coefficient_c": 2., "impact_threshold_m_s": .3})
@@ -236,6 +261,10 @@ class NativeAuthoringTests(unittest.TestCase):
             self.assertTrue(check["valid"], check["findings"])
             block = check["resolved_config"]["reduced_detachment"]
             self.assertEqual(block["parameter_source"], "manual")
+            activation = caps["reduced_activation"]
+            if activation.get("production_default_verified"):
+                self.assertEqual(block["activation_policy"], activation["production_default"])
+                self.assertEqual(p["activation_policy"], activation["production_default"])
             self.assertEqual(block["coefficient_c"], 3.)
             self.assertEqual(block["impact_threshold_m_s"], .2)
             self.assertEqual(block["calibration_applicability"], "not_assessed_user_prescribed")

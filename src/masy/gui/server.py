@@ -40,6 +40,12 @@ def make_server(service, port=8765, static_dir=None):
                 pass
 
         def handle_request(self, method):
+            # Keep the selected store stable for the complete request, including
+            # exports which intentionally bypass the JSON dispatcher.
+            with service.lock:
+                return self._handle_request(method)
+
+        def _handle_request(self, method):
             try:
                 host = self.headers.get("Host", "")
                 port_ = self.server.server_address[1]
@@ -56,6 +62,8 @@ def make_server(service, port=8765, static_dir=None):
                 if parsed.query or parsed.fragment:
                     raise GuiError("route", "Query/fragment parameters are not used by this API.", 404)
                 route = parsed.path
+                if route != "/api/bootstrap" and route not in ("/", "/index.html", "/app.css", "/app.js"):
+                    service.check_library_scope(self.headers.get("X-MSL-Library"), required=method in ("POST", "PUT"))
                 if method == "GET" and route in ("/", "/index.html", "/app.css", "/app.js"):
                     name = "index.html" if route == "/" else route[1:]
                     mime = {"index.html": "text/html; charset=utf-8", "app.css": "text/css; charset=utf-8", "app.js": "text/javascript; charset=utf-8"}[name]
@@ -144,6 +152,7 @@ def main(argv=None):
     parser.add_argument("--syrup-root", default="/home/okin/SYRUP")
     parser.add_argument("--leaf-root", default="/home/okin/LEAF")
     parser.add_argument("--import-root", action="append", default=[], help="Explicit read-only import directory; repeat as needed.")
+    parser.add_argument("--library-root", action="append", default=[], help="Directory within which the GUI may open/create case libraries; defaults to data-dir's parent.")
     for name, value in DEFAULT_LIMITS.items():
         if name.startswith("yaml_"):
             continue
@@ -158,7 +167,7 @@ def main(argv=None):
     for source in [*(Path(p).resolve() for p in roots.values()), code.parents[2]]:
         if root == source or root.is_relative_to(source) or source.is_relative_to(root):
             parser.error("data-dir must not overlap native source roots or the MASY source tree")
-    service = Service(root, roots, args.import_root, limits)
+    service = Service(root, roots, args.import_root, limits, args.library_root)
     server = make_server(service, args.port)
     print(f"MSL Case Designer: http://127.0.0.1:{server.server_address[1]}\nLibrary: {root}\nCase design only; closing the browser leaves saved cases intact.", flush=True)
     try:

@@ -8,15 +8,30 @@ import math
 from pathlib import Path
 import platform
 import socket
+import threading
+import uuid
 import zipfile
 
 import yaml
 
 from . import SCHEMA
 from .documents import (FILES, REQUIRED_FILES, MODES, GuiError, canonical, parse, plain, files_checked,
-                        mode_checked, references, render_edits, asset_name, name_checked)
+                        mode_checked, references, render_edits, asset_name, name_checked, coupling_checked)
+from .. import coupling_controls
+
+# A stored manual set that predates explicit activation policies is the
+# stateless rule it always meant; it is never reinterpreted.
+LEGACY_ACTIVATION_POLICY = "impact_only"
+
+
+def record_activation_policy(record):
+    policy = record.get("activation_policy", LEGACY_ACTIVATION_POLICY)
+    if not isinstance(policy, str) or not policy:
+        raise GuiError("parameter_record", "Stored manual set has an invalid activation_policy.", 409)
+    return policy
 from .native import Native
 from .store import Store, digest, now
+from .library import Libraries, copy_case
 
 
 DEFAULT_LIMITS = {
@@ -26,12 +41,14 @@ DEFAULT_LIMITS = {
     "native_timeout_s": 45, "native_memory_bytes": 2_147_483_648,
     "max_native_result_bytes": 8_388_608, "max_source_snapshot_bytes": 67_108_864,
     "max_request_workers": 8, "request_timeout_s": 30, "min_free_disk_bytes": 67_108_864,
+    "max_generated_plants": 10_000, "max_generator_species": 128,
+    "max_schedule_events": 1_000, "max_schedule_intervals": 10_000,
     "yaml_max_depth": 35, "yaml_max_values": 100_000,
 }
 
 
 class Service:
-    def __init__(self, root, roots, import_roots=(), limits=None):
+    def __init__(self, root, roots, import_roots=(), limits=None, library_roots=()):
         self.limits = dict(DEFAULT_LIMITS)
         self.limits.update(limits or {})
         if any(type(v) is not int or v <= 0 for v in self.limits.values()):
@@ -40,27 +57,71 @@ class Service:
         # budgets; their published effective values cannot silently disagree.
         if self.limits["yaml_max_depth"] != 35 or self.limits["yaml_max_values"] != 100_000:
             raise GuiError("limits", "YAML format constraints are depth35/100000values in this schema.")
+        self.lock = threading.RLock()
+        self.library_scope = uuid.uuid4().hex
+        self.libraries = Libraries(root, self.limits, library_roots,
+                                   [*roots.values(), Path(__file__).resolve().parents[2]])
         self.store = Store(root, self.limits)
         self.native = Native(self.store, roots, self.limits)
         self.import_roots = tuple(Path(p).resolve(strict=True) for p in import_roots)
 
     def bootstrap(self):
+        from .schedules import list_schedules
         try:
             caps = self.native.call("capabilities")
             if caps.get("error"):
                 raise GuiError("native", caps["error"])
         except GuiError as exc:
-            caps = dict(manual_parameters=False, native_validation=False, details=[exc.message])
+            caps = dict(manual_parameters=False, native_validation=False, details=[exc.message],
+                        reduced_activation={"available": False, "reason": exc.message})
         return dict(schema=SCHEMA, machine=dict(hostname=socket.gethostname(), platform=platform.platform(),
                     location="worker filesystem", store=str(self.store.root)), modes=MODES, limits=self.limits,
+                    library=dict(scope=self.library_scope, path=str(self.store.root),
+                                 roots=[str(p) for p in self.libraries.allowed], format="MSL SQLite library with source assets"),
                     capabilities=caps, cases=self.store.list_cases(), calibrations=self.calibrations(),
                     parameter_sets=self.store.records("parameters"), import_roots=[str(p) for p in self.import_roots],
-                    scope="Case design only. Scheduling, execution, monitoring and results are later phases.")
+                    schedules=list_schedules(self.store), coupling_controls=coupling_controls.CAPABILITY,
+                    scope="Case design and sequential schedule authoring only. No job submission, transport, growth, restart or execution qualification.")
+
+    def check_library_scope(self, scope, *, required=False):
+        if (required and not scope) or (scope is not None and scope != self.library_scope):
+            raise GuiError("library_changed", "The selected library changed. Reload this page before saving; your browser draft has not been applied elsewhere.", 409)
+
+    def open_library(self, data):
+        if type(data.get("create", False)) is not bool:
+            raise GuiError("library_create", "Create must be true or false.")
+        source = self.store
+        case_id = data.get("copy_case_id")
+        if case_id:
+            case = source.get(case_id)
+            if type(data.get("base_revision")) is not int or case["revision"] != data["base_revision"]:
+                raise GuiError("revision_conflict", "The case changed; save/reload before copying it to another library.", 409)
+        destination = self.libraries.open(data.get("path"), create=data.get("create", False))
+        copied = None
+        if case_id and destination.root != source.root:
+            copied = copy_case(source, destination, case_id, data["base_revision"],
+                               parameter_status=self.parameter_binding_status(case))
+        elif case_id:
+            copied = case
+        if destination.root != source.root:
+            native = Native(destination, self.native.roots, self.limits)
+            self.store, self.native = destination, native
+            self.library_scope = uuid.uuid4().hex
+        return {"bootstrap": self.bootstrap(), "case": copied,
+                "note": "The previous library and its cases remain in their original directory."}
+
+    def native_sources_match(self, identities):
+        for name, identity in identities.items():
+            current = self.native.snapshot(name)["identity"]
+            if {k: v for k, v in current.items() if k != "files"} != identity:
+                raise GuiError("native_source_changed", "Native sources changed after preview. Generate/preview again before applying.", 409)
 
     def calibrations(self):
         checks = {}
         for record in self.store.records("calibration_check"):
-            checks.setdefault(record["report_id"], record)
+            previous = checks.get(record["report_id"])
+            if previous is None or record.get("checked_at", "") > previous.get("checked_at", ""):
+                checks[record["report_id"]] = record
         out = []
         for record in self.store.records("calibration"):
             value = dict(record)
@@ -91,7 +152,7 @@ class Service:
         names = ["maple"]
         if mode["water"] and operation in ("validate", "preview"):
             names.append("syrup")
-        if mode["growth"] or "leaf:" in case["files"].get("case.yaml", ""):
+        if mode["growth"] or parse(case["files"].get("case.yaml", "{}")).get("vegetation", {}).get("leaf"):
             names.append("leaf")
         report_path = None
         if calibration_id:
@@ -103,8 +164,35 @@ class Service:
             result = self.native.call(operation, case_path=path, mode=case["mode"], report_path=report_path, names=names)
         if result.get("error"):
             raise GuiError("native_refused", result["error"], 422)
+        if operation == "validate":
+            from .schedules import binding_status
+            parameters = self.parameter_binding_status(case)
+            result["parameter_binding_status"] = parameters
+            if parameters and parameters["consistent"] is not True:
+                result["findings"].append(dict(severity="error", field="model.yaml.reduced_detachment",
+                                               message=parameters["reason"]))
+                result["valid"] = False
+            result["schedule_status"] = binding_status(self.store, case)
+            result["findings"].extend(result["schedule_status"].get("mode_findings", []))
+            if result["schedule_status"].get("error"):
+                result["findings"].append({"severity": "error", "field": "schedule_binding", "message": result["schedule_status"]["error"]["message"]})
+            result["valid"] = result["valid"] and not result["schedule_status"].get("mode_findings") and not result["schedule_status"].get("error")
+            coupling = self.coupling_status(case)
+            result["coupling_controls"] = coupling
+            result["findings"].extend(coupling["findings"])
+            result["valid"] = result["valid"] and not any(f["severity"] == "error" for f in coupling["findings"])
         result["input_identity"] = digest(canonical({"mode": case["mode"], "files": case["files"], "assets": case["assets"]}))
         return result
+
+    def coupling_status(self, case):
+        """Wrapper-owned coupling.yaml status. No native call, no physics."""
+        text = case["files"].get("coupling.yaml")
+        controls = coupling_controls.CouplingControls() if text is None else coupling_checked(text)
+        return {"authored": controls.authored, "controls": controls.canonical(),
+                "file_sha256": None if text is None else digest(text.encode("utf-8")),
+                "controls_sha256": coupling_controls.controls_sha256(controls),
+                "findings": coupling_controls.mode_findings(controls, case["mode"]),
+                "scope": "MASY input metadata only; native water.yaml is unchanged and nothing is launched."}
 
     def validate(self, case_id, data):
         case = self.editable(case_id, data)
@@ -127,12 +215,7 @@ class Service:
         for key in ("name", "parameter_set_id", "calibration_id"):
             if key in data:
                 case[key] = data[key]
-        if case.get("parameter_set_id"):
-            record = self.store.get_record("parameters", case["parameter_set_id"])
-            block = parse(case["files"]["model.yaml"]).get("reduced_detachment", {})
-            if any(block.get(k) != record[k] for k in ("coefficient_c", "impact_threshold_m_s")) or block.get("parameter_source") != "manual":
-                case["parent_parameter_set_id"] = case.pop("parameter_set_id")
-                case["parameter_set_id"] = None
+        self.reconcile_parameter_binding(case)
         self.reconcile_calibration(case)
         if case.get("calibration_id"):
             self.store.get_record("calibration", case["calibration_id"])
@@ -209,14 +292,45 @@ class Service:
                 z.write(path / name, name)
             for asset in case["assets"]:
                 z.write(path / asset["name"], asset["name"])
+            if case.get("schedule_binding"):
+                from .schedules import resolve_binding
+                schedule, _, _ = resolve_binding(self.store, case["schedule_binding"])
+                z.writestr("msl_schedule.json", canonical(schedule["document"]))
             provenance = {"schema": SCHEMA, "case": case, "exported_at": now(),
                           "purpose": "Authored case, not a compiled landscape or restart checkpoint.",
                           "documents": {k: digest(v.encode()) for k, v in case["files"].items()}}
+            parameter_status = self.parameter_binding_status(case)
+            provenance["parameter_binding_status"] = parameter_status
             for field, kind in (("calibration_id", "calibration"), ("parameter_set_id", "parameters")):
                 if case.get(field):
-                    provenance[kind] = self.store.get_record(kind, case[field])
+                    record = self.store.get_record(kind, case[field])
+                    if kind == "parameters" and parameter_status["consistent"] is not True:
+                        provenance["stale_parameter_binding"] = dict(status=parameter_status, record=record)
+                    else:
+                        provenance[kind] = record
             z.writestr("msl_case.json", canonical(provenance))
         return output.getvalue()
+
+    def parameter_binding_status(self, case):
+        if not case.get("parameter_set_id"):
+            return None
+        from .parameter_binding import binding_status
+        record = self.store.get_record("parameters", case["parameter_set_id"])
+        record_activation_policy(record)
+        block = parse(case["files"]["model.yaml"]).get("reduced_detachment", {})
+        default = None
+        if isinstance(block, dict) and "activation_policy" not in block:
+            metadata, _reason = self.activation_metadata()
+            if metadata and metadata.get("production_default_verified"):
+                default = metadata.get("production_default")
+        return binding_status(case, record, production_default=default)
+
+    def reconcile_parameter_binding(self, case):
+        status = self.parameter_binding_status(case)
+        if status and status["consistent"] is not True:
+            case["parent_parameter_set_id"] = case["parameter_set_id"]
+            case["parameter_set_id"] = None
+        return status
 
     def add_parameters(self, data):
         name = name_checked(data.get("name"))
@@ -235,11 +349,57 @@ class Service:
         parent = data.get("parent_calibration_id")
         if parent:
             self.store.get_record("calibration", parent)
-        record = dict(parameter_source="manual", activation_policy="impact_only", entered_values=entered,
+        policy, basis = self.chosen_activation_policy(data)
+        # The policy is part of the content identity: the same C/u*it under a
+        # different activation rule is a different prescribed set.
+        record = dict(parameter_source="manual", activation_policy=policy, entered_values=entered,
                       units={"coefficient_c": "dimensionless", "impact_threshold_m_s": "m/s"}, parent_calibration_id=parent, **values)
         record["id"] = digest(canonical(record))
-        record.update(name=name, created_at=now(), evidence="User-prescribed. No fitted uncertainty, envelope or measured acceptance is claimed.")
+        record.update(name=name, created_at=now(), activation_policy_basis=basis,
+                      evidence="User-prescribed C, u*it and activation policy. No fitted uncertainty, envelope, calibration "
+                               "or measured acceptance is claimed, including for the chosen activation policy.")
         return self.store.record("parameters", record)
+
+    def activation_metadata(self):
+        """Native reduced activation-policy metadata, or (None, reason).
+
+        Never substitutes a remembered list or default."""
+        try:
+            caps = self.native.call("capabilities")
+        except GuiError as exc:
+            return None, exc.message
+        if not isinstance(caps, dict):
+            return None, "native capabilities unavailable"
+        if caps.get("error"):
+            return None, str(caps["error"])
+        act = caps.get("reduced_activation")
+        if not isinstance(act, dict):
+            return None, "native activation-policy metadata not reported"
+        policies = act.get("policies")
+        if (act.get("available") is not True or not isinstance(policies, list) or not policies
+                or not all(isinstance(p, str) for p in policies)):
+            return None, str(act.get("reason") or "native activation-policy metadata unavailable")
+        return act, None
+
+    def chosen_activation_policy(self, data):
+        act, reason = self.activation_metadata()
+        if act is None:
+            raise GuiError("activation_policy_unavailable", f"Native reduced activation-policy metadata is unavailable ({reason}). "
+                           "A manual set is not created with an unverified activation policy.", 422)
+        default = act.get("production_default") if act.get("production_default_verified") is True else None
+        if default not in act["policies"]:
+            default = None
+        if "activation_policy" in data:
+            policy, selection = data["activation_policy"], "explicit"
+            if not isinstance(policy, str) or policy not in act["policies"]:
+                raise GuiError("activation_policy", f"activation_policy must be one of the native policies {act['policies']}.")
+        elif default is None:
+            raise GuiError("activation_policy", "The native production default activation policy could not be verified. "
+                           f"Choose activation_policy explicitly from {act['policies']}.")
+        else:
+            policy, selection = default, "native_production_default"
+        return policy, {"selection": selection, "native_production_default": default,
+                        "native_policies": list(act["policies"]), "source": act.get("source")}
 
     def apply_parameters(self, case_id, data):
         case = self.store.get(case_id)
@@ -249,10 +409,12 @@ class Service:
         model = parse(case["files"]["model.yaml"])
         if case.get("calibration_id"):
             case["parent_calibration_id"] = case["calibration_id"]
-        # Native MAPLE owns validation and the impact-only law. Attaching a
-        # prescribed set never creates fitted calibration evidence.
+        # Native MAPLE owns validation and the reduced law. The selected
+        # record's own policy is written explicitly (a legacy record with no
+        # policy is impact_only); attaching a prescribed set never creates
+        # fitted calibration evidence.
         model["reduced_detachment"] = {"parameter_source": "manual", "coefficient_c": record["coefficient_c"],
-            "impact_threshold_m_s": record["impact_threshold_m_s"], "activation_policy": "impact_only"}
+            "impact_threshold_m_s": record["impact_threshold_m_s"], "activation_policy": record_activation_policy(record)}
         case["files"]["model.yaml"] = yaml.safe_dump(model, sort_keys=False)
         case["parameter_set_id"], case["calibration_id"] = record["id"], None
         if case.get("calibration_application"):
@@ -382,6 +544,7 @@ class Service:
         later edits invalidate them through the normal save path.
         """
         old = self.store.get(case_id, revision)
+        self.reconcile_parameter_binding(old)
         # Default name stays within the native/library name limit.
         name = data["name"] if "name" in data else self.variant_name(old["name"], old["revision"])
         parent = {"case_id": old["id"], "revision": old["revision"], "revision_id": old["revision_id"],
@@ -393,9 +556,40 @@ class Service:
             parent["lineage"] = lineage
         return self.store.create(name, old["mode"], files=old["files"], assets=old["assets"], parent=parent,
                                  parameter_set_id=old.get("parameter_set_id"), calibration_id=old.get("calibration_id"),
-                                 calibration_application=old.get("calibration_application"))
+                                 calibration_application=old.get("calibration_application"),
+                                 authoring_metadata={k: old[k] for k in ("schedule_binding", "component_origins", "plant_generation") if k in old})
 
     def dispatch(self, method, route, data):
+        with self.lock:
+            return self._dispatch(method, route, data)
+
+    def _dispatch(self, method, route, data):
+        if route.startswith("/api/schedules"):
+            from . import schedules
+            parts = route.strip("/").split("/")
+            if route == "/api/schedules":
+                if method == "GET":
+                    return {"schedules": schedules.list_schedules(self.store)}
+                if method == "POST":
+                    return schedules.create(self, data)
+            if method == "POST" and route == "/api/schedules/preview":
+                return schedules.preview(self, data)
+            if method == "POST" and route == "/api/schedules/parse":
+                return schedules.parse_text(self, data)
+            if len(parts) >= 3:
+                ident, action = parts[2], parts[3:]
+                if not action and method in ("GET", "PUT"):
+                    return schedules.get(self.store, ident) if method == "GET" else schedules.save(self, ident, data)
+                if method == "POST" and action == ["import-events"]:
+                    return schedules.import_events(self, ident, data)
+                if method == "GET" and len(action) == 3 and action[:2] == ["revisions", "page"] and action[2].isdigit() and len(action[2]) < 7:
+                    return schedules.list_revisions(self.store, ident, int(action[2]))
+                if method == "GET" and len(action) == 2 and action[0] == "revisions" and action[1].isdigit() and len(action[1]) < 10:
+                    return schedules.get(self.store, ident, int(action[1]))
+        if method == "POST" and route == "/api/libraries/browse":
+            return self.libraries.browse(data)
+        if method == "POST" and route == "/api/libraries/open":
+            return self.open_library(data)
         if method == "GET" and route == "/api/bootstrap":
             return self.bootstrap()
         if method == "GET" and route == "/api/metadata":
@@ -418,13 +612,21 @@ class Service:
             case_id, action = parts[2], "/".join(parts[3:])
             if method == "GET" and not action:
                 return self.store.get(case_id)
+            if method == "GET" and action == "parameter-binding":
+                case = self.store.get(case_id)
+                return self.parameter_binding_status(case) or dict(case_id=case_id, revision_id=case["revision_id"],
+                    parameter_set_id=None, consistent=None, reason="No saved manual reference.")
             if method == "PUT" and not action:
                 return self.put(case_id, data)
             if method == "POST" and action == "duplicate":
                 old = self.store.get(case_id)
+                self.reconcile_parameter_binding(old)
                 return self.store.create(data.get("name", old["name"] + " copy"), old["mode"], files=old["files"], assets=old["assets"],
-                                         parent={"case_id": old["id"], "revision_id": old["revision_id"]}, parameter_set_id=old.get("parameter_set_id"), calibration_id=old.get("calibration_id"),
-                                         calibration_application=old.get("calibration_application"))
+                                         parent={"case_id": old["id"], "revision_id": old["revision_id"],
+                                                 "lineage": {k: old[k] for k in self.VARIANT_LINEAGE_KEYS if old.get(k) is not None}},
+                                         parameter_set_id=old.get("parameter_set_id"), calibration_id=old.get("calibration_id"),
+                                         calibration_application=old.get("calibration_application"),
+                                         authoring_metadata={k: old[k] for k in ("schedule_binding", "component_origins", "plant_generation") if k in old})
             sub = parts[3:]
             if method == "GET" and len(sub) == 3 and sub[:2] == ["revisions", "page"] and sub[2].isdigit() and len(sub[2]) < 7:
                 return self.store.list_revisions(case_id, int(sub[2]))
@@ -440,6 +642,15 @@ class Service:
                 return self.native_case("preview", self.editable(case_id, data))
             if method == "POST" and action == "parameters":
                 return self.apply_parameters(case_id, data)
+            if method == "POST" and action == "schedule":
+                from .schedules import attach
+                return attach(self, case_id, data)
+            if method == "POST" and action == "schedule/detach":
+                case = self.store.get(case_id)
+                if type(data.get("base_revision")) is not int or case["revision"] != data["base_revision"]:
+                    raise GuiError("revision_conflict", "Reload the case before detaching a schedule.", 409)
+                case.pop("schedule_binding", None)
+                return self.store.save(case, data["base_revision"])
             if method == "POST" and action == "calibration/preview":
                 return self.calibration_preview(case_id, data)
             if method == "POST" and action == "calibration/apply":
@@ -454,4 +665,10 @@ class Service:
                     case["assets"][existing] = assets[0]
                 self.reconcile_calibration(case)
                 return self.store.save(case, data.get("base_revision"))
+            if method == "POST" and action in ("components/preview", "components/apply"):
+                from . import components
+                return (components.preview if action.endswith("preview") else components.apply)(self, case_id, data)
+            if method == "POST" and action in ("plants/catalog", "plants/generate", "plants/apply"):
+                from . import plants
+                return plants.dispatch(self, case_id, action.split("/")[1], data)
         raise GuiError("route", "Unknown Phase 1 API operation.", 404)

@@ -39,6 +39,23 @@ HOLDERS = ("voxel_column", "active_layer", "sediment_availability", "committed_t
 REQUIRED_FILES = ("wind.yaml", "null.yaml", "jorn_defaults.json", "jorn_soil_reference.json", "scenario.csv",
                   "reference_regional_slope.npz")
 EVENT_ROWS = (("wind_1", "wind"), ("water_1", "water"), ("wind_2", "wind"), ("water_2", "water"))
+# Explicit opt-in: one separately hashed wind record per wind event. Only the current
+# input schema may declare these two root names, and only together.
+PER_EVENT_SEQUENCE_SCHEMA = "masy.paired_bare_sequence.v2"
+EVENT_WIND_FILES = ("wind_1.yaml", "wind_2.yaml")
+# Explicit three-event wind -> water -> wind schedule (masy.paired_wtw_runner). The input
+# schema and the sequence schema are admitted only together; neither is reachable from a
+# v1/v2 manifest or sequence, and no fourth row exists to append or to drop.
+WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.wtw.v1"
+SHALLOW_WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wtw.v1"
+SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wind_loss_wtw.v1"
+WTW_INPUT_SCHEMAS = (WTW_INPUT_SCHEMA, SHALLOW_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA)
+WIND_SOIL_WATER_POLICIES = ("preserve", "remove_net_erosion")
+SHALLOW_SOIL_CONTROLS = dict(diffusion_mode="constant", diffusivity_source="nominal_equal_layer_mapping",
+                             bottom_drainage="open_through_base", exposed_bed_infiltration="zero")
+WTW_SEQUENCE_SCHEMA = "masy.bare_wind_water_wind_sequence.v1"
+WTW_EVENT_ROWS = (("wind_1", "wind"), ("water_1", "water"), ("wind_2", "wind"))
+WTW_REQUIRED_FILES = tuple(n for n in REQUIRED_FILES if n not in ("wind.yaml", "null.yaml")) + EVENT_WIND_FILES
 
 MAX_MANIFEST_BYTES = 1 << 20
 MAX_INPUT_FILES = 512
@@ -78,6 +95,17 @@ class PairedRunError(RuntimeError):
     def __init__(self, code, detail):
         self.code, self.detail = code, str(detail)[:1000]
         super().__init__(f"{code}: {self.detail}")
+
+
+def wind_soil_water_policy_record(mode):
+    """Closed descriptive binding only. SYRUP owns every water calculation."""
+    if type(mode) is not str or mode not in WIND_SOIL_WATER_POLICIES:
+        raise PairedRunError("wind_soil_water_policy", "choose preserve or remove_net_erosion explicitly")
+    return dict(schema="masy.wind_soil_water_policy.v1", mode=mode,
+        application="completed_wind_boundary", erosion_basis="net",
+        loss_moisture_basis="prewind_layer_moisture" if mode == "remove_net_erosion" else "not_applied",
+        deposition_adds_water=False, survivor_remapping="existing_floating_semantics",
+        water_carried_with_sediment="deferred")
 
 
 def wind_api(hydraulic_limiter):
@@ -195,7 +223,8 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
     if sha != expected_sha256:
         raise PairedRunError("input", "input manifest does not match its external SHA256")
     record = json.loads(raw)
-    if (schema not in (INPUT_SCHEMA, CURRENT_INPUT_SCHEMA)
+    wtw = schema in WTW_INPUT_SCHEMAS
+    if (schema not in (INPUT_SCHEMA, CURRENT_INPUT_SCHEMA, *WTW_INPUT_SCHEMAS)
             or type(record) is not dict or record.get("schema") != schema
             or not {"schema", "files", "genesis", "scenario_kind", "controls"} <= set(record)
             or set(record) - {"schema", "files", "genesis", "scenario_kind", "controls", "provenance"}):
@@ -203,21 +232,37 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
     files = record["files"]
     if type(files) is not dict or not 0 < len(files) <= MAX_INPUT_FILES:
         raise PairedRunError("input", "a bounded relative-path -> SHA256 file dictionary is required")
-    if any(name not in files for name in REQUIRED_FILES) or not any(type(k) is str and k.startswith("case/") for k in files):
+    if wtw and (any(name not in files for name in WTW_REQUIRED_FILES)
+                or not any(type(k) is str and k.startswith("case/") for k in files)):
+        raise PairedRunError("input", "wind_1.yaml, wind_2.yaml, both soil files, scenario.csv, the regional plane and "
+                             "case/ files are required by the wind-water-wind input schema")
+    if not wtw and (any(name not in files for name in REQUIRED_FILES)
+                    or not any(type(k) is str and k.startswith("case/") for k in files)):
         raise PairedRunError("input", "wind.yaml, null.yaml, both soil files, scenario.csv and case/ files are required")
-    total = 0
+    # Per-event wind records exist only for the current input schema; an older schema
+    # keeps refusing these names below exactly as any other undeclared root path.
+    per_event = tuple(n for n in EVENT_WIND_FILES if n in files) if schema == CURRENT_INPUT_SCHEMA else ()
+    if per_event and per_event != EVENT_WIND_FILES:
+        raise PairedRunError("input", "wind_1.yaml and wind_2.yaml must be declared and hashed together")
+    # The three-event schema declares exactly its own two wind records: a reusable
+    # wind.yaml/null.yaml would be an unused, misleading record and is an unexpected path.
+    allowed = WTW_REQUIRED_FILES if wtw else REQUIRED_FILES + per_event
+    total, sequence_raw = 0, None
     for rel, digest in files.items():
         parts = rel.split("/") if type(rel) is str else [""]
         if ("\\" in rel or rel.startswith("/") or any(p in ("", ".", "..") for p in parts) or rel == "input_manifest.json"
-                or not (rel in REQUIRED_FILES or (parts[0] == "case" and len(parts) > 1))):
+                or not (rel in allowed or (parts[0] == "case" and len(parts) > 1))):
             raise PairedRunError("input", f"unexpected or unsafe input path {rel!r}")
         _hex(digest, rel)
         path = root.joinpath(*parts)
         _no_symlink_below(root, path)
-        got, size, _ = _read_regular(path, MAX_INPUT_FILE_BYTES, keep=False)
+        keep = (bool(per_event) or wtw) and rel == "scenario.csv"
+        got, size, body = _read_regular(path, MAX_INPUT_FILE_BYTES, keep=keep)
         total += size
         if total > MAX_INPUT_TOTAL_BYTES or got != digest:
             raise PairedRunError("input", f"input body changed or exceeds the bounded read budget: {rel}")
+        if keep:
+            sequence_raw = body
     genesis = record["genesis"]
     if (type(genesis) is not dict or set(genesis) != {"directory", "manifest_sha256"}
             or type(genesis["directory"]) is not str or not os.path.isabs(genesis["directory"])
@@ -226,17 +271,33 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
     _hex(genesis["manifest_sha256"], "genesis manifest sha256")
     if record["scenario_kind"] not in ("wind", "null"):
         raise PairedRunError("input", "scenario_kind must be 'wind' or 'null'")
+    if wtw and record["scenario_kind"] != "wind":
+        raise PairedRunError("input", "the wind-water-wind input schema has only the 'wind' scenario")
     controls = record["controls"]
     expected_controls = {"friction_factor"} if schema == INPUT_SCHEMA else {"friction_factor", "hydraulics"}
+    if schema in (SHALLOW_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA):
+        expected_controls.add("soil")
+    if schema == SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA:
+        expected_controls.add("wind_soil_water_policy")
     if type(controls) is not dict or set(controls) != expected_controls:
         raise PairedRunError("input", "controls must hold exactly " + ", ".join(sorted(expected_controls)))
-    if schema == CURRENT_INPUT_SCHEMA:
+    if schema in (SHALLOW_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA) and controls["soil"] != SHALLOW_SOIL_CONTROLS:
+        raise PairedRunError("soil", "the shallow wind-water-wind profile requires its explicit approved soil controls")
+    if schema == SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA:
+        wind_soil_water_policy_record(controls["wind_soil_water_policy"])
+    if schema in (CURRENT_INPUT_SCHEMA, *WTW_INPUT_SCHEMAS):
         hydraulic = controls["hydraulics"]
         if type(hydraulic) is not dict or type(hydraulic.get("kind")) is not str or len(hydraulic) > 8:
             raise PairedRunError("input", "bounded native hydraulic parameters with an explicit kind required")
     friction = controls["friction_factor"]
     if type(friction) not in (int, float) or not math.isfinite(friction) or not 0 < friction <= 1000:
         raise PairedRunError("input", "friction_factor must be a plain finite positive number")
+    if per_event or wtw:
+        # Only the opt-in is parsed here, from the very bytes just hashed: declared per-event
+        # records and a sequence that does not consume exactly them are refused together.
+        # Inputs without these names keep the metadata-only validation above. The three-event
+        # schema is always parsed: it admits nothing but its own exact three rows.
+        parse_sequence(sequence_raw, record["scenario_kind"], input_schema=schema, files=files)
     return root, record, expected_sha256
 
 
@@ -300,8 +361,18 @@ def verify_genesis(genesis):
     return dict(directory=directory, manifest=manifest, stamps=stamps, total_bytes=total)
 
 
-def parse_sequence(raw, scenario_kind):
-    """Strict ``masy.paired_bare_sequence.v1`` CSV: plain keys, finite caps, exactly four events."""
+def parse_sequence(raw, scenario_kind, *, input_schema=None, files=None):
+    """Strict ``masy.paired_bare_sequence.v1`` CSV: plain keys, finite caps, exactly four events.
+
+    ``masy.paired_bare_sequence.v2`` is the same controls with ``wind_1.yaml`` for the
+    first wind and ``wind_2.yaml`` for the second. It is admitted only when the caller
+    passes the current input schema and a manifest file dictionary declaring both
+    records, and only for the ``wind`` scenario. A v1 result is unchanged.
+
+    ``masy.bare_wind_water_wind_sequence.v1`` is the same controls with exactly the
+    three rows wind_1 (``wind_1.yaml``), water_1, wind_2 (``wind_2.yaml``). It and
+    ``masy.paired_bare_inputs.wtw.v1`` are admitted only together.
+    """
     if type(raw) is not bytes or len(raw) > MAX_SCENARIO_BYTES or b"\r" in raw or not raw.endswith(b"\n"):
         raise PairedRunError("sequence", "a bounded LF-terminated scenario.csv is required")
     try:
@@ -316,8 +387,24 @@ def parse_sequence(raw, scenario_kind):
                                  "calendar and other undeclared fields are refused")
         values[match.group(1)] = match.group(2)
         index += 1
-    if set(values) != set(_SEQUENCE_KEYS) or values["schema"] != SEQUENCE_SCHEMA:
+    if set(values) != set(_SEQUENCE_KEYS) or values["schema"] not in (SEQUENCE_SCHEMA, PER_EVENT_SEQUENCE_SCHEMA,
+                                                                      WTW_SEQUENCE_SCHEMA):
         raise PairedRunError("sequence", "every declared sequencing control and the exact schema are required")
+    per_event = values["schema"] == PER_EVENT_SEQUENCE_SCHEMA
+    wtw = values["schema"] == WTW_SEQUENCE_SCHEMA
+    if wtw != (input_schema in WTW_INPUT_SCHEMAS):
+        raise PairedRunError("sequence", "the three-event wind-water-wind sequence and its own input schema are admitted "
+                             "only together; a four-event sequence is never truncated and a three-event one never padded")
+    declared = () if files is None else tuple(n for n in EVENT_WIND_FILES if n in files)
+    if wtw and (declared != EVENT_WIND_FILES or scenario_kind != "wind"
+                or any(n in files for n in ("wind.yaml", "null.yaml"))):
+        raise PairedRunError("sequence", "the wind-water-wind sequence requires the wind scenario and exactly "
+                             "wind_1.yaml and wind_2.yaml hashed in the input manifest")
+    if per_event and (input_schema != CURRENT_INPUT_SCHEMA or declared != EVENT_WIND_FILES or scenario_kind != "wind"):
+        raise PairedRunError("sequence", "sequence.v2 requires the current input schema, the wind scenario and both "
+                             "wind_1.yaml and wind_2.yaml hashed in the input manifest")
+    if not per_event and not wtw and declared:
+        raise PairedRunError("sequence", "declared per-event wind records require sequence.v2; sequence.v1 would ignore them")
     out = {}
     for name in ("water_duration_s", "water_intensity_mm_h", "event_chunk_s", "water_movie_interval_s",
                  "recession_movie_interval_s"):
@@ -338,12 +425,87 @@ def parse_sequence(raw, scenario_kind):
     if index >= len(lines) or lines[index] != "event_id,event_type,event_file":
         raise PairedRunError("sequence", "the exact column row event_id,event_type,event_file is required")
     rows = [line.split(",") for line in lines[index + 1:]]
-    wind_file = "wind.yaml" if scenario_kind == "wind" else "null.yaml"
-    expected = [[eid, kind, wind_file if kind == "wind" else ""] for eid, kind in EVENT_ROWS]
-    if rows != expected:
-        raise PairedRunError("sequence", f"exactly the rows wind_1, water_1, wind_2, water_2 with {wind_file} are required")
+    if wtw:
+        names = iter(EVENT_WIND_FILES)
+        expected = [[eid, kind, next(names) if kind == "wind" else ""] for eid, kind in WTW_EVENT_ROWS]
+        if rows != expected:
+            raise PairedRunError("sequence", "exactly the three rows wind_1 (wind_1.yaml), water_1, wind_2 (wind_2.yaml) "
+                                 "are required; no fourth or zero event exists in this schema")
+        out["schema"] = WTW_SEQUENCE_SCHEMA
+    elif per_event:
+        names = iter(EVENT_WIND_FILES)
+        expected = [[eid, kind, next(names) if kind == "wind" else ""] for eid, kind in EVENT_ROWS]
+        if rows != expected:
+            raise PairedRunError("sequence", "exactly the rows wind_1 (wind_1.yaml), water_1, wind_2 (wind_2.yaml), "
+                                 "water_2 are required")
+        # The schema is recorded only for the opt-in, so a v1 record and its digest are unchanged.
+        out["schema"] = PER_EVENT_SEQUENCE_SCHEMA
+    else:
+        wind_file = "wind.yaml" if scenario_kind == "wind" else "null.yaml"
+        expected = [[eid, kind, wind_file if kind == "wind" else ""] for eid, kind in EVENT_ROWS]
+        if rows != expected:
+            raise PairedRunError("sequence", f"exactly the rows wind_1, water_1, wind_2, water_2 with {wind_file} are required")
     out["events"] = [dict(event_id=r[0], event_type=r[1], event_file=r[2]) for r in rows]
     return out
+
+
+def remaining_events(sequence, next_event_index):
+    """The declared rows still to run after an accepted prefix; never a row outside the schedule."""
+    rows = sequence["events"]
+    if type(next_event_index) is not int or not 0 <= next_event_index <= len(rows):
+        raise PairedRunError("schedule", "the event cursor is outside the declared schedule")
+    return rows[next_event_index:]
+
+
+def schedule_fully_accepted(sequence, accepted):
+    """True only when the accepted events are exactly the validated resolved rows, in order.
+
+    Four rows for every historical sequence, three for the wind-water-wind sequence:
+    a prefix, an extra event or a differently typed event is not a completion.
+    """
+    declared = [(row["event_id"], row["event_type"]) for row in sequence["events"]]
+    return bool(declared) and [(row["event_id"], row["event_type"]) for row in accepted] == declared
+
+
+def prepare_wind_occurrences(root, sequence, files, reader):
+    """One actual native occurrence per wind row, read from that row's own frozen file.
+
+    ``reader`` is the selected profile's ``SequentialWindOccurrence.read``. The native
+    occurrence identity and hash are retained as returned. No GPU, no transport.
+    """
+    occurrences = {}
+    for index, row in enumerate(r for r in sequence["events"] if r["event_type"] == "wind"):
+        name = row["event_file"]
+        if name not in ("wind.yaml", "null.yaml") + EVENT_WIND_FILES or name not in files:
+            raise PairedRunError("wind", f"wind event {row['event_id']} names a record outside the input manifest")
+        occ = reader(Path(root) / name, index=index, occurrence_id=row["event_id"])
+        if occ.sha256 != files[name] or not 0 < len(occ.blocks) <= MAX_WIND_BLOCKS:
+            raise PairedRunError("wind", "the frozen wind record differs from the manifest or exceeds 24 blocks")
+        occurrences[row["event_id"]] = occ
+    return occurrences
+
+
+def wind_block_accounting_steps(occurrence, outer_timestep_s):
+    """The existing exact per-block accounting-step formula for one occurrence."""
+    outer, steps = Fraction(outer_timestep_s), 0
+    for block in occurrence.blocks:
+        quotient = Fraction(block.duration_s) / outer
+        steps += -(-quotient.numerator // quotient.denominator) + 1
+    return steps
+
+
+def wind_accounting_step_bound(occurrences, outer_timestep_s):
+    """Native per-execution accounting limit: the largest occurrence, never the first by position."""
+    return max(wind_block_accounting_steps(occ, outer_timestep_s) for occ in occurrences)
+
+
+def wind_event_records(occurrences, outer_timestep_s):
+    """Truthful per-event setup metadata: which file, which hash, which native identity."""
+    return [dict(event_id=event_id, event_file=occ.reference, file_sha256=occ.sha256, occurrence_index=occ.index,
+                 occurrence_id=occ.occurrence_id, occurrence_sha256=occ.occurrence_sha256, blocks=len(occ.blocks),
+                 declared_duration_s=occ.declared_duration_s,
+                 accounting_steps=wind_block_accounting_steps(occ, outer_timestep_s))
+            for event_id, occ in occurrences.items()]
 
 
 # --- genesis bed ---------------------------------------------------------------------------------
@@ -441,7 +603,7 @@ def _bits_equal(np, a, b):
 
 # --- native parameter helpers (no physics; values come from the frozen inputs) --------------------
 
-def native_soil_config(root, context, n_cells):
+def native_soil_config(root, context, n_cells, *, bottom_drainage="open"):
     """Parameter-only extraction of the existing three-layer equal-depth soil mapping.
 
     Same Jorn preset/reference hash check, the owning donor-depth law for the
@@ -481,7 +643,7 @@ def native_soil_config(root, context, n_cells):
         latent_theta_saturation=np.array(layers["theta_saturation"]),
         theta_residual=float(layers["theta_residual"][0]), theta_evaporation_stress=p["theta_evaporation_stress"],
         evaporation_factor=p["evaporation_factor"], diffusivity_m2_s=np.array(law.diffusivity_down_m2_s),
-        bottom_drainage="open", matrix_conductivity_mode="texture_ks",
+        bottom_drainage=bottom_drainage, matrix_conductivity_mode="texture_ks",
         latent_saturated_conductivity_m_s=ks[-1], matrix_suction_m=reference["matrix"]["suction_m"],
         matrix_vegetation_factor=reference["matrix"]["local_conductivity_factor"],
         initial_wetting_m=0.0, initial_cumulative_intake_m=0.0, overrides=override, backend="cuda",
@@ -557,6 +719,46 @@ class _Run:
         from maple_syrup.experimental_hydrology import HydraulicControl
         # Historical MASY meaning is explicit even when a newer SYRUP default changes.
         return HydraulicControl(limiter=self.args.hydraulic_limiter, friction_treatment="implicit_quadratic")
+
+    def validate_initial_soil_depth(self, owner, mask):
+        """The admitted soil mapping's depth guard on the freshly initialized native owner.
+
+        Default: the unchanged refusal of any active cell shallower than the equal
+        three-layer 0.3 m mapping. Only a separately reviewed explicit profile may
+        override this; the per-occurrence guard in :meth:`water` is not affected.
+        """
+        import numpy as np
+        if np.min(owner.depth_m[mask.reshape(-1)]) < 0.3:
+            raise PairedRunError("soil", "the equal nominal-layer diffusion mapping requires the full modeled soil depth")
+
+    def soil_configuration(self, root, context, n_cells):
+        """The historical soil mapping; separately versioned profiles may select native options."""
+        return native_soil_config(root, context, n_cells)
+
+    def validate_water_soil_depth(self, depth):
+        """Historical full-profile guard, also applied before every water occurrence."""
+        import numpy as np
+        if type(depth) is not np.ndarray or depth.shape != (self.mask.size,) or np.any(depth[self.mask.reshape(-1)] < 0.3):
+            raise PairedRunError("soil", "soil became shallower than the admitted equal three-layer mapping (0.3 m)")
+
+    def profile_record(self):
+        """Extra schedule identity for the result and history provenance. Historical profiles add nothing."""
+        return {}
+
+    def wind_boundary_kwargs(self, controls):
+        """Historical calls supply no new native options."""
+        return {}
+
+    def wind_handoff_kwargs(self):
+        """A separately selected profile may bind native boundary policy."""
+        return {}
+
+    def water_cumulative(self, native_ledger):
+        """Historical scalar summary, with no geometry-boundary loss folded into storm drainage."""
+        return dict(rain_m3=self.rain_m3, drainage_m3=self.drainage_m3, outlet_export_m3=self.export_m3,
+            outlet_export_m3_exact=_plain(self.water_export_exact),
+            sediment_export_by_class_kg=[float(v) for v in self.sediment_export_exact],
+            sediment_export_by_class_kg_exact=[_plain(v) for v in self.sediment_export_exact])
 
     def __init__(self, out, args, facts, runtime):
         self.out, self.args, self.facts, self.runtime = out, args, facts, runtime
@@ -853,8 +1055,7 @@ class _Run:
         seq = self.sequence
         head = self.close_outlets(self.lineage.head)
         depth = head.root.host_depth
-        if type(depth) is not np.ndarray or depth.shape != (self.mask.size,) or np.any(depth[self.mask.reshape(-1)] < 0.3):
-            raise PairedRunError("soil", "soil became shallower than the admitted equal three-layer mapping (0.3 m)")
+        self.validate_water_soil_depth(depth)
         before = self.inventory(head.bed)
         start = float(head.t_s)
         self.stage = "water_" + kind
@@ -988,6 +1189,9 @@ class _Run:
         self.frame(bed, physical.water.depth_m, physical.time_s, "wind_block", self.active_event)
         self.progress(native_time_s_hex=float(physical.time_s).hex(), wind_block_index=int(index))
 
+    def inspect_finalized_wind(self, finalized, event_id):
+        """Optional cold inspection hook; historical profiles retain no extra data."""
+
     def wind_event(self, event_id, occurrence):
         """One continuous native wind period, its genuine finalizer, then the native handoff."""
         import numpy as np
@@ -1005,11 +1209,12 @@ class _Run:
         finalized = self.wind.execute_finalized(head.bed, occurrence, start, vegetation=self.vegetation,
                                                external_reserve_bytes=external)
         self.stage = "wind_handoff"
+        self.inspect_finalized_wind(finalized, event_id)
         q = self.quota(device_held=external)
         candidate = wh.stage_wind_handoff(self.lineage, head, finalized.finalization, finalized.candidate.state,
             context=self.wind_context, occurrence_id=occurrence.occurrence_id,
             occurrence_sha256=occurrence.occurrence_sha256, start_s=start, limits=self.handoff_limits,
-            batch_cells=BATCH_CELLS, terrain_source=self.terrain_source, **q)
+            batch_cells=BATCH_CELLS, terrain_source=self.terrain_source, **self.wind_handoff_kwargs(), **q)
         wind_receipt, handoff_receipt = finalized.candidate.receipt(), candidate.receipt()
         end = float(finalized.candidate.end_s)
         if float(candidate.end_s).hex() != end.hex():
@@ -1073,7 +1278,8 @@ def _prepare(run):
     run.stage = "inputs"
     root, manifest, _sha = freeze_inputs(run.selected, out / "inputs", validator=run.validate_inputs)
     kind = manifest["scenario_kind"]
-    run.sequence = parse_sequence((root / "scenario.csv").read_bytes(), kind)
+    run.sequence = parse_sequence((root / "scenario.csv").read_bytes(), kind, input_schema=manifest["schema"],
+                                  files=manifest["files"])
     genesis = verify_genesis(manifest["genesis"])
     case = out / "case"
     for rel in manifest["files"]:
@@ -1171,7 +1377,7 @@ def _prepare(run):
     run.inactive_flat = cp.asarray(~mask.reshape(-1))
     run.vegetation = to_device_tree(vegetation, cp)
     run.static = footprint(run.vegetation, context.fixed_base, context.domain, context.initial_available_fraction)
-    config, soil_law, _reference = native_soil_config(root, context, mask.size)
+    config, soil_law, _reference = run.soil_configuration(root, context, mask.size)
     quota = dict(available_bytes_fn=policy.device_available_bytes_fn, reserve_bytes=policy.device_reserve_bytes,
         memory_budget_bytes=policy.max_device_bytes, host_available_bytes_fn=policy.host_available_bytes_fn,
         host_reserve_bytes=policy.host_reserve_bytes, host_memory_budget_bytes=policy.max_host_bytes)
@@ -1179,8 +1385,7 @@ def _prepare(run):
     if args.restart_from is None and args.legacy_wind2_evidence is None:
         owner = nfs.initialize_native_floating_soil(nfs.NativeBed(bed.voxel_column, bed.active_layer, g, context.grain_classes,
             context.mass_resolution_kg, mask), config, initial_relative_saturation=0.25, **quota)
-        if np.min(owner.depth_m[mask.reshape(-1)]) < 0.3:
-            raise PairedRunError("soil", "the equal nominal-layer diffusion mapping requires the full modeled soil depth")
+        run.validate_initial_soil_depth(owner, mask)
     run.sediment = native_sediment(context, cp)
     run.event_control = PondEventControl(backend="cuda", time=ExperimentalControl(
         max_dt_s=0.2, min_dt_s=1 / 1024, max_retries=12, max_steps=MAX_NATIVE_STEPS_PER_CALL),
@@ -1208,6 +1413,7 @@ def _prepare(run):
                          policy=run.completion, splash=None, floating_vertical=vertical)
 
     run.checkpoint_factory, run.original_topology = initial_factory, topology
+    initial_wind_kwargs = run.wind_boundary_kwargs(manifest["controls"])
     from masy.paired_restart import canonical, digest
     run.restart_identity = dict(schema="masy.paired_restart_identity.v1", source_lock_sha256=facts["lock_sha256"],
         device_uuid=policy.physical_uuid, input_manifest_sha256=args.inputs_sha256,
@@ -1224,6 +1430,18 @@ def _prepare(run):
     if reduced_parameters is not None:
         run.restart_identity.update(schema="masy.paired_restart_identity.v2",
                                     reduced_parameters=reduced_parameters)
+    if run.sequence.get("schema") == WTW_SEQUENCE_SCHEMA:
+        # The three-event schedule is its own restart family: profile and both schemas are
+        # sealed beside the sequence digest, so no four-event record can rebind to it.
+        run.restart_identity.update(profile=run.profile, input_schema=manifest["schema"],
+                                    sequence_schema=WTW_SEQUENCE_SCHEMA)
+        if manifest["schema"] in (SHALLOW_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA):
+            run.restart_identity["soil_policy"] = dict(SHALLOW_SOIL_CONTROLS)
+        if manifest["schema"] == SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA:
+            mode = manifest["controls"]["wind_soil_water_policy"]
+            record = wind_soil_water_policy_record(mode)
+            run.restart_identity.update(wind_soil_water_policy=mode, wind_soil_water_policy_record=record,
+                wind_soil_water_policy_sha256=digest(canonical(record)))
 
     run.handoff_limits = wh.WindHandoffLimits(max_cells=MAX_CELLS, max_voxels=MAX_VOXELS, max_classes=1,
         max_batch_cells=BATCH_CELLS, max_scan_bytes=MAX_DEVICE_BYTES, max_candidate_bytes=MAX_DEVICE_BYTES,
@@ -1235,9 +1453,11 @@ def _prepare(run):
     run.wind_export_exact, run.wind_input_exact = [Fraction(0)], [Fraction(0)]
     restored_setup = None
     if args.restart_from is not None:
-        from masy.paired_restart import read_restart, restore_restart
+        from masy.paired_restart import check_schedule, read_restart, restore_restart
         envelope, receipts, child = read_restart(args.restart_from, args.restart_sha256,
                                                 expected_identity=run.restart_identity)
+        # The accepted prefix must be a prefix of THIS run's resolved rows, before any native restore.
+        check_schedule(envelope, run.sequence)
         boundary = restore_restart(run, envelope, receipts, child)
         run.next_event_index = envelope["next_event_index"]
         run.parent_restart_sha256 = args.restart_sha256
@@ -1256,7 +1476,7 @@ def _prepare(run):
         host_digest = holder_digest(epoch_holders, context.initial_available_fraction, to_host)
     else:
         lineage, boundary, run.wind_context = wh.start_wind_boundary(owner, bed, initial_factory, bed_context=context,
-            limits=run.handoff_limits, batch_cells=BATCH_CELLS, terrain_source=run.terrain_source, **quota)
+            limits=run.handoff_limits, batch_cells=BATCH_CELLS, terrain_source=run.terrain_source, **initial_wind_kwargs, **quota)
         if lineage.head is not boundary or boundary.role != "boundary" or float(boundary.t_s).hex() != (0.0).hex():
             raise PairedRunError("interface", "native initialization did not publish a complete boundary at clock 0")
         run.lineage = lineage
@@ -1265,17 +1485,13 @@ def _prepare(run):
 
     run.stage = "wind_setup"
     wind_file = "wind.yaml" if kind == "wind" else "null.yaml"
-    run.wind_occurrences = {}
-    for index, row in enumerate(r for r in run.sequence["events"] if r["event_type"] == "wind"):
-        occ = seq.SequentialWindOccurrence.read(root / wind_file, index=index, occurrence_id=row["event_id"])
-        if occ.sha256 != manifest["files"][wind_file] or not 0 < len(occ.blocks) <= MAX_WIND_BLOCKS:
-            raise PairedRunError("wind", "the frozen wind record differs from the manifest or exceeds 24 blocks")
-        run.wind_occurrences[row["event_id"]] = occ
-    outer = Fraction(cfg.time_and_forcing.outer_timestep_s)
-    accounting = 0
-    for block in next(iter(run.wind_occurrences.values())).blocks:
-        quotient = Fraction(block.duration_s) / outer
-        accounting += -(-quotient.numerator // quotient.denominator) + 1
+    per_event = run.sequence.get("schema") in (PER_EVENT_SEQUENCE_SCHEMA, WTW_SEQUENCE_SCHEMA)
+    # Each row's own frozen file. Under sequence.v1 both rows name the same file, as before.
+    run.wind_occurrences = prepare_wind_occurrences(root, run.sequence, manifest["files"],
+                                                    seq.SequentialWindOccurrence.read)
+    outer = cfg.time_and_forcing.outer_timestep_s
+    # The largest occurrence bounds every native execution; equal to the first under same-forcing reuse.
+    accounting = wind_accounting_step_bound(run.wind_occurrences.values(), outer)
     if not 0 < accounting <= MAX_ACCOUNTING_STEPS_CEILING:
         raise PairedRunError("limits", "the exact native accounting-step bound exceeds its explicit ceiling")
     run.wind = seq.prepare_sequential_wind_cuda(source, admission, context,
@@ -1299,12 +1515,20 @@ def _prepare(run):
         wind_context=_plain(run.wind_context.record()), policy=policy.record(),
         limits=dict(handoff=run.handoff_limits.as_record(), max_native_steps_per_call=MAX_NATIVE_STEPS_PER_CALL,
                     batch_cells=BATCH_CELLS, outlet_closure_max_cells=MAX_CELLS))
+    if per_event:
+        # No single reused file exists: the legacy key is removed rather than left misleading.
+        del setup["wind_file"]
+        setup["wind_events"] = wind_event_records(run.wind_occurrences, outer)
     if args.hydraulic_limiter == "donor" or hasattr(run, "hydraulic_parameters"):
         setup["hydraulic_control"] = dataclasses.asdict(run.event_control.hydraulic)
     if hasattr(run, "hydraulic_parameters"):
         setup["hydraulic_parameters"] = run.hydraulic_parameters
     if reduced_parameters is not None:
         setup["reduced_source"] = reduced_parameters
+    if manifest["schema"] == SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA:
+        setup.update(run.profile_record())
+    if hasattr(run, "supplemental_profile_record"):
+        setup.update(run.supplemental_profile_record())
     if restored_setup is not None:
         if reduced_parameters is not None and (
                 restored_setup.get("reduced_source") != reduced_parameters or
@@ -1413,7 +1637,7 @@ def _execute(run, run_dir):
     run.movie = SurfaceHistory(out / "surface_history_LOCAL_ONLY", run.mask, float(run.context.geometry.dx_m),
         provenance=dict(source_lock_sha256=facts["lock_sha256"], input_manifest_sha256=args.inputs_sha256,
             genesis_manifest_sha256=setup["genesis"]["manifest_sha256"], scenario_kind=setup["scenario_kind"],
-            physical_uuid=facts["device"]["physical_uuid"], runner_profile=run.profile),
+            physical_uuid=facts["device"]["physical_uuid"], runner_profile=run.profile, **run.profile_record()),
         max_frames=MOVIE_MAX_FRAMES, max_total_bytes=MOVIE_MAX_TOTAL_BYTES)
     head = run.lineage.head
     run.frame(head.bed, head.surface_depth_m, head.t_s, "initial", None)
@@ -1436,7 +1660,7 @@ def _execute(run, run_dir):
             physical_event_executed=False, checkpoint=ref, epoch=run.restart_epoch))
         return 0
 
-    for row in run.sequence["events"][run.next_event_index:]:
+    for row in remaining_events(run.sequence, run.next_event_index):
         event_id = run.active_event = row["event_id"]
         start = float(run.lineage.head.t_s)
         if row["event_type"] == "wind":
@@ -1469,7 +1693,11 @@ def _execute(run, run_dir):
     expected = [Fraction(float(a)) + i - e - w for a, i, e, w in zip(initial_inventory, run.wind_input_exact,
                                                                     run.wind_export_exact, run.sediment_export_exact)]
     residual = [float(Fraction(float(v)) - x) for v, x in zip(final_inventory, expected)]
-    if len(run.accepted) != 4 or not np.all(np.isfinite(final_inventory)) or any(abs(r) > bound for r in residual):
+    # Every row of the validated resolved schedule, exactly: four for each historical
+    # sequence, three for the wind-water-wind sequence. A prefix is never a completion.
+    if not schedule_fully_accepted(run.sequence, run.accepted):
+        raise PairedRunError("incomplete", "the accepted events are not exactly the declared schedule")
+    if not np.all(np.isfinite(final_inventory)) or any(abs(r) > bound for r in residual):
         raise PairedRunError("accounting", "the accounting-epoch per-class bed/export identity exceeds the summed native bounds")
     again = verify_genesis(json.loads((out / "inputs/input_manifest.json").read_text())["genesis"])
     if again["manifest"]["artifacts"] != setup["genesis"]["artifacts"]:
@@ -1490,9 +1718,7 @@ def _execute(run, run_dir):
         accepted_events=run.accepted, realized_native_clocks=dict(start_s_hex=(0.0).hex(), end_s_hex=float(head.t_s).hex(),
             end_s=float(head.t_s), events=run.accepted),
         water=dict(per_event=per_event, occurrences=run.occurrences,
-            cumulative=dict(rain_m3=run.rain_m3, drainage_m3=run.drainage_m3, outlet_export_m3=run.export_m3,
-                outlet_export_m3_exact=_plain(run.water_export_exact), sediment_export_by_class_kg=water_sediment,
-                sediment_export_by_class_kg_exact=[_plain(v) for v in run.sediment_export_exact]),
+            cumulative=run.water_cumulative(head.ledger),
             native_lifecycle_ledger=_plain(dict(head.ledger))),
         wind=dict(receipts=run.winds, cumulative=dict(
             boundary_export_by_class_kg=[float(v) for v in run.wind_export_exact],
@@ -1520,6 +1746,7 @@ def _execute(run, run_dir):
         restart_epoch=run.restart_epoch, prefix_accounting_complete=run.restart_epoch["prefix_accounting_complete"],
         last_checkpoint=ref,
         scientific_validation_claimed=False, tests_claimed=False, movie_history_complete=False)
+    result.update(run.profile_record())
     # Preserve truthful native completion even if a final diagnostic write refuses.
     _write_json(out / "physical_result.json", result)
     run.stage = "final_diagnostics"

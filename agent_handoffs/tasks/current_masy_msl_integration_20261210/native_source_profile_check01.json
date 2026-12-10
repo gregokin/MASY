@@ -1,0 +1,9 @@
+{
+  "scope": "development source-profile metadata check; no model/device run",
+  "maple_commit": "2ff2477f558df85ca74cc347a3cd52bb1caf039f",
+  "maple_package_digest": "24f9beb1c490cadadeedc89bd0155d3e2b8f7768e262b8b27e9a170d9cbeee5e",
+  "syrup_package_digest": "ea722e18e77e57b7ed32a21f445f073ba5d453469e15b55378bc714f7e593cd3",
+  "profile": "native_maple_terrain_20261210_case_latitude_cpu_v1",
+  "bundle_id": "bd9dfec6f0b84c666875ae880805a23f8e69b6f3a25f4b02e7ffa1cc94cbb34c",
+  "accepted_runtime": false
+}

@@ -1,0 +1,12 @@
+{
+  "tools": [
+    "Edit",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "calls": 118,
+  "outside_source_scopes": [],
+  "actual_saved_payloads_shared": false
+}

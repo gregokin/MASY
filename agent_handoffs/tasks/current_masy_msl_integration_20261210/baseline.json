@@ -1,0 +1,94 @@
+{
+  "created_utc": "2026-12-10T20:41:42.287592+00:00",
+  "sources": {
+    "masy": {
+      "path": "/home/okin/MASY",
+      "commit": "0233ae20cb33258942ebd1f221a90dc89e6b83ea",
+      "branch": "integration/masy-irregular-20261123",
+      "tracked_dirty_status": "M AGENTS.md\n M README.md\n M agent_handoffs/orchestration_state.md\n M agent_handoffs/tasks/accepted_boundary_restart_20261202/orchestration_state.md\n M agent_handoffs/tasks/null_after_water2_20261204/orchestration_state.md\n M agent_handoffs/tasks/paired_wind_water_runs_20261130/codex_review.md\n M agent_handoffs/tasks/second_water_retry_20261202/orchestration_state.md\n M agent_handoffs/tasks/thin_bed_wtw_20261207/orchestration_state.md\n M agent_handoffs/tasks/tripled_rain_pair_20261207/orchestration_state.md\n M docs/gui_interaction_design.md"
+    },
+    "maple": {
+      "path": "/home/okin/MAPLE",
+      "commit": "72ea6e4fc2ac5ca49a794cd24aa9e87c34c9681f",
+      "branch": "main",
+      "tracked_dirty_status": "M docs/manuals/README.txt\n M docs/spec/phases/phase22-deferred-physics-followups.md\n M docs/spec/physics.md\n M docs/user-guide/coupled-distributed-physics.md\n M docs/user-guide/model-parameters.md\n M src/maple/aeolian/cohorts/dispatch.py\n M src/maple/aeolian/cohorts/domain_routing.py\n M src/maple/aeolian/feedback/momentum.py\n M src/maple/aeolian/flux/boundary_inflow.py\n M src/maple/aeolian/flux/step.py\n M src/maple/aeolian/flux/validation.py\n M src/maple/aeolian/impacts/comsalt_rebound.py\n M src/maple/aeolian/impacts/ejecta_speed.py\n M src/maple/aeolian/scheduler/accounting.py\n M src/maple/aeolian/scheduler/block.py\n M src/maple/aeolian/scheduler/commit.py\n M src/maple/aeolian/scheduler/coupled.py\n M src/maple/aeolian/scheduler/finalization.py\n M src/maple/aeolian/scheduler/record.py\n M src/maple/aeolian/scheduler/snapshot.py\n M src/maple/aeolian/scheduler/state.py\n M src/maple/aeolian/scheduler/state_validation.py\n M src/maple/aeolian/scheduler/validation.py\n M src/maple/case_tools/compilers/case_compiler.py\n M src/maple/case_tools/generators/mobile_seed.py\n M src/maple/case_tools/provenance.py\n M src/maple/core/backend/__init__.py\n M src/maple/core/backend/scatter.py\n M src/maple/core/parameters/__init__.py\n M src/maple/core/parameters/particle_transport.py\n M src/maple/core/parameters/wind_grain_feedback.py\n M src/maple/experiment/calibrate_detachment.py\n M src/maple/experiment/calibration_case.py\n M src/maple/experiment/manifest.py\n M src/maple/experiment/orchestrator.py\n M src/maple/experiment/saturation_measurement.py\n M src/maple/experiment/scheduler_adapter.py\n M src/maple/io/outputs/phase5_lifecycle.py\n M src/maple/io/outputs/snapshot.py\n M tests/phase22b/test_reduced_block_activation_source_binding.py",
+      "dirty_file_hashes": {
+        "docs/manuals/README.txt": "462c7c6d4014f02e12f16f194a4885d494c62273581eb2b5f7f2128d3df06bd8",
+        "docs/spec/phases/phase22-deferred-physics-followups.md": "43f2b503bb8842cb5e369bb131f12b67293332900d79cb9f56aa453f83bc036c",
+        "docs/spec/physics.md": "f947acebc3b635c5c6b4d14969cd8d697552637b6f3a523342df699568111120",
+        "docs/user-guide/coupled-distributed-physics.md": "6b86aa82f0b5653ec15c6054e4cb111798620dc5949388d968572019cc905192",
+        "docs/user-guide/model-parameters.md": "96ececcdc715aba0242fa057418c326193c03240741adb9e20d314f88887fdd2",
+        "src/maple/aeolian/cohorts/dispatch.py": "aaa8c2c08e062b70c84798a4a89853643671b8f7d699a5e305969fa0142daf9d",
+        "src/maple/aeolian/cohorts/domain_routing.py": "4f86a169520aa4e29b98bfeea6a4be3c84d04b8e8779b9326f67c6e31593ca3a",
+        "src/maple/aeolian/feedback/momentum.py": "7791c958cbc91f660647ca17386a63843998133dc7fe9102cd402528e6948c0b",
+        "src/maple/aeolian/flux/boundary_inflow.py": "992df939f71cdfacf27c339cd6fecde7f4c51e7ec5a3aa96517afc69f81b1381",
+        "src/maple/aeolian/flux/step.py": "02b4330a068bfae4b260f53d81c0adcd609cd8b8cc85999d5bfa856e4e4ef615",
+        "src/maple/aeolian/flux/validation.py": "6226673b35673908e5a70808d1bc5c536dd47b84347c02ee9f0652bad1069846",
+        "src/maple/aeolian/impacts/comsalt_rebound.py": "058647fdc530b6daa13e9dc8ce59d9f72234bf0af92e9bdc0ec924fea37c4e91",
+        "src/maple/aeolian/impacts/ejecta_speed.py": "cd3c01f99c2ad52f6a3ed1925ff752cefffd711241bbdebfa3fb6bfa0f83a80a",
+        "src/maple/aeolian/scheduler/accounting.py": "79826069fd329dc5e7076024eb34cf519bd8523eed0e778c3686762d09f84f9d",
+        "src/maple/aeolian/scheduler/block.py": "f4829f2adf819b3f3c182c9891142e70f14048613436d85bfc82e08fe38000ab",
+        "src/maple/aeolian/scheduler/commit.py": "537cfc7af7e9a898628b9d5c641341c0e12735b460fdd362d654e6206bec4096",
+        "src/maple/aeolian/scheduler/coupled.py": "9882ab88f76c2148324c5038cb8727a5a3289638d6b92045b7fa988a881f4c97",
+        "src/maple/aeolian/scheduler/finalization.py": "c5c175b6a81be2e71bd0b94af289c25c21bd50c50ee3b60e90a7fc7198ff3971",
+        "src/maple/aeolian/scheduler/record.py": "efa906e58bc056479758875fb9bbfdd5215d707d9cb82464505dae1a81933848",
+        "src/maple/aeolian/scheduler/snapshot.py": "afb2706ff8e9006a07fe9fd31650fc0806e32f5c1acc6aaaffbb4651964f6af5",
+        "src/maple/aeolian/scheduler/state.py": "3c0a80049bb5ec96bf3759c0e9a80d8b8b37c7c24c4e84df633e226125445fad",
+        "src/maple/aeolian/scheduler/state_validation.py": "11a5a03ef09d1919ae3f5406791fd6292911317e0656ef1fb16b3e8f439d7fe3",
+        "src/maple/aeolian/scheduler/validation.py": "50456b100e87fa91679554f8f6fb2deb65a6cf416de4d502a04ddc5aa5cd9b1d",
+        "src/maple/case_tools/compilers/case_compiler.py": "09bf6e628c8ad1a93cc12b9bc0d332e6706caff194a9f95299fb88c485a104d5",
+        "src/maple/case_tools/generators/mobile_seed.py": "c4d054fd3bbfb79caab1010b2ae1ffa2384033916eee73dbe4143933d2ce4bc8",
+        "src/maple/case_tools/provenance.py": "50c0c1ceb7947021514e5c43917db6464811452faf25b2092147765a72004ea2",
+        "src/maple/core/backend/__init__.py": "8ff7cd4ad7ca6044be8d87543699b08325b124b4f9a0358d095a478d43e26215",
+        "src/maple/core/backend/scatter.py": "574e095c2bd042563b82ba3a33d5c6ecbd480a3a7cc8d0179850aef308d5906f",
+        "src/maple/core/parameters/__init__.py": "7f73a5aa919854195509a9a77eaae6b303b4cf5d7f72b220b591f291aec0d3a9",
+        "src/maple/core/parameters/particle_transport.py": "6d77a78fd0c1cff43aa6aebcce475cb730e5a5454e304cf47624a6466c9940d4",
+        "src/maple/core/parameters/wind_grain_feedback.py": "d45b8211781e6b569357f09a46ef0851efaf0e63c34d6a0baff7ee71cd2c2178",
+        "src/maple/experiment/calibrate_detachment.py": "02c112c8befd2457439e465c7090e7dc608e7a87898a71ee89e37845d6c823a7",
+        "src/maple/experiment/calibration_case.py": "7262969af40ba8da98e5ece7873067aeda2cf699d46e1a867a89fbbf023c9608",
+        "src/maple/experiment/manifest.py": "a998335b44c9f6250dc8986b3e77b695c3b902df064436ab8674a54d3b91c296",
+        "src/maple/experiment/orchestrator.py": "21bf5d36b79b15ca9a9dcb2d094985a3cf58685081beed4034db6b3edd0440c0",
+        "src/maple/experiment/saturation_measurement.py": "0bc4e0d5166cf12a4c184717c04e40e2e7d8702cab4db7e4d02800cd42a2a305",
+        "src/maple/experiment/scheduler_adapter.py": "b67f5c3f36d42744cbd002a6570118ad852c26559c9518e6f630c7b75b8ec1a8",
+        "src/maple/io/outputs/phase5_lifecycle.py": "aafe98c5841cff6ebc7119f8d6cbd1ebc258de1f0b0091b88aff020e254e8153",
+        "src/maple/io/outputs/snapshot.py": "9cd9bb24c0576070aba438d24dab70c06e68889291dc9f0729d8323a253fe6f4",
+        "tests/phase22b/test_reduced_block_activation_source_binding.py": "3b2851cc3b65af3ca6ac7807da5bcbfc7edf2496c481fac2df61359fc5359ad8"
+      }
+    },
+    "syrup_main": {
+      "path": "/home/okin/SYRUP",
+      "commit": "d12ee6370950f5a643264cfee180220d598ecdda",
+      "branch": "main",
+      "tracked_dirty_status": ""
+    },
+    "syrup_accepted": {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/wind_erosion_water_loss_20261210/syrup_worktree",
+      "commit": "800b1af6e95e3d762ebea21251928ff06203a7db",
+      "branch": "integration/masy-wind-water-loss-20261210",
+      "tracked_dirty_status": ""
+    },
+    "leaf": {
+      "path": "/home/okin/LEAF",
+      "commit": "c4a096169136a567f0450d3cce5ba82decea8c61",
+      "branch": "main",
+      "tracked_dirty_status": "M README.md\n M agent_handoffs/claude_report.md\n M agent_handoffs/codex_review.md\n M agent_handoffs/current_prompt.md\n M agent_handoffs/decisions.md\n M agent_handoffs/orchestration_state.md\n M agent_handoffs/project_brief.md\n M agent_handoffs/verification.md\n M cases/jornada_grass05_shrub10_256/PARAMETERS.md\n M cases/jornada_grass05_shrub10_256/README.md\n M cases/jornada_grass05_shrub10_256/SOURCES.md\n M cases/jornada_grass05_shrub10_256/species.json\n M claude.md\n M docs/coupled-transpiration.md\n M docs/daily-water-30year.md\n M docs/stepwat-growth.md"
+    }
+  },
+  "protected_files": {
+    "README.md": "a912a54ebe21390f728765b57ee209805b6194c7ab0ec30c6f19f7ed095ab045",
+    "agent_handoffs/orchestration_state.md": "4c68c91e43722449b38f7edd0d5864758245ea7e65bdca3a6ef75124372891e0",
+    "agent_handoffs/tasks/accepted_boundary_restart_20261202/orchestration_state.md": "cece3c07055ab9619181c6286502b910d2813ae4de765cede3bcfb3be3d5d62d",
+    "agent_handoffs/tasks/null_after_water2_20261204/orchestration_state.md": "94676ccafb3f2d2eee4bdba3978756bb394039d76da99b654fe890807440cf39",
+    "agent_handoffs/tasks/paired_wind_water_runs_20261130/codex_review.md": "72fec0706176fe05f0d662745eee208c017fbdcae30db31170fa7d72c7d71a99",
+    "agent_handoffs/tasks/second_water_retry_20261202/orchestration_state.md": "516707593f73a82b637d18ad34e9993dfb1e81e1075a9b7844826e6cafcada10",
+    "agent_handoffs/tasks/thin_bed_wtw_20261207/orchestration_state.md": "ee53e4f169b2cdc3e88ef0d8094a651cf9143ba4b9e344af6ae1bb569d89c31c",
+    "agent_handoffs/tasks/tripled_rain_pair_20261207/orchestration_state.md": "fa0c8a336b09235e5170f9c61194ba1d00eb276b953c0d94f6d6e39890cb4b51",
+    "docs/gui_interaction_design.md": "785e3b97fadafb03d63c1d45627faea63d1e4985f855704fc69c31488c90abc7",
+    "Source_audit_result_01.json": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "agent_handoffs/ready_review_queue_20261027.json": "90204d5ec1f21e778959fab135208668b2d22225cc6abb2ec7ceba81c13940e9",
+    "docs/gui_design_plan.md": "3145b5082679ba2c5cec57abd28531bb154662e93e6ee1c3ca28cadee66098a1"
+  },
+  "gui_commit": "1209f261d603a04419c96c563d15ae51ea277e34",
+  "accepted_masy_runtime_commit": "d919ec3bcf631ed396c43c858aa63ec1060bdf91",
+  "authorization": "Integrate committed MAPLE/SYRUP and accepted MASY/MSL work; local validation, independent Claude review, accepted publication and GUI-only rollout. No production rerun or existing-state migration. All uncommitted upstream changes excluded visibly."
+}

@@ -7,8 +7,11 @@ from pathlib import PurePosixPath
 
 import yaml
 
-FILES = ("case.yaml", "model.yaml", "wind.yaml", "water.yaml", "leaf.yaml", "slope.yaml")
+FILES = ("case.yaml", "model.yaml", "wind.yaml", "water.yaml", "leaf.yaml", "slope.yaml", "coupling.yaml")
 REQUIRED_FILES = FILES[:3]
+# Wrapper-owned (not native) authoring file; strictly validated on every
+# accepted file set. Absent means the native default (preserve).
+WRAPPER_FILES = ("coupling.yaml",)
 MODES = [
     dict(id="maple", label="MAPLE", wind=True, water=False, plants="prescribed", growth=False),
     dict(id="syrup", label="SYRUP", wind=False, water=True, plants="prescribed", growth=False),
@@ -88,7 +91,18 @@ def files_checked(files, max_bytes):
         raise GuiError("files", "A case requires case.yaml, model.yaml and wind.yaml.")
     for name, text in files.items():
         parse(text, name, max_bytes)
+    if "coupling.yaml" in files:
+        coupling_checked(files["coupling.yaml"])
     return dict(files)
+
+
+def coupling_checked(text):
+    """Strict masy.coupling_controls.v1 check of authored coupling.yaml text."""
+    from ..coupling_controls import CouplingControlsError, parse_coupling_controls_text
+    try:
+        return parse_coupling_controls_text(text)
+    except CouplingControlsError as exc:
+        raise GuiError("coupling_controls", str(exc)) from None
 
 
 def mode_checked(mode):

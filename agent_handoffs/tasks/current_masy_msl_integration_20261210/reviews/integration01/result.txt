@@ -1,0 +1,57 @@
+**Verdict: REQUEST_CHANGES.** There is one medium-severity, GUI-only issue: a stale manual-parameter binding that is easy to fix. I found nothing blocking on the runtime, restart or native-registration side.
+
+This was a source-only review: I used only Read, Glob and Grep on the packet. Nothing was run, and none of this is a test result or a physical qualification.
+
+## Confirmed findings
+
+### M1 (medium): a saved case can keep showing an old manual parameter set after MAPLE's default changed
+
+**What triggers it:** before this change, attaching a manual set wrote a `reduced_detachment` block into `model.yaml` with no `activation_policy` key. With MAPLE 2ff2477, a block without that key resolves through `resolve_config` to `block_initiation_continuation` (`maple/src/maple/core/parameters/reduced_detachment.py:111`). The stored legacy record still means `impact_only` (`gui/service.py:24-31`). So the parameter set shown on the case no longer describes what the model would actually run.
+
+**Where the check is missing:** only `Service.put` notices the mismatch and unbinds (`service.py:211-217`). The other paths never re-check:
+- `validate` / `native_case` (`service.py:166-178`) report no finding.
+- `export` (`service.py:301-303`) writes that set into `msl_case.json` as the case's provenance.
+- `duplicate` (`service.py:588-593`), `variant` (`service.py:528-531`) and `library.copy_case` (`library.py:140`) copy `parameter_set_id` onto the new case as-is.
+- The UI shows the set as bound (`app.js:2594-2599`).
+
+So until the user happens to save, the case and its export claim a prescribed `impact_only` set while the model resolves the new default. Runs are still honest, because the native `reduced_parameter_signature` records the policy that was actually resolved. Only the GUI's saved settings and export provenance are wrong.
+
+**Minimal fix (no migration, no rewriting of authored values):** move the condition from `put` into one helper, e.g. `binding_consistent(case, record)`, and use it in:
+- `validate`: add an error finding that the stored binding no longer matches and `activation_policy` should be re-attached or stated explicitly.
+- `export`: don't present the record as the case's parameters. Either leave it out or list it under a `stale_parameter_binding` key.
+- `duplicate`, `variant` and `copy_case`: move a stale binding to `parent_parameter_set_id`, as `put` already does.
+
+Leave the authored `model.yaml` unchanged and add a test for a legacy-bound case.
+
+## Optional / low
+
+- **L1, undeclared-file check:** `paired_latest_runner.py:44` uses `(folder / reference).exists()`, which misses a dangling symlink named `case/coupling.yaml`. Using `os.path.lexists` would match the no-symlink stance elsewhere. Low risk: undeclared `case/` files are never copied (`paired_terrain_runner.py:1285-1289`).
+- **L2, misleading source list:** for `LatestShallowWtwRun`, `profile_record` (inherited from `paired_shallow_wind_loss_wtw_runner.py:61-71`) lists `paired_shallow_wind_loss_wtw_wind.py` under `profile_sources`, but that adapter is not used; the latest one is (MRO puts `_LatestParameters.wind_api` first). The real adapter is still recorded under `latest_source_files`, and the lock covers everything. A one-line note or filtering it out would make the provenance clearer.
+- **L3, old profiles ignore `case/coupling.yaml`:** a declared `case/coupling.yaml` is checked only by the three latest selectors. Older profiles, such as `paired_shallow_wind_loss_wtw_runner.validate_inputs`, hash it but never compare it with the manifest policy. That is consistent with "old profiles never rebound", but the operator docs should say that only the `run-latest-*` commands read this file.
+- **L4, shared schema names:** `triplet_latest_terrain_runtime.py:16-17` reuses the *current* profile's qualification and lock schema strings. This is safe because `triplet_lock.py:372,671` and the bootstrap also require `profile == "masy.paired_bare.latest_20261210.cuda.v1"`. The manual profile chose separate names; doing the same here would be tidier, but it's not required.
+
+## Verified correct (high-impact items)
+
+- **Source pins and registrations.** `paired_latest_wind.py` pins MAPLE 2ff2477 and package digest `24f9beb1…`, matching `syrup/.../native_maple_terrain_20261210.py` PINS. The profile names are added to the existing sets: `native_case_profile.py:88-93,358-359`, CPU in `native_dense_profile.py:73-76`, CUDA in `native_dense_cuda_profile.py:62-63` and `dense_cuda_source.py:74,83-84`, and the terrain pairing in `floating_wind_handoff_cuda.py:203-204`. Older descriptors and pins are untouched. `_source_for_pair` checks profile, commit, both package digests and bundle/admission equality (`sequential_terrain_cuda.py:77-97`). Whether the SYRUP digest `ea722e…` matches the candidate is Root's runtime recheck, not something the source can show.
+- **Reduced parameters and receipts.** `parameter_identity` comes from the native `reduced_parameter_signature`, which validates and includes `activation_policy`. `_scheduler_config` refuses any drift. `_receipt_metadata` emits native `reduced_source_evidence_record` bound to the `model.yaml` SHA and the case identity. Restart identity moves to v2 with `reduced_parameters`, and restore compares the reduced source and the executor identity (`paired_terrain_runner.py:1430-1432,1533-1536`).
+- **Activity cleared at finalization.** MAPLE's finalizer sets `reduced_wind_activity=None` (`finalization.py:1513`). The latest executor refuses a non-None value before `super()._publish_boundary`, and its override matches the `daily_wind_cuda.py:137,246` signature.
+- **Runtime identity.** The separate profile, bootstrap entry, `_source_hook` (exact native profile plus CUDA capability) and `LatestTerrainCudaRuntimeContext` are checked by type in `_main` (`paired_terrain_runner.py:1560`). `masy_triplet.py:45-87` routes all three latest commands only to the latest runtime, and the old commands' mapping is unchanged.
+- **Restart families.** `paired_restart.py:198-236` adds `(LATEST_WTW, wtw.v1)` and `(LATEST_SHALLOW, shallow_wind_loss.v1)` without changing the older ones:
+  - Policy keys are refused outside the loss profiles.
+  - Shallow soil policy is required for both shallow families.
+  - Policy record and hash must match in identity and setup.
+  - The exact three rows, the sequence digest and the original epoch are required.
+  - The loss state key is required, `preserve` must carry a loss of exactly 0.0, and the loss audit runs on read, save and restore against the native ledger and the `WindContext` policy.
+  
+  New checkpoints cannot match old locks, because `source_lock_sha256` is part of the identity and lock profiles differ. Cursor and prefix checks are unchanged.
+- **`coupling.yaml`.** Parsing is strict: closed keys, exact schema string, no duplicate keys, no aliases or anchors, bounded size, UTF-8 only, and an empty file is refused (`coupling_controls.py`). The runtime version must be declared and its hash must match the manifest; it is reread and rehashed. Its policy must equal the manifest's `wind_soil_water_policy` (absent means `preserve`), and `remove_net_erosion` is allowed only with `SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA`. This check runs at admission, at both freeze passes, after genesis, and on every `recheck_sources`, so no race window remains. `water.yaml` is unchanged. The native case gate reads only its own named files (`native_case_profile.py:561-582`), so `coupling.yaml` never reaches native code. The NumPy handoff refuses anything other than `preserve` (`floating_wind_handoff.py:655,755`).
+- **Wind-loss path.** The policy goes only to SYRUP `start_wind_boundary` / `stage_wind_handoff` through the inherited kwargs. SYRUP owns all debits and ledgers, and the wrapper only audits receipts (`paired_restart.py:331-360`).
+- **GUI.**
+  - The activation-policy dropdown comes from the native snapshot.
+  - The production default is checked through the real `resolve_config`, and if that fails it is reported as unverified rather than guessed.
+  - Manual-record IDs include the chosen policy and how it was chosen.
+  - Legacy records read as `impact_only`, and there is no automatic calibration.
+  - There is no `u*ft` override; the `FluidThresholdSpec` controls are native only.
+  - `coupling.yaml` is validated on every accepted file set, mode findings keep the authored value (only `maple_syrup` gives no error), and the file is carried through export and import via `FILES`.
+
+Residual gates are unchanged and remain Root's: native combined physical/runtime/restart tests, a recorded GPU UUID and bounded CUDA scope, and the lock's qualified entrypoints including `paired_latest_runner:main_wtw` and `:main_shallow`.

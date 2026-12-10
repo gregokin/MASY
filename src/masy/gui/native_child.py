@@ -32,6 +32,8 @@ def safe(value):
 # missing definition is reported as an explicit gap, never replaced by a
 # remembered list.
 CHOICE_SOURCES = [
+    ("case.yaml", "fixed_base.sediment_input", "maple.core.parameters.fixed_base", "FIXED_BASE_SEDIMENT_INPUTS", "ordered"),
+    ("case.yaml", "fixed_base.elevation_m.builder", "maple.core.parameters.fixed_base", "_ALLOWED_ELEVATION_BUILDERS", "ordered"),
     ("case.yaml", "geometry.boundary_x", "maple.core.boundaries", "BoundaryKind", "enum"),
     ("case.yaml", "geometry.boundary_y", "maple.core.boundaries", "BoundaryKind", "enum"),
     ("case.yaml", "topography.base", "maple.core.parameters.case_initialization", "_VALID_TOPOGRAPHY_BASES", "set"),
@@ -50,8 +52,14 @@ CHOICE_SOURCES = [
     ("model.yaml", "topographic_wind.filter.kind", "maple.core.parameters.topographic_wind", "_VALID_FILTER_KINDS", "set"),
     ("model.yaml", "topographic_wind.spectral.low_wavenumber_policy", "maple.core.parameters.topographic_wind", "_VALID_LOW_WAVENUMBER_POLICIES", "set"),
     ("model.yaml", "topographic_wind.update_policy.mode", "maple.core.parameters.topographic_wind", "_VALID_UPDATE_POLICY_MODES", "set"),
+    ("model.yaml", "reduced_detachment.activation_policy", "maple.core.parameters.reduced_detachment", "_VALID_ACTIVATION_POLICIES", "set"),
+    ("model.yaml", "fluid_threshold.law", "maple.core.parameters.fluid_threshold", "_VALID_THRESHOLD_LAWS", "set"),
+    ("model.yaml", "fluid_threshold.bulk_mixture_rule", "maple.core.parameters.fluid_threshold", "_VALID_BULK_MIXTURE_RULES", "set"),
+    ("model.yaml", "fluid_threshold.modifiers.moisture_law", "maple.core.parameters.fluid_threshold", "_VALID_MOISTURE_LAWS", "set"),
 ]
 SCHEMA_SOURCES = [
+    ("case.yaml", "fixed_base", "maple.core.parameters.fixed_base", "FixedBaseSpec"),
+    ("case.yaml", "fixed_base.planar", "maple.core.parameters.fixed_base", "FixedBasePlanarSpec"),
     ("case.yaml", "geometry", "maple.core.parameters.geometry", "GeometrySpec"),
     ("case.yaml", "grain_classes[]", "maple.core.parameters.grain_classes", "GrainClass"),
     ("case.yaml", "topography", "maple.core.parameters.case_initialization", "TopographySpec"),
@@ -64,8 +72,101 @@ SCHEMA_SOURCES = [
     ("case.yaml", "import.*.source", "maple.core.parameters.case_import", "ImportedSourceSpec"),
     ("case.yaml", "import.domain", "maple.core.parameters.case_import", "EmpiricalDomainSpec"),
     ("model.yaml", "topographic_wind", "maple.core.parameters.topographic_wind", "TopographicWindSpec"),
+    # Selector defaults (e.g. the current native process-mode default) are
+    # read from these dataclasses so an unset choice shows its effective
+    # native value; nothing here authors that value.
+    ("model.yaml", "aeolian_process_mode", "maple.core.parameters.aeolian_process_mode", "AeolianProcessModeSpec"),
+    ("model.yaml", "detachment_source", "maple.core.parameters.detachment_source", "DetachmentSourceSpec"),
+    # The computed fluid threshold's actual native controls (no u*ft value
+    # override exists natively, so none is offered).
+    ("model.yaml", "fluid_threshold", "maple.core.parameters.fluid_threshold", "FluidThresholdSpec"),
 ]
+
+# Minimal raw configuration used only to PROBE what the production resolver
+# (maple.core.parameters.resolve_config) gives an authored manual reduced
+# block with no activation_policy key. Resolution only; nothing compiled,
+# validated as a case or run. Geometry mirrors the GUI illustrative template.
+ACTIVATION_PROBE = {
+    "run_name": "msl-activation-default-probe", "seed": 0,
+    "geometry": {"nx": 4, "ny": 4, "dx_m": .25, "dy_m": .25, "voxel_dz_m": .05,
+                 "active_layer_thickness_m": .02, "boundary_x": "periodic", "boundary_y": "periodic"},
+    "grain_classes": [{"class_id": "sand", "diameter_m": .00025, "particle_density_kg_m3": 2650., "is_aggregate": False}],
+}
+ACTIVATION_PROBE_BLOCK = {"parameter_source": "manual", "coefficient_c": 1., "impact_threshold_m_s": .2}
+
+
+def reduced_activation_metadata():
+    """Available reduced activation policies and the EFFECTIVE production
+    default, read from the native snapshot. The production default is
+    verified by running the native production resolver on an authored
+    block without the key; if that probe fails the default is reported as
+    unverified (never guessed)."""
+    import importlib
+    rd = importlib.import_module("maple.core.parameters.reduced_detachment")
+    declared = sorted(rd._VALID_ACTIVATION_POLICIES)
+    if not declared or not all(isinstance(p, str) for p in declared):
+        raise TypeError("native activation policies are not strings")
+    policies, refused = [], {}
+    for policy in declared:
+        try:
+            rd.validate_reduced_detachment(rd.resolve_reduced_detachment(dict(ACTIVATION_PROBE_BLOCK, activation_policy=policy)))
+            policies.append(policy)
+        except (ValueError, TypeError) as exc:
+            refused[policy] = str(exc)
+    direct = rd.ReducedDetachmentSpec().activation_policy
+    direct_resolved = rd.resolve_reduced_detachment(dict(ACTIVATION_PROBE_BLOCK)).activation_policy
+    production, verified, reason = None, False, None
+    try:
+        params = importlib.import_module("maple.core.parameters")
+        cfg = params.resolve_config(dict(ACTIVATION_PROBE, reduced_detachment=dict(ACTIVATION_PROBE_BLOCK)))
+        production = cfg.reduced_detachment.activation_policy
+        verified = isinstance(production, str) and production in policies
+        if not verified:
+            reason = f"production resolver returned {production!r}, not a validated native policy"
+    except Exception as exc:
+        reason = f"{type(exc).__name__}: {exc}"
+    record = {"available": bool(policies), "policies": policies,
+              "production_default": production if verified else None, "production_default_verified": verified,
+              "direct_construction_default": direct, "direct_resolver_default": direct_resolved,
+              "declared_production_default": getattr(rd, "RESOLVED_DEFAULT_ACTIVATION_POLICY", None),
+              "source": "maple.core.parameters.reduced_detachment._VALID_ACTIVATION_POLICIES; production default from "
+                        "maple.core.parameters.resolve_config on an authored manual block without activation_policy",
+              "scope": "Applies to an AUTHORED, configured reduced_detachment block resolved by the production resolver. "
+                       "Direct dataclass/group-resolver construction keeps the direct default. An absent section stays unconfigured."}
+    if refused:
+        record["refused"] = refused
+    if reason:
+        record["production_default_reason"] = reason
+    if not policies:
+        record["reason"] = "no native activation policy validated"
+    return record
 MAX_SCHEMA_FIELDS = 400
+
+# GUI-only display units. Each entry names a native field whose canonical
+# unit is READ from the snapshot (field dimension -> maple.core.units
+# CANONICAL_UNITS symbol). The conversion is offered only when that native
+# unit is exactly the expected one; otherwise it is an explicit gap and the
+# control keeps native units. Storage, YAML and API values stay native.
+DISPLAY_UNITS = [
+    # (file, schema path, field, expected native symbol, display symbol, decimal exponent shift native -> display)
+    ("case.yaml", "grain_classes[]", "diameter_m", "m", "µm", 6),
+    ("case.yaml", "grain_classes[]", "diameter_min_m", "m", "µm", 6),
+    ("case.yaml", "grain_classes[]", "diameter_max_m", "m", "µm", 6),
+]
+DISPLAY_UNIT_CLASSES = {"grain_classes[]": ("maple.core.parameters.grain_classes", "GrainClass")}
+
+# Cross-field wind rule, transcribed from the committed
+# maple.core.parameters validation (detachment_source.mode == "reduced"
+# requires aeolian_process_mode.mode == "detachment_transport_deposition" and
+# a configured reduced_detachment block). Both values are checked against the
+# live native choice sets; a drifted name is reported as a gap and not used.
+# Presentation only: native validation remains authoritative.
+WIND_RULES = [
+    {"when": ("detachment_source.mode", "reduced"),
+     "requires": ("aeolian_process_mode.mode", "detachment_transport_deposition"),
+     "also": "a configured reduced_detachment block (saved calibration or manual parameter source)",
+     "source": "maple.core.parameters (cross-field validation of detachment_source.mode == 'reduced')"},
+]
 
 # SYRUP soil_layers value shapes, transcribed from the committed native
 # source (maple_syrup.subsurface.soil_layers docstring and its use of
@@ -78,6 +179,18 @@ SYRUP_LAYER_SHAPES = {
     "theta_evaporation_stress": "scalar", "evaporation_factor": "scalar", "diffusion_coefficient": "scalar",
 }
 SYRUP_CHOICES = (("diffusion_mode", "DIFFUSION_MODES"), ("bottom_drainage", "BOTTOM_DRAINAGE_MODES"))
+# Mode-dependent requirements, transcribed from the committed native
+# soil_layers docstring/validation. These parameters have a constructor
+# default of None but no usable native value: the selected diffusion mode
+# requires or refuses them. Every name and mode is checked against the live
+# signature and DIFFUSION_MODES; any drift drops the rule and reports a gap.
+SYRUP_MODE_RULES = {
+    "selector": "diffusion_mode",
+    "modes": {
+        "constant": {"requires": ("diffusivity_m2_s",), "refuses": ("interface_conductivity_m_s", "diffusion_coefficient")},
+        "tietjen_donor_depth": {"requires": ("interface_conductivity_m_s", "diffusion_coefficient"), "refuses": ("diffusivity_m2_s",)},
+    },
+}
 
 # Integer-only transform parameters: the keys passed to _need_int in
 # maple.core.parameters.case_import.validate_transform_step. Hints only;
@@ -137,6 +250,96 @@ def describe_dataclass(cls, budget, depth=0):
             item["schema"] = describe_dataclass(nested, budget, depth + 1)
         out["fields"].append(item)
     return out
+
+
+def display_units():
+    """GUI display-unit mappings whose native unit is read from the snapshot.
+
+    Returns (entries, gaps). A field whose native dimension/unit cannot be
+    read, or differs from the expected native unit, gets no conversion.
+    """
+    import importlib
+    entries, gaps = [], []
+    try:
+        canonical = importlib.import_module("maple.core.units").CANONICAL_UNITS
+    except Exception as exc:
+        return [], [{"file": d, "path": f"{p}.{n}", "source": "maple.core.units.CANONICAL_UNITS",
+                     "reason": f"{type(exc).__name__}: {exc}; display conversion not offered"} for d, p, n, *_ in DISPLAY_UNITS]
+    for document, path, name, expected, shown, shift in DISPLAY_UNITS:
+        module, cls_name = DISPLAY_UNIT_CLASSES[path]
+        source = f"{module}.{cls_name}.{name} dimension -> maple.core.units.CANONICAL_UNITS"
+        try:
+            cls = getattr(importlib.import_module(module), cls_name)
+            field = {f.name: f for f in dataclasses.fields(cls)}[name]
+            dimension = field.metadata.get("dimension") if field.metadata else None
+            if dimension is None:
+                raise ValueError("field carries no native dimension metadata")
+            native = canonical[dimension].symbol
+            if native != expected:
+                raise ValueError(f"native unit is {native!r}, not {expected!r}")
+            entries.append({"file": document, "path": path, "field": name, "native_unit": native, "display_unit": shown,
+                            "decimal_shift": shift, "dimension": safe(getattr(dimension, "value", dimension)), "source": source,
+                            "conversion": "Exact decimal-point shift of the typed or stored decimal text. Saved YAML, "
+                                          "storage and API values remain in the native unit; unedited values are not rewritten."})
+        except Exception as exc:
+            gaps.append({"file": document, "path": f"{path}.{name}", "source": source,
+                         "reason": f"{type(exc).__name__}: {exc}; display conversion not offered (native units shown)"})
+    return entries, gaps
+
+
+def wind_metadata():
+    """Native wind selector defaults, resolved per-mode flags and transcribed
+    cross-field rules (checked against the live choice sets). Returns
+    (record_or_None, gaps)."""
+    import importlib
+    gaps = []
+    apm = importlib.import_module("maple.core.parameters.aeolian_process_mode")
+    ds = importlib.import_module("maple.core.parameters.detachment_source")
+    valid = {"aeolian_process_mode.mode": set(apm._VALID_MODES), "detachment_source.mode": set(ds._VALID_MODES)}
+    defaults = {"aeolian_process_mode.mode": apm.AeolianProcessModeSpec().mode,
+                "detachment_source.mode": ds.DetachmentSourceSpec().mode}
+    resolver = {"aeolian_process_mode.mode": apm.resolve_aeolian_process_mode({}).mode,
+                "detachment_source.mode": ds.resolve_detachment_source({}).mode}
+    for key, value in defaults.items():
+        if resolver[key] != value:
+            gaps.append({"file": "model.yaml", "path": key, "source": "native dataclass default vs resolver default",
+                         "reason": f"dataclass default {value!r} differs from resolver default {resolver[key]!r}; the resolver value applies to absent keys"})
+    flags = {}
+    for mode in sorted(valid["aeolian_process_mode.mode"]):
+        try:
+            flags[mode] = safe(apm.resolve_process_mode_flags(apm.AeolianProcessModeSpec(mode=mode)))
+        except Exception as exc:
+            gaps.append({"file": "model.yaml", "path": f"aeolian_process_mode.mode={mode}", "source": "resolve_process_mode_flags",
+                         "reason": f"{type(exc).__name__}: {exc}"})
+    rules = []
+    for rule in WIND_RULES:
+        (wk, wv), (rk, rv) = rule["when"], rule["requires"]
+        if wv in valid.get(wk, ()) and rv in valid.get(rk, ()):
+            rules.append({"when": {"path": wk, "value": wv}, "requires": {"path": rk, "value": rv},
+                          "also": rule["also"], "source": rule["source"]})
+        else:
+            gaps.append({"file": "model.yaml", "path": wk, "source": rule["source"],
+                         "reason": "Transcribed wind rule names a value absent from the live native choices; not shown."})
+    return {"defaults": resolver, "process_mode_flags": flags,
+            "flags_source": "maple.core.parameters.aeolian_process_mode.resolve_process_mode_flags",
+            "defaults_source": "resolve_aeolian_process_mode({}) / resolve_detachment_source({})",
+            "rules": rules}, gaps
+
+
+def syrup_mode_rules(signature, diffusion_modes):
+    """Validated copy of SYRUP_MODE_RULES, or (None, reason) on any drift."""
+    names = set(signature)
+    modes = SYRUP_MODE_RULES["modes"]
+    if SYRUP_MODE_RULES["selector"] not in names:
+        return None, "selector parameter absent from the native signature"
+    if set(modes) != set(diffusion_modes):
+        return None, f"transcribed modes {sorted(modes)} differ from native DIFFUSION_MODES {list(diffusion_modes)}"
+    missing = sorted({n for spec in modes.values() for n in (*spec["requires"], *spec["refuses"])} - names)
+    if missing:
+        return None, f"parameters {missing} absent from the native signature"
+    return {"selector": SYRUP_MODE_RULES["selector"],
+            "modes": {m: {"requires": list(s["requires"]), "refuses": list(s["refuses"])} for m, s in modes.items()},
+            "source": "maple_syrup.subsurface.soil_layers docstring/validation (transcribed; names checked against the live signature)"}, None
 
 
 def metadata(sources):
@@ -200,6 +403,25 @@ def metadata(sources):
         transforms["value_units_source"] = "maple.core.parameters.case_import._UNIT_TABLES"
     except Exception as exc:
         gaps.append({"file": "case.yaml", "path": "import.*.transforms[]", "source": "case_import transform registry", "reason": f"{type(exc).__name__}: {exc}"})
+    units, unit_gaps = display_units()
+    gaps.extend(unit_gaps)
+    wind = None
+    try:
+        wind, wind_gaps = wind_metadata()
+        gaps.extend(wind_gaps)
+    except Exception as exc:
+        gaps.append({"file": "model.yaml", "path": "aeolian_process_mode/detachment_source", "source": "maple.core.parameters",
+                     "reason": f"{type(exc).__name__}: {exc}"})
+    try:
+        activation = reduced_activation_metadata()
+    except Exception as exc:
+        activation = {"available": False, "reason": f"{type(exc).__name__}: {exc}"}
+    if not activation.get("available") or not activation.get("production_default_verified"):
+        gaps.append({"file": "model.yaml", "path": "reduced_detachment.activation_policy",
+                     "source": "maple.core.parameters.reduced_detachment / resolve_config",
+                     "reason": activation.get("reason") or activation.get("production_default_reason") or "production default not verified"})
+    if wind is not None:
+        wind["reduced_activation"] = activation
     syrup = None
     if "syrup" in sources:
         try:
@@ -232,7 +454,15 @@ def metadata(sources):
                      "shape_source": "maple_syrup.subsurface.soil_layers docstring; _layer_array (L), _interface_array (L-1), _real (scalar)",
                      "initial_theta": "maple_syrup.subsurface.uniform_state theta_by_layer (one value per layer)",
                      "diffusion_note": "diffusion_mode 'constant' requires diffusivity_m2_s and refuses interface_conductivity_m_s/diffusion_coefficient; "
-                                       "'tietjen_donor_depth' requires both of those and refuses diffusivity_m2_s (native soil_layers)."}
+                                       "'tietjen_donor_depth' requires both of those and refuses diffusivity_m2_s (native soil_layers).",
+                     "defaults_scope": "Native constructor defaults are shown in the controls and are not authored. Parameters "
+                                       "without a native default are required scientific inputs; MSL supplies no preset."}
+            rules, reason = syrup_mode_rules(signature, syrup_choices.get("diffusion_mode", ()))
+            if rules:
+                syrup["mode_rules"] = rules
+            else:
+                gaps.append({"file": "water.yaml", "path": "soil_layers.diffusion_mode", "source": "SYRUP_MODE_RULES",
+                             "reason": f"{reason}; mode-dependent requirement labels not shown."})
         except Exception as exc:
             gaps.append({"file": "water.yaml", "path": "soil_layers", "source": "maple_syrup.subsurface.soil_layers", "reason": f"{type(exc).__name__}: {exc}"})
     gaps.append({"file": "leaf.yaml", "path": "species_catalog/population", "source": "leaf.traits / leaf.initialization",
@@ -240,8 +470,124 @@ def metadata(sources):
     gaps.append({"file": "model.yaml", "path": "(other native sections)", "source": "maple.core.parameters",
                  "reason": "Only the sections listed in this metadata have native choice/schema adapters; other sections are preserved and edited generically."})
     return {"choices": choices, "schemas": schemas, "topography_bases": bases, "transforms": transforms,
-            "syrup_soil_layers": syrup, "gaps": gaps,
+            "syrup_soil_layers": syrup, "display_units": units, "wind": wind, "gaps": gaps,
             "scope": "Authoring metadata only; no compilation, transport or cross-field validation. Native validation remains authoritative."}
+
+
+def initial_surface(package, path, limits):
+    """Bounded native initialization, before relaxation/voxelization.
+
+    Follow the compiler's fixed-base/regional reference ordering using its
+    owning functions. Footprint previews require a separate mask adapter.
+    """
+    from maple.case_tools.generators.topography import build_elevation_field
+    from maple.case_tools.generators import fixed_base as fb
+    g = package.config.geometry
+    if g.nx * g.ny > limits["max_preview_cells"]:
+        raise ValueError("Grid exceeds the configured native preview-cell allowance.")
+    if package.domain.present:
+        raise ValueError("Native footprint/masked terrain preview is not yet supported. Inputs remain preserved; no rectangular replacement is generated.")
+    imported = None
+    if package.topography.base == "imported":
+        from maple.case_tools.importers.field import build_imported_field
+        imported = build_imported_field(package.case_import.elevation, g, path, package.config.seed, label="import.elevation").values
+    base = None
+    if package.fixed_base.present:
+        census = fb.fixed_base_compile_owner_census(g, package.fixed_base, regional_slope=package.regional_slope, case_dir=path)
+        fb.admit_fixed_base_memory(census, context="MSL bounded authoring preview", available_memory_bytes_fn=lambda: limits["native_memory_bytes"])
+    topo = build_elevation_field(package.topography, g, package.config.seed, imported_base_m=imported)
+    thickness = topo.elevation_m
+    if package.fixed_base.present:
+        base = fb.build_fixed_base(package.fixed_base, g, package.config.seed, case_dir=path).state
+        if package.fixed_base.sediment_input == "total_surface":
+            thickness = fb.sediment_thickness_from_total_surface(thickness, base)
+        if package.regional_slope.enabled:
+            if fb.regional_fit_input_for_spec(package.regional_slope) == "total_initial_world_surface":
+                fb.initialize_regional_slope_on_world_surface(package.regional_slope, base, thickness, topo.coordinates)
+            else:
+                base = fb.initialize_regional_slope_on_base(package.regional_slope, base, topo.coordinates).selected
+        world = fb.world_surface_m(thickness, base)
+    else:
+        if package.regional_slope.enabled:
+            from maple.case_tools.generators.regional_plane import initialize_regional_slope
+            thickness = initialize_regional_slope(package.regional_slope, thickness, topo.coordinates).model_elevation_m
+        world = thickness
+    return world, base, thickness
+
+
+def plant_overlay(vegetation, limit):
+    obj = vegetation.objects
+    if obj.n_plants > limit:
+        raise ValueError("Plant overlay exceeds the configured max_generated_plants display allowance.")
+    return [dict(x_m=float(obj.center_x_m[i]), y_m=float(obj.center_y_m[i]),
+                 radius_m=float(max(obj.semi_major_m[i], obj.semi_minor_m[i])),
+                 semi_major_m=float(obj.semi_major_m[i]), semi_minor_m=float(obj.semi_minor_m[i]),
+                 orientation_deg=float(obj.orientation_deg[i]),
+                 height_m=float(obj.height_m[i])) for i in range(obj.n_plants)]
+
+
+def preview_data(package, world, base, thickness, limits, plants=()):
+    import numpy as np
+    g = package.config.geometry
+    stride = max(1, math.ceil(max(g.nx, g.ny) / limits["preview_side_samples"]))
+    cols, rows = np.arange(0, g.nx, stride), np.arange(0, g.ny, stride)
+    sample = np.ix_(rows, cols)
+    return dict(available=True, seed=safe(package.config.seed), nx=g.nx, ny=g.ny, dx_m=g.dx_m, dy_m=g.dy_m, stride=stride,
+                x_m=((cols + .5) * g.dx_m).tolist(), y_m=((rows + .5) * g.dy_m).tolist(),
+                elevation_m=world[sample].tolist(), sediment_thickness_m=thickness[sample].tolist(),
+                fixed_base_m=base.elevation_m[sample].tolist() if base else None, plants=safe(plants), soil_edges_m=[],
+                label="Native initial world surface, before relaxation/voxelization; row 0 south. Initial plant anchors are resolved only for this preview.")
+
+
+def plant_catalog(path, files, selected=None):
+    from leaf.traits import SpeciesCatalog
+    if selected:
+        return SpeciesCatalog.from_file(path / selected)
+    biological = files.get("leaf.yaml", {})
+    if biological.get("species_catalog"):
+        return SpeciesCatalog(biological["species_catalog"])
+    spec = files.get("case.yaml", {}).get("vegetation", {}).get("leaf", {}).get("species", {})
+    if spec.get("path"):
+        # Service references/staging already constrain this to source assets.
+        return SpeciesCatalog.from_file(path / spec["path"])
+    raise ValueError("Provide a native species catalog in leaf.yaml.species_catalog or select a species JSON source asset. No biological traits are supplied by MSL.")
+
+
+def plant_design(request, package, path, files):
+    import leaf
+    if not Path(leaf.__file__).resolve().is_relative_to(Path(request["sources"]["leaf"]["path"]).resolve()):
+        raise ValueError("Unexpected LEAF module origin")
+    from leaf import initialization, state
+    from maple.case_tools.importers.leaf_vegetation import leaf_domain, publish_leaf_vegetation
+    payload = request.get("payload") or {}
+    catalog = plant_catalog(path, files, payload.get("catalog_asset"))
+    limits = request["limits"]
+    if catalog.n_species > limits["max_generator_species"]:
+        raise ValueError("Catalog exceeds the visible worker max_generator_species authoring allowance. Configure that budget explicitly; no species are silently dropped.")
+    if request["operation"] == "plant_catalog":
+        return {"species": list(catalog.species_ids), "catalog_hash": catalog.hash,
+                "domain": leaf_domain(package.config.geometry).to_dict(),
+                "config": files.get("leaf.yaml", {}).get("population", {}),
+                "defaults": safe(initialization.DEFAULTS), "age_default": safe(initialization.DEFAULT_AGE_SPEC),
+                "limits": safe(initialization.DEFAULT_LIMITS), "overlap_modes": list(initialization.OVERLAP_MODES),
+                "gui_max_plants": limits["max_generated_plants"], "edge_buffer_supported": False}
+    config = payload["config"]
+    # Native domain and all scientific values are explicit. No silent resizing.
+    resolved = initialization.validate_generation_config(config, catalog)
+    if resolved["domain"].to_dict() != leaf_domain(package.config.geometry).to_dict():
+        raise ValueError("Population domain must exactly match the MAPLE grid/boundaries; reopen the generator after changing the grid.")
+    if resolved["limits"]["max_plants"] > limits["max_generated_plants"]:
+        raise ValueError("Set the visible max_plants generation limit within the worker max_generated_plants allowance.")
+    world, base, thickness = initial_surface(package, path, limits)
+    pop, report = initialization.generate_population(catalog, config, surface=None)
+    csv, companion = state.plant_files_text(pop, initial=True)
+    preview_pop = pop.copy()
+    preview_pop.resolve_establishment(world)
+    published = publish_leaf_vegetation(preview_pop, catalog, package.config.geometry, world)
+    preview = preview_data(package, world, base, thickness, limits, plant_overlay(published.vegetation, limits["max_generated_plants"]))
+    return {"config": report["generation_config"], "report": safe(report), "preview": preview,
+            "generated_text": {"plants.csv": csv, "plants.metadata.json": companion, "species.json": catalog.canonical_text()},
+            "catalog": catalog.document, "anchors": "Unresolved SURFACE in saved CSV; resolved only in the display copy. No time or growth advanced."}
 
 
 def dispatch(request):
@@ -269,7 +615,12 @@ def dispatch(request):
             manual, reason = True, "Native prescribed reduced-parameter schema validates."
         except (ValueError, TypeError) as exc:
             manual, reason = False, str(exc)
-        return {"manual_parameters": manual, "native_validation": True, "details": [reason], "module_origin": str(origin)}
+        try:
+            activation = reduced_activation_metadata()
+        except Exception as exc:
+            activation = {"available": False, "reason": f"{type(exc).__name__}: {exc}"}
+        return {"manual_parameters": manual, "native_validation": True, "details": [reason], "module_origin": str(origin),
+                "reduced_activation": activation}
     if operation == "report":
         from maple.experiment.apply_calibration import load_calibration_report
         try:
@@ -281,6 +632,8 @@ def dispatch(request):
             return {"native_supported": False, "status": "retained-unverified", "reason": str(exc)}
     path = Path(request["case_path"])
     files = {n: yaml.safe_load((path / n).read_text()) or {} for n in ("case.yaml", "model.yaml", "wind.yaml", "water.yaml", "leaf.yaml") if (path / n).exists()}
+    if operation in ("plant_catalog", "plant_generate"):
+        return plant_design(request, resolve_case_package(path), path, files)
     if operation in ("calibration_preview", "calibration_apply"):
         from maple.experiment.apply_calibration import apply_calibration
         try:
@@ -377,21 +730,14 @@ def dispatch(request):
     if g.nx * g.ny > limits["max_preview_cells"]:
         return {"available": False, "reason": "Grid exceeds the configured native preview-cell allowance. Raise the worker preview budget explicitly or import a bounded case.", "findings": findings}
     try:
-        from maple.case_tools.generators.topography import build_elevation_field
-        imported = None
-        if package.topography.base == "imported":
-            from maple.case_tools.importers.field import build_imported_field
-            imported = build_imported_field(package.case_import.elevation, g, path, package.config.seed, label="import.elevation").values
-        terrain = build_elevation_field(package.topography, g, package.config.seed, imported_base_m=imported).elevation_m
-        stride = max(1, math.ceil(max(g.nx, g.ny) / limits["preview_side_samples"]))
-        cols, rows = np.arange(0, g.nx, stride), np.arange(0, g.ny, stride)
+        terrain, base, thickness = initial_surface(package, path, limits)
         plants = vegetation.get("plants", []) if mode != "maple_syrup" else []
-        # The seed the native resolver actually used for these submitted files.
-        return {"available": True, "seed": safe(package.config.seed), "nx": g.nx, "ny": g.ny, "dx_m": g.dx_m, "dy_m": g.dy_m, "stride": stride,
-                "x_m": ((cols + .5) * g.dx_m).tolist(), "y_m": ((rows + .5) * g.dy_m).tolist(),
-                "elevation_m": terrain[np.ix_(rows, cols)].tolist(), "plants": safe(plants),
-                "soil_edges_m": safe(layers.depth_edges_m) if layers else [],
-                "label": "Native initial terrain; sampled for display, row 0 south. Plant overlay shows explicitly authored objects only.", "findings": findings}
+        if vegetation.get("leaf") and mode != "maple_syrup":
+            from maple.case_tools.importers.leaf_vegetation import build_leaf_case_vegetation
+            plants = plant_overlay(build_leaf_case_vegetation(package.vegetation.leaf, g, path, current_surface=terrain).vegetation, limits["max_generated_plants"])
+        preview = preview_data(package, terrain, base, thickness, limits, plants)
+        preview.update(soil_edges_m=safe(layers.depth_edges_m) if layers else [], findings=findings)
+        return preview
     except Exception as exc:
         return {"available": False, "reason": str(exc), "findings": findings}
 

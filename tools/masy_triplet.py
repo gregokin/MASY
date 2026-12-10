@@ -29,11 +29,11 @@ def main(argv):
     p.add_argument("--qualification", required=True)
     p.add_argument("--qualification-sha256", required=True)
     p.add_argument("--destination", required=True)
-    p.add_argument("--runtime", choices=("cpu", "cuda", "terrain-cuda", "current-terrain-cuda", "manual-terrain-cuda"), default="cpu")
+    p.add_argument("--runtime", choices=("cpu", "cuda", "terrain-cuda", "current-terrain-cuda", "manual-terrain-cuda", "latest-terrain-cuda"), default="cpu")
     p = sub.add_parser("verify", allow_abbrev=False)
     p.add_argument("--lock", required=True)
     p.add_argument("--lock-sha256", required=True)
-    p.add_argument("--runtime", choices=("cpu", "cuda", "terrain-cuda", "current-terrain-cuda", "manual-terrain-cuda"), default="cpu")
+    p.add_argument("--runtime", choices=("cpu", "cuda", "terrain-cuda", "current-terrain-cuda", "manual-terrain-cuda", "latest-terrain-cuda"), default="cpu")
     p = sub.add_parser("run-terrain", allow_abbrev=False)
     p.add_argument("--lock", required=True)
     p.add_argument("--lock-sha256", required=True)
@@ -42,7 +42,7 @@ def main(argv):
     p.add_argument("--output", required=True)
     p.add_argument("--run-dir", required=True)
     p.add_argument("--record-movies", action="store_true")
-    for command in ("run-current-paired", "run-manual-paired"):
+    for command in ("run-current-paired", "run-manual-paired", "run-latest-paired", "run-latest-wtw", "run-latest-shallow-wtw"):
         p = sub.add_parser(command, allow_abbrev=False)
         for flag in ("lock", "lock-sha256", "inputs", "inputs-sha256", "output", "run-dir"):
             p.add_argument("--" + flag, required=True)
@@ -52,7 +52,9 @@ def main(argv):
             p.add_argument("--" + flag, action="store_true")
     args = parser.parse_args(argv)
     try:
-        if args.command == "run-manual-paired" or getattr(args, "runtime", None) == "manual-terrain-cuda":
+        if args.command in ("run-latest-paired", "run-latest-wtw", "run-latest-shallow-wtw") or getattr(args, "runtime", None) == "latest-terrain-cuda":
+            from masy import triplet_latest_terrain_runtime as selected
+        elif args.command == "run-manual-paired" or getattr(args, "runtime", None) == "manual-terrain-cuda":
             from masy import triplet_manual_terrain_runtime as selected
         elif args.command == "run-current-paired" or getattr(args, "runtime", None) == "current-terrain-cuda":
             from masy import triplet_current_terrain_runtime as selected
@@ -70,7 +72,7 @@ def main(argv):
                       "native_runtime_checked": False, "model_executed": False}
         else:
             extra = []
-            if args.command in ("run-current-paired", "run-manual-paired"):
+            if args.command in ("run-current-paired", "run-manual-paired", "run-latest-paired", "run-latest-wtw", "run-latest-shallow-wtw"):
                 for flag in ("restart_from", "restart_sha256", "checkpoint_dir"):
                     if getattr(args, flag) is not None:
                         extra.extend(("--" + flag.replace("_", "-"), getattr(args, flag)))
@@ -79,7 +81,10 @@ def main(argv):
                         extra.append("--" + flag.replace("_", "-"))
             spec = selected.bootstrap_spec(args.lock, expected_sha256=args.lock_sha256,
                 run_dir=args.run_dir, entrypoint=({"run-current-paired": "masy.paired_current_runner:main",
-                    "run-manual-paired": "masy.paired_manual_runner:main"}.get(args.command, "masy.terrain_runner:main")),
+                    "run-manual-paired": "masy.paired_manual_runner:main",
+                    "run-latest-paired": "masy.paired_latest_runner:main",
+                    "run-latest-wtw": "masy.paired_latest_runner:main_wtw",
+                    "run-latest-shallow-wtw": "masy.paired_latest_runner:main_shallow"}.get(args.command, "masy.terrain_runner:main")),
                 argv=("--inputs", args.inputs, "--inputs-sha256", args.inputs_sha256,
                       "--output", args.output, "--run-dir", args.run_dir)
                      + (("--record-movies",) if getattr(args, "record_movies", False) else ()) + tuple(extra))

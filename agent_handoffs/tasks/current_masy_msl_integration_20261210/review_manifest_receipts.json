@@ -1,0 +1,20 @@
+{
+  "maple01": {
+    "manifest_sha256": "45ed48ac9ef50c80765d14129605c002061504757057b07cd3f8caa7d0b16791",
+    "file_count": 1258,
+    "full_manifest_retained_locally": true,
+    "actual_payloads_submitted": false
+  },
+  "integration01": {
+    "manifest_sha256": "a9727cbb70bbc8c95d82191b4810d9be45e0f66875ee8ea790572372d655bc58",
+    "file_count": 2558,
+    "full_manifest_retained_locally": true,
+    "actual_payloads_submitted": false
+  },
+  "integration02": {
+    "manifest_sha256": "2776e71b458648f713c700592cb2ff521f6f692f082a0f975d27e0defc02c224",
+    "file_count": 2562,
+    "full_manifest_retained_locally": true,
+    "actual_payloads_submitted": false
+  }
+}

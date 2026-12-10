@@ -1,0 +1,17 @@
+# Actual integration verification
+
+Only existing MAPLE CPU/CuPy environments; no install/build/envchange. Original library/models/sourceguards unchanged. Source-only reviews exclude all actual datasets, arrays, NPZ/Zarr, logs/screenshots; local artifacts remain in *_LOCAL_ONLY/ and verification/.
+
+- MAPLE focused native interactions:44passed5.20s, both activation policies at real commit/dry separation and newblock/restart tests.
+- BroadCPU01collection:2missing ignored splashprobe sources. CPU02/03sandbox asyncZarr hang; independently reproduced by2x2write and passes0.01s with hostpermission. Own test PIDs only interrupted, no model signal. CPU04hostbounded1800s1145pass1101skip420deselected18fail; same18fail on clean committed72ea6e4, no introduced regression established. Exact logs retained. Full suite/ruff not green; Ruff408findings recorded separately.
+- MASY baseline integration parsers/accounting/restart:78passed193subtests2.87s after explicit native source imports. Initial4ModuleNotFound failures were environment/source-path setup, preserved.
+- New explicit latest selector/input/state guards:5passed8subtests1.07s.
+- SYRUP net-water-loss arithmetic reference CPU:31passed/7CUDA skipped2.27s.
+- Genuine owning new native source descriptor verified/rechecked against official MAPLE bundle and exactSYRUP packageea722e18..., native_source_profile_check01.json. Source bundle built via owning exporter/materializer, reused distribution only after staticpyproject/existingmaterialization match, no wheel/install.
+- GUI M1legacybinding:4failing regressions against frozenintegration01,14.10s; fix and affectedcases46passed31subtests77.78s.
+- GUIcontrols02:94pass75subtests2parent-importcache skips; corrected tests to isolate/delete temporary native module caches. FullGUI03:143pass94subtests5subcase failures due same expiredSYRUP import cache in latestruntime tests; all affectedGUI/native/latest44pass20subtests64.81s after shared3namespace import isolation. No productsourcebug hidden or sourceguard disabled. ActualHTTP/Node/native authoring included; finalsource same as accepted packet except3UIannotation/read-only-YAML nodes.
+- GPUtest01source-owned CPU/CUDA/handoff/codec38pass11.94s. Root mistakenly allowed this dependent test after strictcompute-query preflight failed; alreadyfinishedbeforestop,no signal/no production action. NOTexclusiveallocationqualification. Actualpid216382laterresolved asGPU0-bound despiteWSLquerylistingalladapters. Gate fixed: singleconditional supervisor,2idle checks, exactUUID1, processvisibilityresolution, boundedchild.
+- Correct guarded fresh16x8synthetic5cm current-source initialization passedexit0/reaped onGPU1, physicalUUIDGPU-b02858c1-29c3-9ea9-33b1-831c33f8cf75; verified actualproductiondefaultblock policy. Nativefreshgenesismanifest c83c2189...; no physicalevents/oldstate reuse. NewshortWTW inputspreserve/remove preparedfromthatfreshgenesis, strictGUI/runtimepolicy hashes agree. Local refs/logs separate from source/publication.
+- RealEdge/Nodebrowser checks in verification/browser_current0*. Initialharnessissues(tablabel/dialogselector/debouncewait) preserved/corrected, no productbug; current04-05exercise newactualnative policies/legacyreattach/strictcoupling save/reopen. Finalactualresult mustbe read before rollout.
+
+Native lockedcurrent-profile cold verification, shortwind-water-wind and freshcheckpointcontinuation remain next gates. No production fullcase/rerun or oldcheckpointmigration is authorized.

@@ -1,0 +1,15 @@
+{
+  "utc": "2026-12-10T21:57:34.512138+00:00",
+  "source_review_verdict": "ACCEPT",
+  "session": "6fd0071d-43af-4ab6-aae7-d112998ebe5e",
+  "maple_commit": "2ff2477f558df85ca74cc347a3cd52bb1caf039f",
+  "syrup_commit": "0cc4cec81a843acaffc311e69e26dfbdddbdf64a",
+  "product_source_matches_review": true,
+  "scope": "source freeze for immutable cold-runtime qualification; final rollout requires browser/locked native checks",
+  "old_sources_and_jobs_preserved": true,
+  "production_rerun_authorized": false,
+  "post_review_presentation_only": {
+    "file": "src/masy/gui/static/app.js",
+    "change": "3 UI nodes: explanatory latest-command applicability and requested optional read-only coupling.yaml view. Text-content rendering, no mutation/physics change. Root inspected; browser check pending."
+  }
+}
