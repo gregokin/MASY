@@ -32,6 +32,7 @@ WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.wtw.v1"
 SHALLOW_WTW_PROFILE = "masy.paired_shallow_wtw_runner.cuda.v1"
 SHALLOW_WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wtw.v1"
 SHALLOW_WIND_LOSS_WTW_PROFILE = "masy.paired_shallow_wind_loss_wtw_runner.cuda.v1"
+TINY_SOIL_WIND_LOSS_WTW_PROFILE = "masy.paired_tiny_soil_wind_loss_wtw_runner.cuda.v1"
 SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wind_loss_wtw.v1"
 WTW_SEQUENCE_SCHEMA = "masy.bare_wind_water_wind_sequence.v1"
 _WTW_ROWS = (("wind_1", "wind", "wind_1.yaml"), ("water_1", "water", ""), ("wind_2", "wind", "wind_2.yaml"))
@@ -46,6 +47,11 @@ _ENVELOPE_KEYS = frozenset({"schema", "identity", "native", "receipts", "next_ev
 
 class RestartError(ValueError):
     pass
+
+
+def wind_loss_profile(profile):
+    """The closed original and explicit numerical-source wind-loss families."""
+    return profile in (SHALLOW_WIND_LOSS_WTW_PROFILE, TINY_SOIL_WIND_LOSS_WTW_PROFILE)
 
 
 def _require(ok, message):
@@ -193,23 +199,24 @@ def schedule_events(value):
     sequence = setup.get("sequence")
     listed = sequence.get("events") if type(sequence) is dict else None
     families = ((WTW_PROFILE, WTW_INPUT_SCHEMA), (SHALLOW_WTW_PROFILE, SHALLOW_WTW_INPUT_SCHEMA),
-                (SHALLOW_WIND_LOSS_WTW_PROFILE, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA))
+                (SHALLOW_WIND_LOSS_WTW_PROFILE, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA),
+                (TINY_SOIL_WIND_LOSS_WTW_PROFILE, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA))
     selected_family = (identity.get("profile"), identity.get("input_schema"))
     markers = (identity.get("profile") in tuple(p for p, _ in families),
                identity.get("input_schema") in tuple(s for _, s in families),
                identity.get("sequence_schema") == WTW_SEQUENCE_SCHEMA,
                type(sequence) is dict and sequence.get("schema") == WTW_SEQUENCE_SCHEMA)
-    if identity.get("profile") != SHALLOW_WIND_LOSS_WTW_PROFILE:
+    if not wind_loss_profile(identity.get("profile")):
         _require(not (_WIND_POLICY_KEYS & identity.keys()), "wind soil-water policy belongs only to its explicit restart family")
     if not any(markers):
         return _EVENTS
     _require(all(markers), "three-event restart profile/schema markers are incomplete or mixed")
     _require(selected_family in families, "three-event soil profile and input schema do not match")
-    if selected_family[0] in (SHALLOW_WTW_PROFILE, SHALLOW_WIND_LOSS_WTW_PROFILE):
+    if selected_family[0] == SHALLOW_WTW_PROFILE or wind_loss_profile(selected_family[0]):
         from masy.paired_terrain_runner import SHALLOW_SOIL_CONTROLS
         _require(identity.get("soil_policy") == SHALLOW_SOIL_CONTROLS,
                  "shallow-soil restart does not bind the approved native soil policy")
-    if selected_family[0] == SHALLOW_WIND_LOSS_WTW_PROFILE:
+    if wind_loss_profile(selected_family[0]):
         from masy.paired_terrain_runner import wind_soil_water_policy_record, PairedRunError
         try:
             record = wind_soil_water_policy_record(identity.get("wind_soil_water_policy"))
@@ -220,6 +227,9 @@ def schedule_events(value):
                  "wind soil-water restart policy record/hash differs")
         _require(all(setup.get(key) == identity.get(key) for key in _WIND_POLICY_KEYS),
                  "restart setup and identity name different wind soil-water policies")
+        if selected_family[0] == TINY_SOIL_WIND_LOSS_WTW_PROFILE:
+            _require(identity.get("numerical_source_migration_purpose") in ("production", "qualification"),
+                     "numerical-source profile requires an explicit bound execution purpose")
     _require(type(listed) is list and listed == [dict(event_id=a, event_type=b, event_file=c) for a, b, c in _WTW_ROWS],
              "three-event restart schedule is not exactly wind_1, water_1, wind_2")
     _require(identity.get("sequence_sha256") == digest(canonical(sequence)),
@@ -248,7 +258,7 @@ def validate_envelope(value):
     cursor = value["next_event_index"]
     _require(type(cursor) is int and 0 <= cursor <= len(events), "invalid restart cursor")
     state = value["state"]
-    wind_loss = type(value["identity"]) is dict and value["identity"].get("profile") == SHALLOW_WIND_LOSS_WTW_PROFILE
+    wind_loss = type(value["identity"]) is dict and wind_loss_profile(value["identity"].get("profile"))
     keys = _STATE_KEYS | {_WIND_LOSS_KEY} if wind_loss else _STATE_KEYS
     _require(type(state) is dict and set(state) == keys, "invalid restart accounting layout")
     if wind_loss:
@@ -316,7 +326,7 @@ def read_restart(path, expected_sha256, *, expected_identity=None):
                            MAX_RECEIPTS_BYTES)
     _require(type(receipts) is dict and set(receipts) == {"schema", "occurrences", "winds", "closures", "closure_history"}
              and receipts["schema"] == RECEIPTS_SCHEMA, "restart receipt layout differs")
-    if value["identity"].get("profile") == SHALLOW_WIND_LOSS_WTW_PROFILE:
+    if wind_loss_profile(value["identity"].get("profile")):
         mode = value["identity"]["wind_soil_water_policy"]
         saved_ledger = {_WIND_LOSS_KEY: value["state"][_WIND_LOSS_KEY]} if mode == "remove_net_erosion" else {}
         audit_wind_erosion_loss(saved_ledger, mode, receipts["winds"], value["state"]["accepted"])
@@ -378,7 +388,7 @@ def save_restart(run, root, *, next_event_index, initial_inventory, setup):
         epoch=getattr(run, "restart_epoch", {"kind": "original", "prefix_accounting_complete": True})))
     _require(type(next_event_index) is int and 0 <= next_event_index <= len(events),
              "checkpoint cursor is outside the schedule")
-    wind_loss = run.restart_identity.get("profile") == SHALLOW_WIND_LOSS_WTW_PROFILE
+    wind_loss = wind_loss_profile(run.restart_identity.get("profile"))
     if wind_loss:
         mode = run.restart_identity["wind_soil_water_policy"]
         check_wind_policy_context(run.wind_context, mode)
@@ -386,10 +396,14 @@ def save_restart(run, root, *, next_event_index, initial_inventory, setup):
     label = "initial" if next_event_index == 0 else events[next_event_index - 1]
     name = f"after_{next_event_index:02d}_{label}"
     closure_history = list(getattr(run, "closure_history", ()))
-    saved = native.save_accepted_boundary_checkpoint_cuda(root / (name + ".native"), run.lineage,
-        run.checkpoint_factory, run.restart_identity, original_topology=run.original_topology,
-        wind_context=run.wind_context, closure_history=closure_history, terrain_source=run.terrain_source,
-        **run.quota())
+    if getattr(run, "prepared_migration_checkpoint", None) is None:
+        saved = native.save_accepted_boundary_checkpoint_cuda(root / (name + ".native"), run.lineage,
+            run.checkpoint_factory, run.restart_identity, original_topology=run.original_topology,
+            wind_context=run.wind_context, closure_history=closure_history, terrain_source=run.terrain_source,
+            **run.quota())
+    else:
+        from masy.paired_source_migration import consume_prepared_checkpoint
+        saved = consume_prepared_checkpoint(run, root / (name + ".native"), next_event_index)
     receipts = dict(schema=RECEIPTS_SCHEMA, occurrences=run.occurrences, winds=run.winds,
                     closures=run.closures, closure_history=closure_history)
     receipt_ref = publish_record(root / (name + ".receipts.json"), receipts, MAX_RECEIPTS_BYTES)
@@ -420,12 +434,18 @@ def restore_restart(run, envelope, receipts, native_directory):
         run.restart_identity, envelope["native"]["manifest_sha256"], original_topology=run.original_topology,
         bed_context=run.context, terrain_source=run.terrain_source, expected_device_id=run.policy.device_id,
         **run.quota())
+    return _install_loaded_restart(run, envelope, receipts, loaded)
+
+
+def _install_loaded_restart(run, envelope, receipts, loaded):
+    """Install accounting only after an owning native load/migration succeeded."""
+    _require(canonical(envelope["identity"]) == canonical(run.restart_identity), "restart identity differs")
     lineage, head = _field(loaded, "lineage"), _field(loaded, "head")
     _require(lineage.head is head and head.role == "boundary"
              and float(head.t_s).hex() == envelope["head"]["time_s_hex"]
              and head.routing[0].topology_sha256 == envelope["head"]["topology_sha256"],
              "restored native boundary differs from wrapper envelope")
-    if envelope["identity"].get("profile") == SHALLOW_WIND_LOSS_WTW_PROFILE:
+    if wind_loss_profile(envelope["identity"].get("profile")):
         mode = envelope["identity"]["wind_soil_water_policy"]
         check_wind_policy_context(_field(loaded, "wind_context"), mode)
         loss = audit_wind_erosion_loss(head.ledger, mode, receipts["winds"], envelope["state"]["accepted"])

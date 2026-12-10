@@ -1377,7 +1377,7 @@ def _prepare(run):
         memory_budget_bytes=policy.max_device_bytes, host_available_bytes_fn=policy.host_available_bytes_fn,
         host_reserve_bytes=policy.host_reserve_bytes, host_memory_budget_bytes=policy.max_host_bytes)
     owner = None
-    if args.restart_from is None and args.legacy_wind2_evidence is None:
+    if args.restart_from is None and args.legacy_wind2_evidence is None and getattr(args, "migration", None) is None:
         owner = nfs.initialize_native_floating_soil(nfs.NativeBed(bed.voxel_column, bed.active_layer, g, context.grain_classes,
             context.mass_resolution_kg, mask), config, initial_relative_saturation=0.25, **quota)
         run.validate_initial_soil_depth(owner, mask)
@@ -1434,6 +1434,9 @@ def _prepare(run):
             record = wind_soil_water_policy_record(mode)
             run.restart_identity.update(wind_soil_water_policy=mode, wind_soil_water_policy_record=record,
                 wind_soil_water_policy_sha256=digest(canonical(record)))
+    extra_identity = getattr(run, "restart_identity_fields", None)
+    if extra_identity is not None:
+        run.restart_identity.update(extra_identity())
 
     run.handoff_limits = wh.WindHandoffLimits(max_cells=MAX_CELLS, max_voxels=MAX_VOXELS, max_classes=1,
         max_batch_cells=BATCH_CELLS, max_scan_bytes=MAX_DEVICE_BYTES, max_candidate_bytes=MAX_DEVICE_BYTES,
@@ -1444,7 +1447,11 @@ def _prepare(run):
     run.sediment_export_exact = [Fraction(0)]
     run.wind_export_exact, run.wind_input_exact = [Fraction(0)], [Fraction(0)]
     restored_setup = None
-    if args.restart_from is not None:
+    if getattr(args, "migration", None) is not None:
+        from masy.paired_source_migration import prepare_migration
+        boundary, envelope, restored_setup = prepare_migration(run)
+        initial_inventory = np.array([float.fromhex(v) for v in envelope["initial_inventory_hex"]])
+    elif args.restart_from is not None:
         from masy.paired_restart import check_schedule, read_restart, restore_restart
         envelope, receipts, child = read_restart(args.restart_from, args.restart_sha256,
                                                 expected_identity=run.restart_identity)
@@ -1518,8 +1525,17 @@ def _prepare(run):
     if manifest["schema"] == SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA:
         setup.update(run.profile_record())
     if restored_setup is not None:
+        if getattr(args, "migration", None) is not None:
+            # Keep original-source observations in the explicit chain while
+            # naming the new source/device used by the actual continuation.
+            chain = restored_setup["source_migration"]
+            chain["old_wind_executor_identity_sha256"] = restored_setup["wind_executor_identity_sha256"]
+            chain["continuation_wind_executor_identity_sha256"] = setup["wind_executor_identity_sha256"]
+            chain["old_policy"] = restored_setup["policy"]
+            restored_setup = {**restored_setup, "wind_executor_identity_sha256": setup["wind_executor_identity_sha256"],
+                              "policy": setup["policy"]}
         setup = restored_setup
-    if args.restart_from is not None or args.legacy_wind2_evidence is not None:
+    if args.restart_from is not None or args.legacy_wind2_evidence is not None or getattr(args, "migration", None) is not None:
         setup = {**setup, "restart_epoch": run.restart_epoch, "resumed_native_time_s_hex": float(boundary.t_s).hex(),
                  "next_event_index": run.next_event_index, "earlier_events_reexecuted": False}
         if args.legacy_wind2_evidence is not None:
@@ -1562,7 +1578,13 @@ def _main(argv, *, runtime, runtime_type, run_type=_Run, hydraulic_limiter_defau
     parser.add_argument("--legacy-wind2-evidence-sha256")
     parser.add_argument("--checkpoint-only", action="store_true",
                         help="publish and verify the initial/restored boundary, then stop before any event")
+    configure_parser = getattr(run_type, "configure_parser", None)
+    if configure_parser is not None:
+        configure_parser(parser)
     args = parser.parse_args(argv)
+    validate_arguments = getattr(run_type, "validate_arguments", None)
+    if validate_arguments is not None:
+        validate_arguments(args)
     if hydraulic_limiter_default is None:
         if args.hydraulic_limiter is not None:
             parser.error("the current profile takes all hydraulic parameters from its input manifest")
@@ -1586,6 +1608,9 @@ def _main(argv, *, runtime, runtime_type, run_type=_Run, hydraulic_limiter_defau
     selected = run_type.validate_inputs(args.inputs, args.inputs_sha256)
     facts = runtime.record()
     runtime.recheck()
+    validate_live = getattr(run_type, "validate_live", None)
+    if validate_live is not None:
+        validate_live(facts, args)
     out = Path(args.output)
     out.mkdir(exist_ok=False)
     run = run_type(out, args, facts, runtime)
@@ -1616,6 +1641,27 @@ def _execute(run, run_dir):
     run.progress()
     setup, initial_inventory = _prepare(run)
     _write_json(out / "setup.json", setup)
+
+    if getattr(args, "migration", None) is not None:
+        # Source conversion is metadata/cold capture only: no diagnostic frame
+        # or counter is appended before the unchanged accepted prefix is sealed.
+        if not args.checkpoint_only:
+            raise PairedRunError("migration", "migration must stop before every event")
+        from masy.paired_restart import save_restart
+        run.check_boundary(run.lineage.head)
+        run.recheck_sources()
+        ref = save_restart(run, run.checkpoint_dir, next_event_index=run.next_event_index,
+                           initial_inventory=initial_inventory, setup=setup)
+        _write_json(out / "last_checkpoint.json", ref)
+        run.recheck_sources()
+        run.stage = "checkpoint_only"
+        run.progress()
+        _write_json(out / "checkpoint_only.json", dict(source_lock_sha256=facts["lock_sha256"],
+            time_s_hex=float(run.lineage.head.t_s).hex(), next_event_index=run.next_event_index,
+            next_event=run.sequence["events"][run.next_event_index]["event_id"],
+            physical_event_executed=False, diagnostic_frame_appended=False, checkpoint=ref,
+            epoch=run.restart_epoch, source_migration=setup["source_migration"]))
+        return 0
 
     run.stage = "movie"
     run.movie = SurfaceHistory(out / "surface_history_LOCAL_ONLY", run.mask, float(run.context.geometry.dx_m),
