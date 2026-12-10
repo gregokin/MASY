@@ -1,0 +1,67 @@
+{
+  "accepted": false,
+  "status": "ROOT_ACCEPTANCE_AND_CLOSED_SOURCE_REVIEW_PENDING",
+  "unresolved_blocking_findings": null,
+  "command": [
+    "/home/okin/MAPLE/.venv/bin/python",
+    "-I",
+    "-B",
+    "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/render_null_history.py",
+    "--plan",
+    "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/plan_01_LOCAL_ONLY.json",
+    "--plan-sha256",
+    "25ead572d7d364d73b9404ee0d1617f2e04c73d428bcd085b93e0a2856455412"
+  ],
+  "references": [
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/render_null_history.py",
+      "sha256": "21c1e86cf626e420886ca041e46b043187453f3334778035fbd367f31a235311"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/run_render.py",
+      "sha256": "13db26845e3d2ed91b51a3d261639fd49b1aa91194f2a35aa0540d0929383aa4"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/test_render_null_history.py",
+      "sha256": "556a9dbfe232f9267f45d651539aa96c7ba50728de0b38be1d6b3af3d5e5a16d"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/source_freeze_01.json",
+      "sha256": "d51a0f3b73140bb14639e1331f3108d2035685a5cc8f768b541b43a5807d0914"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/plan_01_LOCAL_ONLY.json",
+      "sha256": "25ead572d7d364d73b9404ee0d1617f2e04c73d428bcd085b93e0a2856455412"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/metadata_preflight_LOCAL_ONLY.json",
+      "sha256": "a2c5dffd8fa518d128e786338042f98ca903ed955619a22d3ef7135b21e5ebc8"
+    }
+  ],
+  "pending_review": {
+    "session_id": "a528bc7f-522c-4681-8c21-c9ff92d75282",
+    "launch": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/review02_launch.json",
+    "stdout": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/review02_stdout.json"
+  },
+  "cpu_only": true,
+  "model_actions": 0,
+  "fresh_output": "/home/okin/MASY/agent_handoffs/tasks/tripled_rain_pair_20261207/null_1080/movies_01_LOCAL_ONLY",
+  "expected_saved_frames": 220,
+  "expected_video_count": 6,
+  "per_video_frame_counts": [
+    220,
+    220,
+    220,
+    220,
+    220,
+    450
+  ],
+  "limits": {
+    "cpu_soft_s": 900,
+    "cpu_hard_s": 910,
+    "wall_s": 1200,
+    "nice": 10,
+    "ffmpeg_threads": 1
+  },
+  "source_only_scope": true
+}

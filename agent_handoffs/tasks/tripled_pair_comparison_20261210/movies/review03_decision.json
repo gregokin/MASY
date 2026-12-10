@@ -1,0 +1,14 @@
+{
+  "decision": "ACCEPT",
+  "findings": [],
+  "limits": [
+    "Source-only review with Read/Glob/Grep. Nothing was executed, the tests were not run, and no proof, result, history, plan, log or media was inspected. Acceptance here is not rendering success; no renderer, model or GPU launch was performed or authorized.",
+    "Prior MEDIUM finding is resolved. In render_null_history_02.py, event_label (143-147) displays native wind_1/wind_2 as 'null_1 (zero wind)'/'null_2 (zero wind)', and phase_label (150-153) displays a native 'wind*' phase as 'null*' only for those two events. Captions for initial, final, water and boundary rows are unchanged.",
+    "Diff against the preserved render_null_history.py, by full read of both files, is exactly: the event_label body, the new phase_label, and the two caption call sites (282, 284). Constants, plan/proof/reaping/native gates, validate_rows, uniform_mapping, frame, plotting, writer arguments, os.link publication, the end-of-run recheck and the receipt are textually identical.",
+    "Provenance stays raw: the uniform mapping and the per-row sequence (167-170, 259-260) still carry the native event_id, and the receipt mapping is written from them. The label helpers are pure and return new strings.",
+    "The new test (93-111) runs both helpers over all 220 fixture rows and all 450 uniform items and asserts rows and mapping are unmutated; by reading, it should pass. It tests the helpers, not the composed caption strings inside main(), which remain untested along with os.link publication and the supervisor.",
+    "phase_label assumes a string phase on wind_1/wind_2 rows; a non-string would raise mid-render and fail closed, leaving partials. Real native phase names are unseen, so the on-screen wording and title fit should be confirmed from the preview PNGs. With the fixture's names, the longest single-panel title fits by estimate.",
+    "run_render.py is byte-for-line the same as the copy reviewed before, and the codec reference was not re-read in full. Earlier inherited caveats still apply: per-process CPU limit, no group kill when the renderer exits on its own, 'initial landscape' fallback for non-final rows with no event id, next-event label at an exact boundary clock, and path constants that require running from the movies/ directory.",
+    "The plan must pin render_null_history_02.py by its resolved path and hash (load_plan line 80); that plan and the acceptance file were not submitted and stay with Root."
+  ]
+}

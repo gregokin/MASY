@@ -1,0 +1,11 @@
+{
+  "utc": "2026-12-10T07:04:17.076485+00:00",
+  "baseline_sources": {
+    "/home/okin/MASY/agent_handoffs/tasks/tripled_wind_movies_20261209/render_history_02.py": "b6d6f5f344f4c7137b4c740b0aa1df9769ff2f734a33759dbb93ac1c25a65a57",
+    "/home/okin/MASY/agent_handoffs/tasks/tripled_wind_movies_20261209/run_render.py": "13db26845e3d2ed91b51a3d261639fd49b1aa91194f2a35aa0540d0929383aa4",
+    "/home/okin/MASY/agent_handoffs/tasks/tripled_wind_movies_20261209/reference/sequential_movies.py": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a"
+  },
+  "scope": "CPU-only display of one authenticated complete null1080 native history; no model, GPU, interpolation or other case writes",
+  "owned_subtree": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies",
+  "fresh_output": "/home/okin/MASY/agent_handoffs/tasks/tripled_rain_pair_20261207/null_1080/movies_01_LOCAL_ONLY"
+}

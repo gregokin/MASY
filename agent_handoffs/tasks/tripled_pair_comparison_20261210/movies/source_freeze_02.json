@@ -1,0 +1,32 @@
+{
+  "utc": "2026-12-10T07:13:27.364812+00:00",
+  "source_only": true,
+  "saved_simulation_payloads": false,
+  "corrected_finding": "review02 MEDIUM null labels",
+  "files": {
+    "render_null_history_02.py": {
+      "sha256": "59f24a3c128ef008e99b6f184fdd0c1ac529a4b3d5e94b6c2b08b36e577dcc36",
+      "bytes": 19786
+    },
+    "render_null_history.py": {
+      "sha256": "21c1e86cf626e420886ca041e46b043187453f3334778035fbd367f31a235311",
+      "bytes": 19380
+    },
+    "test_render_null_history_02.py": {
+      "sha256": "455f78ed0eb0e230c5ed0497fb518e4b4b89c5ede49ca5c8b45fd79d790cfb22",
+      "bytes": 12928
+    },
+    "run_render.py": {
+      "sha256": "13db26845e3d2ed91b51a3d261639fd49b1aa91194f2a35aa0540d0929383aa4",
+      "bytes": 3765
+    },
+    "reference/sequential_movies.py": {
+      "sha256": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a",
+      "bytes": 8215
+    },
+    "current_prompt.md": {
+      "sha256": "77145f658396c7e9b0d31eb3f03b10b69da6d7d3c06d4fbab02cb783e406a429",
+      "bytes": 2533
+    }
+  }
+}

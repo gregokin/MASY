@@ -1,0 +1,37 @@
+{
+  "utc": "2026-12-10T07:09:42.693489+00:00",
+  "scope": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/review01_source",
+  "files": {
+    "current_prompt.md": {
+      "sha256": "77145f658396c7e9b0d31eb3f03b10b69da6d7d3c06d4fbab02cb783e406a429",
+      "bytes": 2533
+    },
+    "reference/accepted_wind_render_history_02.py": {
+      "sha256": "b6d6f5f344f4c7137b4c740b0aa1df9769ff2f734a33759dbb93ac1c25a65a57",
+      "bytes": 19095
+    },
+    "reference/sequential_movies.py": {
+      "sha256": "6c64a07c597624e53babf120fe935ae2c2af4033d0b89b295b4aab60ec0ee08a",
+      "bytes": 8215
+    },
+    "render_null_history.py": {
+      "sha256": "21c1e86cf626e420886ca041e46b043187453f3334778035fbd367f31a235311",
+      "bytes": 19380
+    },
+    "run_render.py": {
+      "sha256": "13db26845e3d2ed91b51a3d261639fd49b1aa91194f2a35aa0540d0929383aa4",
+      "bytes": 3765
+    },
+    "test_render_null_history.py": {
+      "sha256": "556a9dbfe232f9267f45d651539aa96c7ba50728de0b38be1d6b3af3d5e5a16d",
+      "bytes": 11622
+    }
+  },
+  "prompt_sha256": "34dd77910f9d5d821b7e3c9162f751e5f559aa3e91c4b8069c440234843801e7",
+  "allowed_tools": [
+    "Read",
+    "Glob",
+    "Grep"
+  ],
+  "saved_simulation_payloads": false
+}

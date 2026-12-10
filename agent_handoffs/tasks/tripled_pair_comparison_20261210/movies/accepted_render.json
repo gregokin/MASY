@@ -1,0 +1,100 @@
+{
+  "accepted": true,
+  "status": "ACCEPTED_FOR_BOUNDED_CPU_RENDER_ONLY",
+  "unresolved_blocking_findings": [],
+  "command": [
+    "/home/okin/MAPLE/.venv/bin/python",
+    "-I",
+    "-B",
+    "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/render_null_history_02.py",
+    "--plan",
+    "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/plan_02_LOCAL_ONLY.json",
+    "--plan-sha256",
+    "603a8f75a6bbf219a1b78e917bfc8ce3cc62b79d9f3d2cc2717fedf112981491"
+  ],
+  "references": [
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/render_null_history_02.py",
+      "sha256": "59f24a3c128ef008e99b6f184fdd0c1ac529a4b3d5e94b6c2b08b36e577dcc36"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/run_render.py",
+      "sha256": "13db26845e3d2ed91b51a3d261639fd49b1aa91194f2a35aa0540d0929383aa4"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/test_render_null_history_02.py",
+      "sha256": "455f78ed0eb0e230c5ed0497fb518e4b4b89c5ede49ca5c8b45fd79d790cfb22"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/source_freeze_02.json",
+      "sha256": "e277c1a4385e7712ee34fed1cbf5f190f35827bf94c74f2f35325aa0e876e7f7"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/plan_02_LOCAL_ONLY.json",
+      "sha256": "603a8f75a6bbf219a1b78e917bfc8ce3cc62b79d9f3d2cc2717fedf112981491"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/metadata_preflight_02_LOCAL_ONLY.json",
+      "sha256": "b1a00bc287eee923b99ca19aaa3036ad9b40212bf26299cd81ed0ea0b1fad514"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/review03_launch.json",
+      "sha256": "53d12dd0bf588f28c7ce19d6b1e8c0e78dfa8326f99c41c1a29c8a9c3977d9bd"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/review03_stdout.json",
+      "sha256": "2d34188fea315a6f401a65fbbfaa428a33615e82d3d86c0e446e60e49132433e"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/review03_submitted.json",
+      "sha256": "28e8b5a4961ae1f3c984c276c4a7c595b47fc9f8c1091b0da3e8535ba5ad2401"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/verify_media.py",
+      "sha256": "6482970597fbdb78e14488d8c5bc9968a31e86e6fbea4c104ab325c6c4835d75"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/movies/test_verify_media.py",
+      "sha256": "910a2a3eeaecd3f4467e6cc1751eac5805ca7cec18ab16f3aeb7ede3cfde33ee"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/root_renderer_tests_02.stderr.log",
+      "sha256": "f3823cf77d7d142e607cbbdc3fed8857c4912350928bb61583eb5894d2b45b15"
+    },
+    {
+      "path": "/home/okin/MASY/agent_handoffs/tasks/tripled_pair_comparison_20261210/root_media_tests.stderr.log",
+      "sha256": "fe008aab760eb03ccac7578e2b84665b1b50b0d7f855b17a0c7a8d039435b658"
+    }
+  ],
+  "cpu_only": true,
+  "model_actions": 0,
+  "fresh_output": "/home/okin/MASY/agent_handoffs/tasks/tripled_rain_pair_20261207/null_1080/movies_01_LOCAL_ONLY",
+  "expected_saved_frames": 220,
+  "expected_video_count": 6,
+  "per_video_frame_counts": [
+    220,
+    220,
+    220,
+    220,
+    220,
+    450
+  ],
+  "limits": {
+    "cpu_soft_s": 900,
+    "cpu_hard_s": 910,
+    "wall_s": 1200,
+    "nice": 10,
+    "ffmpeg_threads": 1
+  },
+  "utc": "2026-12-10T07:15:09.504300+00:00",
+  "independent_owner": "root",
+  "review": {
+    "session_id": "95927808-7589-40d6-b32c-5122db52b0fa",
+    "decision": "ACCEPT",
+    "initial_medium_finding": "null captions; fixed and independently tested/reviewed",
+    "actual_exit_code": 0,
+    "genuinely_reaped": true
+  },
+  "physical_completion_independently_verified": true,
+  "render_completion_claimed": false
+}
