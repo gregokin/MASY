@@ -31,11 +31,15 @@ WTW_PROFILE = "masy.paired_wtw_runner.cuda.v1"
 WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.wtw.v1"
 SHALLOW_WTW_PROFILE = "masy.paired_shallow_wtw_runner.cuda.v1"
 SHALLOW_WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wtw.v1"
+SHALLOW_WIND_LOSS_WTW_PROFILE = "masy.paired_shallow_wind_loss_wtw_runner.cuda.v1"
+SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wind_loss_wtw.v1"
 WTW_SEQUENCE_SCHEMA = "masy.bare_wind_water_wind_sequence.v1"
 _WTW_ROWS = (("wind_1", "wind", "wind_1.yaml"), ("water_1", "water", ""), ("wind_2", "wind", "wind_2.yaml"))
 _WTW_EVENTS = tuple(row[0] for row in _WTW_ROWS)
 _STATE_KEYS = frozenset({"accepted", "counters", "rain_m3", "drainage_m3", "export_m3",
     "water_export_exact", "sediment_export_exact", "wind_export_exact", "wind_input_exact"})
+_WIND_LOSS_KEY = "wind_erosion_loss_m3"
+_WIND_POLICY_KEYS = frozenset({"wind_soil_water_policy", "wind_soil_water_policy_record", "wind_soil_water_policy_sha256"})
 _ENVELOPE_KEYS = frozenset({"schema", "identity", "native", "receipts", "next_event_index", "head",
     "state", "setup", "initial_inventory_hex", "epoch", "outputs", "parent_envelope_sha256"})
 
@@ -188,20 +192,34 @@ def schedule_events(value):
         return _EVENTS  # the historical layout check refuses this record
     sequence = setup.get("sequence")
     listed = sequence.get("events") if type(sequence) is dict else None
-    families = ((WTW_PROFILE, WTW_INPUT_SCHEMA), (SHALLOW_WTW_PROFILE, SHALLOW_WTW_INPUT_SCHEMA))
+    families = ((WTW_PROFILE, WTW_INPUT_SCHEMA), (SHALLOW_WTW_PROFILE, SHALLOW_WTW_INPUT_SCHEMA),
+                (SHALLOW_WIND_LOSS_WTW_PROFILE, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA))
     selected_family = (identity.get("profile"), identity.get("input_schema"))
-    markers = (identity.get("profile") in (WTW_PROFILE, SHALLOW_WTW_PROFILE),
-               identity.get("input_schema") in (WTW_INPUT_SCHEMA, SHALLOW_WTW_INPUT_SCHEMA),
+    markers = (identity.get("profile") in tuple(p for p, _ in families),
+               identity.get("input_schema") in tuple(s for _, s in families),
                identity.get("sequence_schema") == WTW_SEQUENCE_SCHEMA,
                type(sequence) is dict and sequence.get("schema") == WTW_SEQUENCE_SCHEMA)
+    if identity.get("profile") != SHALLOW_WIND_LOSS_WTW_PROFILE:
+        _require(not (_WIND_POLICY_KEYS & identity.keys()), "wind soil-water policy belongs only to its explicit restart family")
     if not any(markers):
         return _EVENTS
     _require(all(markers), "three-event restart profile/schema markers are incomplete or mixed")
     _require(selected_family in families, "three-event soil profile and input schema do not match")
-    if selected_family[0] == SHALLOW_WTW_PROFILE:
+    if selected_family[0] in (SHALLOW_WTW_PROFILE, SHALLOW_WIND_LOSS_WTW_PROFILE):
         from masy.paired_terrain_runner import SHALLOW_SOIL_CONTROLS
         _require(identity.get("soil_policy") == SHALLOW_SOIL_CONTROLS,
                  "shallow-soil restart does not bind the approved native soil policy")
+    if selected_family[0] == SHALLOW_WIND_LOSS_WTW_PROFILE:
+        from masy.paired_terrain_runner import wind_soil_water_policy_record, PairedRunError
+        try:
+            record = wind_soil_water_policy_record(identity.get("wind_soil_water_policy"))
+        except PairedRunError as exc:
+            raise RestartError(str(exc)) from None
+        _require(identity.get("wind_soil_water_policy_record") == record
+                 and identity.get("wind_soil_water_policy_sha256") == digest(canonical(record)),
+                 "wind soil-water restart policy record/hash differs")
+        _require(all(setup.get(key) == identity.get(key) for key in _WIND_POLICY_KEYS),
+                 "restart setup and identity name different wind soil-water policies")
     _require(type(listed) is list and listed == [dict(event_id=a, event_type=b, event_file=c) for a, b, c in _WTW_ROWS],
              "three-event restart schedule is not exactly wind_1, water_1, wind_2")
     _require(identity.get("sequence_sha256") == digest(canonical(sequence)),
@@ -230,7 +248,15 @@ def validate_envelope(value):
     cursor = value["next_event_index"]
     _require(type(cursor) is int and 0 <= cursor <= len(events), "invalid restart cursor")
     state = value["state"]
-    _require(type(state) is dict and set(state) == _STATE_KEYS, "invalid restart accounting layout")
+    wind_loss = type(value["identity"]) is dict and value["identity"].get("profile") == SHALLOW_WIND_LOSS_WTW_PROFILE
+    keys = _STATE_KEYS | {_WIND_LOSS_KEY} if wind_loss else _STATE_KEYS
+    _require(type(state) is dict and set(state) == keys, "invalid restart accounting layout")
+    if wind_loss:
+        loss = state[_WIND_LOSS_KEY]
+        _require(type(loss) is float and math.isfinite(loss) and loss >= 0.0,
+                 "invalid native wind-erosion loss total")
+        if value["identity"]["wind_soil_water_policy"] == "preserve":
+            _require(loss.hex() == (0.0).hex(), "preserve policy cannot carry a wind-erosion loss")
     accepted = state["accepted"]
     _require(type(accepted) is list and all(type(v) is dict and set(v) == {"event_id", "event_type", "clocks"}
              for v in accepted) and [v["event_id"] for v in accepted] == list(events[:cursor]),
@@ -290,7 +316,49 @@ def read_restart(path, expected_sha256, *, expected_identity=None):
                            MAX_RECEIPTS_BYTES)
     _require(type(receipts) is dict and set(receipts) == {"schema", "occurrences", "winds", "closures", "closure_history"}
              and receipts["schema"] == RECEIPTS_SCHEMA, "restart receipt layout differs")
+    if value["identity"].get("profile") == SHALLOW_WIND_LOSS_WTW_PROFILE:
+        mode = value["identity"]["wind_soil_water_policy"]
+        saved_ledger = {_WIND_LOSS_KEY: value["state"][_WIND_LOSS_KEY]} if mode == "remove_net_erosion" else {}
+        audit_wind_erosion_loss(saved_ledger, mode, receipts["winds"], value["state"]["accepted"])
     return value, receipts, _child(path.parent, value["native"]["directory"])
+
+
+def audit_wind_erosion_loss(native_ledger, policy, winds, accepted):
+    """Audit scalar native receipts only; never apply a water debit or replay work."""
+    _require(policy in ("preserve", "remove_net_erosion") and type(policy) is str, "invalid bound wind policy")
+    _require(type(winds) is list and type(accepted) is list
+             and all(type(row) is dict for row in winds)
+             and all(type(row) is dict and {"event_id", "event_type"} <= row.keys() for row in accepted),
+             "invalid wind receipt sequence")
+    wanted = [row["event_id"] for row in accepted if row["event_type"] == "wind"]
+    _require([row.get("event_id") for row in winds] == wanted, "wind loss receipt sequence differs from accepted prefix")
+    total = 0.0
+    for row in winds:
+        handoff = row.get("handoff_receipt")
+        water = handoff.get("water") if type(handoff) is dict else None
+        _require(type(water) is dict and water.get("soil_water_policy", "preserve") == policy,
+                 "wind handoff receipt policy differs")
+        if policy == "preserve":
+            _require("wind_erosion_loss" not in water, "preserve receipt unexpectedly carries a water loss")
+        else:
+            receipt = water.get("wind_erosion_loss")
+            loss = receipt.get("loss_m3") if type(receipt) is dict else None
+            _require(type(loss) is float and math.isfinite(loss) and loss >= 0.0, "invalid native wind loss receipt")
+            total += loss  # same accepted-order scalar additions as the owning native lifetime ledger
+    if policy == "preserve":
+        _require(_WIND_LOSS_KEY not in native_ledger, "preserve ledger unexpectedly carries a wind loss")
+        native = 0.0
+    else:
+        native = native_ledger.get(_WIND_LOSS_KEY)
+        _require(type(native) is float and math.isfinite(native) and native >= 0.0, "native wind loss total missing or invalid")
+    _require(native.hex() == total.hex(), "native wind loss total differs from accepted receipts")
+    return native
+
+
+def check_wind_policy_context(wind_context, policy):
+    record = wind_context.record()
+    _require(type(record) is dict and record.get("soil_water_policy", "preserve") == policy,
+             "native WindContext policy differs from the sealed wrapper policy")
 
 
 def _field(value, name):
@@ -310,6 +378,11 @@ def save_restart(run, root, *, next_event_index, initial_inventory, setup):
         epoch=getattr(run, "restart_epoch", {"kind": "original", "prefix_accounting_complete": True})))
     _require(type(next_event_index) is int and 0 <= next_event_index <= len(events),
              "checkpoint cursor is outside the schedule")
+    wind_loss = run.restart_identity.get("profile") == SHALLOW_WIND_LOSS_WTW_PROFILE
+    if wind_loss:
+        mode = run.restart_identity["wind_soil_water_policy"]
+        check_wind_policy_context(run.wind_context, mode)
+        loss_total = audit_wind_erosion_loss(head.ledger, mode, run.winds, run.accepted)
     label = "initial" if next_event_index == 0 else events[next_event_index - 1]
     name = f"after_{next_event_index:02d}_{label}"
     closure_history = list(getattr(run, "closure_history", ()))
@@ -321,6 +394,8 @@ def save_restart(run, root, *, next_event_index, initial_inventory, setup):
                     closures=run.closures, closure_history=closure_history)
     receipt_ref = publish_record(root / (name + ".receipts.json"), receipts, MAX_RECEIPTS_BYTES)
     state = {key: getattr(run, key) for key in _STATE_KEYS}
+    if wind_loss:
+        state[_WIND_LOSS_KEY] = loss_total
     envelope = dict(schema=SCHEMA, identity=run.restart_identity,
         native=dict(directory=name + ".native", manifest_sha256=_field(saved, "manifest_sha256")),
         receipts=dict(file=Path(receipt_ref["path"]).name, sha256=receipt_ref["sha256"]),
@@ -350,6 +425,11 @@ def restore_restart(run, envelope, receipts, native_directory):
              and float(head.t_s).hex() == envelope["head"]["time_s_hex"]
              and head.routing[0].topology_sha256 == envelope["head"]["topology_sha256"],
              "restored native boundary differs from wrapper envelope")
+    if envelope["identity"].get("profile") == SHALLOW_WIND_LOSS_WTW_PROFILE:
+        mode = envelope["identity"]["wind_soil_water_policy"]
+        check_wind_policy_context(_field(loaded, "wind_context"), mode)
+        loss = audit_wind_erosion_loss(head.ledger, mode, receipts["winds"], envelope["state"]["accepted"])
+        _require(loss.hex() == envelope["state"][_WIND_LOSS_KEY].hex(), "native and wrapper wind-loss totals differ")
     run.check_boundary(head)
     for native_key, wrapper_key in (("rain_m3", "rain_m3"), ("drainage_m3", "drainage_m3"),
                                      ("outlet_export_m3", "export_m3")):

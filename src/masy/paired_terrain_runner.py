@@ -48,7 +48,9 @@ EVENT_WIND_FILES = ("wind_1.yaml", "wind_2.yaml")
 # v1/v2 manifest or sequence, and no fourth row exists to append or to drop.
 WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.wtw.v1"
 SHALLOW_WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wtw.v1"
-WTW_INPUT_SCHEMAS = (WTW_INPUT_SCHEMA, SHALLOW_WTW_INPUT_SCHEMA)
+SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wind_loss_wtw.v1"
+WTW_INPUT_SCHEMAS = (WTW_INPUT_SCHEMA, SHALLOW_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA)
+WIND_SOIL_WATER_POLICIES = ("preserve", "remove_net_erosion")
 SHALLOW_SOIL_CONTROLS = dict(diffusion_mode="constant", diffusivity_source="nominal_equal_layer_mapping",
                              bottom_drainage="open_through_base", exposed_bed_infiltration="zero")
 WTW_SEQUENCE_SCHEMA = "masy.bare_wind_water_wind_sequence.v1"
@@ -93,6 +95,17 @@ class PairedRunError(RuntimeError):
     def __init__(self, code, detail):
         self.code, self.detail = code, str(detail)[:1000]
         super().__init__(f"{code}: {self.detail}")
+
+
+def wind_soil_water_policy_record(mode):
+    """Closed descriptive binding only. SYRUP owns every water calculation."""
+    if type(mode) is not str or mode not in WIND_SOIL_WATER_POLICIES:
+        raise PairedRunError("wind_soil_water_policy", "choose preserve or remove_net_erosion explicitly")
+    return dict(schema="masy.wind_soil_water_policy.v1", mode=mode,
+        application="completed_wind_boundary", erosion_basis="net",
+        loss_moisture_basis="prewind_layer_moisture" if mode == "remove_net_erosion" else "not_applied",
+        deposition_adds_water=False, survivor_remapping="existing_floating_semantics",
+        water_carried_with_sediment="deferred")
 
 
 def wind_api(hydraulic_limiter):
@@ -262,12 +275,16 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
         raise PairedRunError("input", "the wind-water-wind input schema has only the 'wind' scenario")
     controls = record["controls"]
     expected_controls = {"friction_factor"} if schema == INPUT_SCHEMA else {"friction_factor", "hydraulics"}
-    if schema == SHALLOW_WTW_INPUT_SCHEMA:
+    if schema in (SHALLOW_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA):
         expected_controls.add("soil")
+    if schema == SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA:
+        expected_controls.add("wind_soil_water_policy")
     if type(controls) is not dict or set(controls) != expected_controls:
         raise PairedRunError("input", "controls must hold exactly " + ", ".join(sorted(expected_controls)))
-    if schema == SHALLOW_WTW_INPUT_SCHEMA and controls["soil"] != SHALLOW_SOIL_CONTROLS:
+    if schema in (SHALLOW_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA) and controls["soil"] != SHALLOW_SOIL_CONTROLS:
         raise PairedRunError("soil", "the shallow wind-water-wind profile requires its explicit approved soil controls")
+    if schema == SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA:
+        wind_soil_water_policy_record(controls["wind_soil_water_policy"])
     if schema in (CURRENT_INPUT_SCHEMA, *WTW_INPUT_SCHEMAS):
         hydraulic = controls["hydraulics"]
         if type(hydraulic) is not dict or type(hydraulic.get("kind")) is not str or len(hydraulic) > 8:
@@ -722,6 +739,14 @@ class _Run:
 
     def profile_record(self):
         """Extra schedule identity for the result and history provenance. Historical profiles add nothing."""
+        return {}
+
+    def wind_boundary_kwargs(self, controls):
+        """Historical calls supply no new native options."""
+        return {}
+
+    def wind_handoff_kwargs(self):
+        """A separately selected profile may bind native boundary policy."""
         return {}
 
     def water_cumulative(self, native_ledger):
@@ -1185,7 +1210,7 @@ class _Run:
         candidate = wh.stage_wind_handoff(self.lineage, head, finalized.finalization, finalized.candidate.state,
             context=self.wind_context, occurrence_id=occurrence.occurrence_id,
             occurrence_sha256=occurrence.occurrence_sha256, start_s=start, limits=self.handoff_limits,
-            batch_cells=BATCH_CELLS, terrain_source=self.terrain_source, **q)
+            batch_cells=BATCH_CELLS, terrain_source=self.terrain_source, **self.wind_handoff_kwargs(), **q)
         wind_receipt, handoff_receipt = finalized.candidate.receipt(), candidate.receipt()
         end = float(finalized.candidate.end_s)
         if float(candidate.end_s).hex() != end.hex():
@@ -1383,6 +1408,7 @@ def _prepare(run):
                          policy=run.completion, splash=None, floating_vertical=vertical)
 
     run.checkpoint_factory, run.original_topology = initial_factory, topology
+    initial_wind_kwargs = run.wind_boundary_kwargs(manifest["controls"])
     from masy.paired_restart import canonical, digest
     run.restart_identity = dict(schema="masy.paired_restart_identity.v1", source_lock_sha256=facts["lock_sha256"],
         device_uuid=policy.physical_uuid, input_manifest_sha256=args.inputs_sha256,
@@ -1401,8 +1427,13 @@ def _prepare(run):
         # sealed beside the sequence digest, so no four-event record can rebind to it.
         run.restart_identity.update(profile=run.profile, input_schema=manifest["schema"],
                                     sequence_schema=WTW_SEQUENCE_SCHEMA)
-        if manifest["schema"] == SHALLOW_WTW_INPUT_SCHEMA:
+        if manifest["schema"] in (SHALLOW_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA):
             run.restart_identity["soil_policy"] = dict(SHALLOW_SOIL_CONTROLS)
+        if manifest["schema"] == SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA:
+            mode = manifest["controls"]["wind_soil_water_policy"]
+            record = wind_soil_water_policy_record(mode)
+            run.restart_identity.update(wind_soil_water_policy=mode, wind_soil_water_policy_record=record,
+                wind_soil_water_policy_sha256=digest(canonical(record)))
 
     run.handoff_limits = wh.WindHandoffLimits(max_cells=MAX_CELLS, max_voxels=MAX_VOXELS, max_classes=1,
         max_batch_cells=BATCH_CELLS, max_scan_bytes=MAX_DEVICE_BYTES, max_candidate_bytes=MAX_DEVICE_BYTES,
@@ -1437,7 +1468,7 @@ def _prepare(run):
         host_digest = holder_digest(epoch_holders, context.initial_available_fraction, to_host)
     else:
         lineage, boundary, run.wind_context = wh.start_wind_boundary(owner, bed, initial_factory, bed_context=context,
-            limits=run.handoff_limits, batch_cells=BATCH_CELLS, terrain_source=run.terrain_source, **quota)
+            limits=run.handoff_limits, batch_cells=BATCH_CELLS, terrain_source=run.terrain_source, **initial_wind_kwargs, **quota)
         if lineage.head is not boundary or boundary.role != "boundary" or float(boundary.t_s).hex() != (0.0).hex():
             raise PairedRunError("interface", "native initialization did not publish a complete boundary at clock 0")
         run.lineage = lineage
@@ -1484,6 +1515,8 @@ def _prepare(run):
         setup["hydraulic_control"] = dataclasses.asdict(run.event_control.hydraulic)
     if hasattr(run, "hydraulic_parameters"):
         setup["hydraulic_parameters"] = run.hydraulic_parameters
+    if manifest["schema"] == SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA:
+        setup.update(run.profile_record())
     if restored_setup is not None:
         setup = restored_setup
     if args.restart_from is not None or args.legacy_wind2_evidence is not None:
