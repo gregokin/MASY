@@ -10,7 +10,7 @@ from masy import sequential_terrain_cuda as sequential
 PROFILE = "masy.sequential_bare_terrain.tiny_soil_wind_loss_20261210.cuda.v1"
 # Exact owning 201-file numerical repair plus explicit migration module.
 # This source pin does not itself establish physical migration qualification.
-SYRUP_PACKAGE_SHA256 = "eeb65cc222e620cf46bb4af7c1848c827fd494bd19c754ebb08b9304eb43fd35"
+SYRUP_PACKAGE_SHA256 = "1f799d71b740e27d2247fb1aa29bfd924d02d2de4575d5d8ad6e75642e912f8d"
 SequentialWindOccurrence = sequential.SequentialWindOccurrence
 
 
