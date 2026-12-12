@@ -10,6 +10,7 @@ from masy import paired_restart as restart
 
 SCHEMA = "masy.paired_numerical_source_migration.v1"
 PATCH_ID = "tiny_soil_geometry_20261210"
+TRANSPORT_PATCH_ID = "pond_transport_balance_20261211"
 PURPOSE_KEY = "numerical_source_migration_purpose"
 OLD_MASY_COMMIT = "d919ec3bcf631ed396c43c858aa63ec1060bdf91"
 OLD_SYRUP_COMMIT = "800b1af6e95e3d762ebea21251928ff06203a7db"
@@ -36,8 +37,9 @@ def _ref(value):
     return value
 
 
-def read_spec(path, digest):
+def read_spec(path, digest, *, expected_patch_id=PATCH_ID):
     from masy.paired_terrain_runner import _read_regular
+    _need(expected_patch_id in (PATCH_ID, TRANSPORT_PATCH_ID), "unknown numerical migration policy")
     restart._sha(digest)
     actual, _size, raw = _read_regular(path, restart.MAX_JSON_BYTES, keep=True)
     _need(actual == digest, "migration spec external SHA differs")
@@ -49,13 +51,21 @@ def read_spec(path, digest):
         return out
     spec = json.loads(raw, object_pairs_hook=pairs,
         parse_constant=lambda x: (_ for _ in ()).throw(restart.RestartError("nonfinite migration spec")))
-    _need(type(spec) is dict and set(spec) == SPEC_KEYS and spec["schema"] == SCHEMA and spec["patch_id"] == PATCH_ID,
+    _need(type(spec) is dict and set(spec) == SPEC_KEYS and spec["schema"] == SCHEMA and spec["patch_id"] == expected_patch_id,
           "closed numerical migration spec required")
     _need(spec["purpose"] in ("qualification", "production"), "explicit migration purpose required")
     _need(type(spec["destination_checkpoint_dir"]) is str, "explicit destination directory required")
     for key in ("old_envelope", "old_source_lock", "new_source_lock", "native_contract"):
         _ref(spec[key])
     return spec
+
+
+def _patch_id_for_profile(profile):
+    if profile == restart.TINY_SOIL_WIND_LOSS_WTW_PROFILE:
+        return PATCH_ID
+    if profile == restart.TRANSPORT_BALANCE_WTW_PROFILE:
+        return TRANSPORT_PATCH_ID
+    raise restart.RestartError("migration requires its explicitly named numerical-source profile")
 
 
 def _source_locks(run, spec, contract):
@@ -86,7 +96,7 @@ def _source_locks(run, spec, contract):
 
 def _read_bound(run, path, digest):
     from maple_syrup import accepted_boundary_source_migration_cuda as native
-    spec = read_spec(path, digest)
+    spec = read_spec(path, digest, expected_patch_id=_patch_id_for_profile(run.restart_identity.get("profile")))
     ref = spec["native_contract"]
     contract = native.read_source_migration_contract(ref["path"], ref["sha256"])
     _need(spec["purpose"] == contract["purpose"] == run.execution_purpose == run.restart_identity[PURPOSE_KEY],
@@ -135,7 +145,7 @@ def prepare_migration(run):
         old_source_root=contract["old_source_root"], old_state=copy.deepcopy(old["state"]))
     setup = copy.deepcopy(old["setup"])
     setup.update(run.profile_record())
-    setup["source_migration"] = dict(schema=SCHEMA, patch_id=PATCH_ID, purpose=spec["purpose"],
+    setup["source_migration"] = dict(schema=SCHEMA, patch_id=spec["patch_id"], purpose=spec["purpose"],
         spec=dict(path=str(Path(path).resolve()), sha256=digest), old_envelope=spec["old_envelope"],
         old_identity=old["identity"], new_identity=run.restart_identity, native_receipt=migrated.receipt,
         source_prefix_end_s_hex=old["head"]["time_s_hex"], prefix_accounting_complete=True,
@@ -148,7 +158,7 @@ def consume_prepared_checkpoint(run, destination, next_event_index):
     """Verify the exact already-saved native authority before envelope publish."""
     from maple_syrup import accepted_boundary_source_migration_cuda as native
     pending = run.prepared_migration_checkpoint
-    _need(run.restart_identity.get("profile") == restart.TINY_SOIL_WIND_LOSS_WTW_PROFILE and
+    _need(restart.numerical_wind_loss_profile(run.restart_identity.get("profile")) and
           getattr(run.args, "migration", None) is not None and run.args.checkpoint_only and next_event_index == 1,
           "prepared publication belongs only to explicit checkpoint-only migration")
     _need(str(Path(pending["checkpoint"]["path"]).resolve()) == str(destination.resolve()), "prepared native path differs")

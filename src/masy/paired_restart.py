@@ -33,6 +33,7 @@ SHALLOW_WTW_PROFILE = "masy.paired_shallow_wtw_runner.cuda.v1"
 SHALLOW_WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wtw.v1"
 SHALLOW_WIND_LOSS_WTW_PROFILE = "masy.paired_shallow_wind_loss_wtw_runner.cuda.v1"
 TINY_SOIL_WIND_LOSS_WTW_PROFILE = "masy.paired_tiny_soil_wind_loss_wtw_runner.cuda.v1"
+TRANSPORT_BALANCE_WTW_PROFILE = "masy.paired_transport_balance_wtw_runner.cuda.v1"
 SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wind_loss_wtw.v1"
 WTW_SEQUENCE_SCHEMA = "masy.bare_wind_water_wind_sequence.v1"
 _WTW_ROWS = (("wind_1", "wind", "wind_1.yaml"), ("water_1", "water", ""), ("wind_2", "wind", "wind_2.yaml"))
@@ -51,7 +52,13 @@ class RestartError(ValueError):
 
 def wind_loss_profile(profile):
     """The closed original and explicit numerical-source wind-loss families."""
-    return profile in (SHALLOW_WIND_LOSS_WTW_PROFILE, TINY_SOIL_WIND_LOSS_WTW_PROFILE)
+    return profile in (SHALLOW_WIND_LOSS_WTW_PROFILE, TINY_SOIL_WIND_LOSS_WTW_PROFILE,
+                       TRANSPORT_BALANCE_WTW_PROFILE)
+
+
+def numerical_wind_loss_profile(profile):
+    """Only the two explicitly named numerical-source continuation families."""
+    return profile in (TINY_SOIL_WIND_LOSS_WTW_PROFILE, TRANSPORT_BALANCE_WTW_PROFILE)
 
 
 def _require(ok, message):
@@ -200,7 +207,8 @@ def schedule_events(value):
     listed = sequence.get("events") if type(sequence) is dict else None
     families = ((WTW_PROFILE, WTW_INPUT_SCHEMA), (SHALLOW_WTW_PROFILE, SHALLOW_WTW_INPUT_SCHEMA),
                 (SHALLOW_WIND_LOSS_WTW_PROFILE, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA),
-                (TINY_SOIL_WIND_LOSS_WTW_PROFILE, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA))
+                (TINY_SOIL_WIND_LOSS_WTW_PROFILE, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA),
+                (TRANSPORT_BALANCE_WTW_PROFILE, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA))
     selected_family = (identity.get("profile"), identity.get("input_schema"))
     markers = (identity.get("profile") in tuple(p for p, _ in families),
                identity.get("input_schema") in tuple(s for _, s in families),
@@ -227,7 +235,7 @@ def schedule_events(value):
                  "wind soil-water restart policy record/hash differs")
         _require(all(setup.get(key) == identity.get(key) for key in _WIND_POLICY_KEYS),
                  "restart setup and identity name different wind soil-water policies")
-        if selected_family[0] == TINY_SOIL_WIND_LOSS_WTW_PROFILE:
+        if numerical_wind_loss_profile(selected_family[0]):
             _require(identity.get("numerical_source_migration_purpose") in ("production", "qualification"),
                      "numerical-source profile requires an explicit bound execution purpose")
     _require(type(listed) is list and listed == [dict(event_id=a, event_type=b, event_file=c) for a, b, c in _WTW_ROWS],
