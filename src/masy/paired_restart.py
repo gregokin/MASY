@@ -410,8 +410,14 @@ def save_restart(run, root, *, next_event_index, initial_inventory, setup):
             wind_context=run.wind_context, closure_history=closure_history, terrain_source=run.terrain_source,
             **run.quota())
     else:
-        from masy.paired_source_migration import consume_prepared_checkpoint
-        saved = consume_prepared_checkpoint(run, root / (name + ".native"), next_event_index)
+        # A separately named profile may own its prepared-checkpoint verification
+        # (opt-in attribute); every existing profile keeps the shared one.
+        owning_consume = getattr(run, "consume_prepared_migration_checkpoint", None)
+        if owning_consume is None:
+            from masy.paired_source_migration import consume_prepared_checkpoint
+            saved = consume_prepared_checkpoint(run, root / (name + ".native"), next_event_index)
+        else:
+            saved = owning_consume(root / (name + ".native"), next_event_index)
     receipts = dict(schema=RECEIPTS_SCHEMA, occurrences=run.occurrences, winds=run.winds,
                     closures=run.closures, closure_history=closure_history)
     receipt_ref = publish_record(root / (name + ".receipts.json"), receipts, MAX_RECEIPTS_BYTES)

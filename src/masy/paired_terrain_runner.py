@@ -1448,8 +1448,14 @@ def _prepare(run):
     run.wind_export_exact, run.wind_input_exact = [Fraction(0)], [Fraction(0)]
     restored_setup = None
     if getattr(args, "migration", None) is not None:
-        from masy.paired_source_migration import prepare_migration
-        boundary, envelope, restored_setup = prepare_migration(run)
+        # A separately named profile may own its migrator (opt-in attribute). Every
+        # existing profile has none and keeps the shared numerical-source migrator.
+        owning_migration = getattr(run, "prepare_source_migration", None)
+        if owning_migration is None:
+            from masy.paired_source_migration import prepare_migration
+            boundary, envelope, restored_setup = prepare_migration(run)
+        else:
+            boundary, envelope, restored_setup = owning_migration()
         initial_inventory = np.array([float.fromhex(v) for v in envelope["initial_inventory_hex"]])
     elif args.restart_from is not None:
         from masy.paired_restart import check_schedule, read_restart, restore_restart
@@ -1457,6 +1463,11 @@ def _prepare(run):
                                                 expected_identity=run.restart_identity)
         # The accepted prefix must be a prefix of THIS run's resolved rows, before any native restore.
         check_schedule(envelope, run.sequence)
+        # Opt-in scalar scope admission of a separately named profile, before any
+        # native restore. Absent on every existing profile.
+        admit_restart = getattr(run, "admit_restored_restart", None)
+        if admit_restart is not None:
+            admit_restart(envelope, receipts)
         boundary = restore_restart(run, envelope, receipts, child)
         run.next_event_index = envelope["next_event_index"]
         run.parent_restart_sha256 = args.restart_sha256
@@ -1713,6 +1724,12 @@ def _execute(run, run_dir):
         run.active_event = None
         run.progress()
         print(json.dumps(dict(accepted_event=event_id, physical_end_s_hex=float(head.t_s).hex())), flush=True)
+        # Opt-in selected-boundary finish of a separately named profile, only after this
+        # event's accounting, accepted checkpoint and progress publication. It publishes
+        # its own scope record and no scenario result. Absent on every existing profile.
+        finish_selected = getattr(run, "finish_selected_boundary", None)
+        if finish_selected is not None and finish_selected(event_id, ref, setup, initial_inventory, run_dir) is True:
+            return 0
 
     run.stage = "final_accounting"
     head = run.lineage.head
