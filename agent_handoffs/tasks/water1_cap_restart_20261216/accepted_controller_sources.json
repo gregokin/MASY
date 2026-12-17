@@ -1,0 +1,25 @@
+{
+  "schema": "masy.accepted_external_execution_control_sources.v1",
+  "accepted": true,
+  "utc": "2026-12-17T01:10:33.084260+00:00",
+  "source_only_claude_sessions": [
+    "1dfab751-af1c-4fcf-949c-86e4f1ae5d38",
+    "7957d9ad-45a5-4288-b0b7-9ec5145d1d25"
+  ],
+  "controller_sources": {
+    "/home/okin/MASY/agent_handoffs/tasks/water1_cap_restart_20261216/controls/budget_worker.py": "d05cce758a2c540fd4143fe76fc2d9397f853b34fc8afcf5b0ca864be36a1dac",
+    "/home/okin/MASY/agent_handoffs/tasks/water1_cap_restart_20261216/controls/finish_failed_case.py": "7937d5ff6ed5a0d1355f263f22e872022171526cd43dd8e182210332ec44a7df",
+    "/home/okin/MASY/agent_handoffs/tasks/water1_cap_restart_20261216/controls/launch_bound_case.py": "42be2840f32e5f3e7e1da4b1ec358baba4676300b4f67a381b544e0eeaac020b",
+    "/home/okin/MASY/agent_handoffs/tasks/water1_cap_restart_20261216/controls/launch_production.py": "d66922f7b6b151a99e961718b3e6436ae62d0f4b85f360ab5f5ee1d31c042ae6",
+    "/home/okin/MASY/agent_handoffs/tasks/water1_cap_restart_20261216/controls/spawn_guard.py": "c95785a436686d6a6e53b82eaabfafc671220175a03168fb91df82676f3edbcd",
+    "/home/okin/MASY/agent_handoffs/tasks/water1_cap_restart_20261216/controls/test_budget_worker.py": "7ee04e84839f2fbda6d6f716d5b93edfa730433dc20835ebb913c295aa639979",
+    "/home/okin/MASY/agent_handoffs/tasks/water1_cap_restart_20261216/controls/test_finish_failed_case.py": "266b5e3de097b9d43512abd9b8a0fb8805b73113013640003a80986fb6088544",
+    "/home/okin/MASY/agent_handoffs/tasks/water1_cap_restart_20261216/observer_controls/launch_watch.py": "d079f514597f8cfc7c31b534738978d4c022d43a84e55ac4c46297b245c45524",
+    "/home/okin/MASY/agent_handoffs/tasks/water1_cap_restart_20261216/observer_controls/watch.py": "f1af8a1d8bf725c2ea3dbaaa24590f40453d6b362d3ca58ef856f0348d26cc8c"
+  },
+  "qualification": "19 CPU controls/custody;11 binding/refusal checks; genuine GPU0 full-domain cold restore49arrays/eightmetadata groups exact, original-parent exit/reaping verified; source-only two ACCEPT reviews",
+  "solver_lock_sha256": "153c1d1c58981970833fb8f59f36350c0330f88716efd672b36e441abb042081",
+  "scientific_changes": false,
+  "native_data_published": false,
+  "live_model_completion_claimed": false
+}
