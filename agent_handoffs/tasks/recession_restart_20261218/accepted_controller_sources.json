@@ -1,0 +1,110 @@
+{
+  "schema": "masy.accepted_recession_restart_sources.v1",
+  "scope": "source archive for an explicitly approved 100 um maximum and Plot1-area-normalized mean completion policy restart; not general source migration or scientific validation",
+  "baseline_archive_commit": "72633fe",
+  "runtime_source_commits": {
+    "maple": "cac231e92ce963ee749a413be50ae8fd5d0c1e2c",
+    "syrup": "534060c4649454c85e056267bac0c3c3ee49c4ca",
+    "masy": "232c47347a7c8872047cd08d79761136b42d905a",
+    "leaf": "c4a096169136a567f0450d3cce5ba82decea8c61"
+  },
+  "native_sources_unchanged": true,
+  "interpreter_build_migration_explicit": true,
+  "original_checkpoint_preserved": true,
+  "physical_completion_claimed": false,
+  "files": [
+    {
+      "path": "controls/budget_base.py",
+      "sha256": "d05cce758a2c540fd4143fe76fc2d9397f853b34fc8afcf5b0ca864be36a1dac"
+    },
+    {
+      "path": "controls/completion_policy.py",
+      "sha256": "2b97c7e96772d796a725650d9adf870fd0359342259b64b326652e7436114259"
+    },
+    {
+      "path": "controls/dispatch_case.py",
+      "sha256": "a0023e9703b2efe8653eabc20d2dce7c432e61f6ecca54561803fef11d8d6578"
+    },
+    {
+      "path": "controls/launch_case.py",
+      "sha256": "79e9524a93f0402e632adae241268de288ddcd6efeedc10b2093dc1fd7a8135f"
+    },
+    {
+      "path": "controls/launch_production.py",
+      "sha256": "d618207094e8f9692338d6af6772cd683392bf3644246c8e7c00f8fd00ef9c29"
+    },
+    {
+      "path": "controls/native_cpu_preflight.py",
+      "sha256": "adee8ab5c0832c56ac1c66a6caa783c15c0833f341457e154cb154f03d5baeb5"
+    },
+    {
+      "path": "controls/retire_old.py",
+      "sha256": "9c8aec1507f1d85244b47076a68ace68b29610d0d244ac5a1fd9ed0166017dbf"
+    },
+    {
+      "path": "controls/run_cold_stage.py",
+      "sha256": "d5c1aa31fce904a6b107b5f8c7ff9ef4ac3a6ee49e7f07add2b1d93d30efe019"
+    },
+    {
+      "path": "controls/spawn_guard.py",
+      "sha256": "4ed6416c23d8fb8c9ccb20d49e0a9f11ac6f3061f47b25bb4b36f82f7d70171a"
+    },
+    {
+      "path": "controls/test_dispatch.py",
+      "sha256": "41bbd79cb3707884e1b85912df3a0d7ee07089518c4092a6147538cd286f6355"
+    },
+    {
+      "path": "controls/test_policy.py",
+      "sha256": "d078e947180e34030eca411970b2e0594c4427afe63bdf27eaa136f9dd47551d"
+    },
+    {
+      "path": "controls/verify_cold.py",
+      "sha256": "5c08b439f70a0505cd0659670d285fe2118547ce8cd850fb29fb548ac6d84f77"
+    },
+    {
+      "path": "controls/worker.py",
+      "sha256": "3a4e5b733e157a66db52a7e98f86079e51cff37d1b1b6e18fc79cbf19d72d20b"
+    },
+    {
+      "path": "observer_controls/launch_watch.py",
+      "sha256": "d079f514597f8cfc7c31b534738978d4c022d43a84e55ac4c46297b245c45524"
+    },
+    {
+      "path": "observer_controls/watch.py",
+      "sha256": "4a30b998b5746ac5faff79fb5a470c353668f5966e41203957480829d00df6c5"
+    },
+    {
+      "path": "fixture_sources/tests/phase2_floating_checkpoint/case.py",
+      "sha256": "07483747ad5f8823a9fc23540bd10f96dcafada2cc2745effdfa7702c6660d82"
+    },
+    {
+      "path": "fixture_sources/tests/phase2_floating_event_lifecycle/lifecycle_builders.py",
+      "sha256": "ce9811fe8cb3057e4d9ea2538a8c863c4d8fe6f85a96ee22954f8942048d2b82"
+    },
+    {
+      "path": "fixture_sources/tests/phase2_floating_pond/fpond_builders.py",
+      "sha256": "12c1a8596954d6128ad2f7448c48cc3baac76b59756c85b1bf5f394ccda68525"
+    },
+    {
+      "path": "fixture_sources/tests/pond_event/pond_helpers.py",
+      "sha256": "d3d4b8fa67213591596c2d81e37829a1550eb14e7a4c2dc1ca91434b188b569d"
+    },
+    {
+      "path": "review01/controls/launch_review.py",
+      "sha256": "59759bf53fa3758611f50df3df5b060467aa0b880e60121397a2f61892179e29"
+    },
+    {
+      "path": "review02/controls/launch_review.py",
+      "sha256": "59759bf53fa3758611f50df3df5b060467aa0b880e60121397a2f61892179e29"
+    },
+    {
+      "path": "review03/controls/launch_review.py",
+      "sha256": "59759bf53fa3758611f50df3df5b060467aa0b880e60121397a2f61892179e29"
+    },
+    {
+      "path": "review04/controls/launch_review.py",
+      "sha256": "79f75bf4af52045f1ce5899500f007478aaeb72a88f3b336b3a61ea44fb98891"
+    }
+  ],
+  "datasets_and_native_logs": "local only; excluded from source publication"
+}
