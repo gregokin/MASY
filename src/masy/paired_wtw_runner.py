@@ -29,6 +29,11 @@ SEQUENCE_SCHEMA = paired.WTW_SEQUENCE_SCHEMA
 EVENT_ROWS = paired.WTW_EVENT_ROWS
 EVENT_IDS = tuple(row[0] for row in EVENT_ROWS)
 _PROFILE_SOURCES = ("paired_wtw_runner.py", "paired_current_runner.py", "paired_restart.py")
+# The only other schedule contract a subclass may declare (``schedule_contract``):
+# the separately named, closed four-event appended-water family. Absent that class
+# attribute, every profile keeps exactly the three-event contract above.
+_APPENDED_CONTRACT = (paired.WTWW_SEQUENCE_SCHEMA, paired.SHALLOW_WIND_LOSS_WTWW_INPUT_SCHEMA,
+                      tuple(row[0] for row in paired.WTWW_EVENT_ROWS))
 
 if ((restart.WTW_PROFILE, restart.WTW_INPUT_SCHEMA, restart.WTW_SEQUENCE_SCHEMA) != (PROFILE, INPUT_SCHEMA, SEQUENCE_SCHEMA)
         or restart._WTW_EVENTS != EVENT_IDS or len(EVENT_IDS) != 3):
@@ -62,13 +67,20 @@ class WtwRun(current.CurrentRun):
         super().__init__(out, args, facts, runtime)
 
     def profile_record(self):
+        contract = getattr(self, "schedule_contract", None)
+        if contract is None:
+            sequence_schema, input_schema, event_ids = SEQUENCE_SCHEMA, INPUT_SCHEMA, EVENT_IDS
+        elif type(contract) is tuple and contract == _APPENDED_CONTRACT:
+            sequence_schema, input_schema, event_ids = contract
+        else:
+            raise paired.PairedRunError("schedule", "a profile declared an undeclared schedule contract")
         sequence = getattr(self, "sequence", None)
-        if type(sequence) is not dict or sequence.get("schema") != SEQUENCE_SCHEMA:
+        if type(sequence) is not dict or sequence.get("schema") != sequence_schema:
             raise paired.PairedRunError("schedule", "the three-event profile resolved another sequence")
         declared = [row["event_id"] for row in sequence["events"]]
-        if tuple(declared) != EVENT_IDS:
+        if tuple(declared) != event_ids:
             raise paired.PairedRunError("schedule", "the resolved rows are not wind_1, water_1, wind_2")
-        return dict(input_schema=INPUT_SCHEMA, sequence_schema=SEQUENCE_SCHEMA, declared_event_ids=declared,
+        return dict(input_schema=input_schema, sequence_schema=sequence_schema, declared_event_ids=declared,
                     declared_event_count=len(declared), terminal_event_id=declared[-1],
                     profile_sources=profile_sources())
 

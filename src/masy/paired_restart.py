@@ -38,6 +38,17 @@ SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wind_loss_
 WTW_SEQUENCE_SCHEMA = "masy.bare_wind_water_wind_sequence.v1"
 _WTW_ROWS = (("wind_1", "wind", "wind_1.yaml"), ("water_1", "water", ""), ("wind_2", "wind", "wind_2.yaml"))
 _WTW_EVENTS = tuple(row[0] for row in _WTW_ROWS)
+# Explicit four-event appended-water family of the transport-balance shallow wind-loss
+# continuation: wind_1 -> water_1 -> wind_2 -> water_2. Its own profile, input schema and
+# sequence schema are required together with the exact rows, sealed sequence digest, soil
+# and wind-loss policy, bound purpose and original full-prefix epoch. It is never inferred
+# from, mixed with or read as the three-event family or a historical four-event record.
+TRANSPORT_BALANCE_WTWW_PROFILE = "masy.paired_transport_balance_wtww_runner.cuda.v1"
+SHALLOW_WIND_LOSS_WTWW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wind_loss_wtww.v1"
+WTWW_SEQUENCE_SCHEMA = "masy.bare_shallow_wind_water_wind_water_sequence.v1"
+_WTWW_ROWS = (("wind_1", "wind", "wind_1.yaml"), ("water_1", "water", ""), ("wind_2", "wind", "wind_2.yaml"),
+              ("water_2", "water", ""))
+_WTWW_EVENTS = tuple(row[0] for row in _WTWW_ROWS)
 _STATE_KEYS = frozenset({"accepted", "counters", "rain_m3", "drainage_m3", "export_m3",
     "water_export_exact", "sediment_export_exact", "wind_export_exact", "wind_input_exact"})
 _WIND_LOSS_KEY = "wind_erosion_loss_m3"
@@ -51,9 +62,9 @@ class RestartError(ValueError):
 
 
 def wind_loss_profile(profile):
-    """The closed original and explicit numerical-source wind-loss families."""
+    """The closed original, explicit numerical-source and appended-water wind-loss families."""
     return profile in (SHALLOW_WIND_LOSS_WTW_PROFILE, TINY_SOIL_WIND_LOSS_WTW_PROFILE,
-                       TRANSPORT_BALANCE_WTW_PROFILE)
+                       TRANSPORT_BALANCE_WTW_PROFILE, TRANSPORT_BALANCE_WTWW_PROFILE)
 
 
 def numerical_wind_loss_profile(profile):
@@ -199,6 +210,9 @@ def schedule_events(value):
     ``sequence_sha256`` equal to that sequence's canonical digest, and the original
     full-prefix accounting epoch. A partial or mixed marker set is refused, never
     read as either schedule.
+
+    The appended-water four-event family has its own, disjoint marker set; see
+    :func:`_appended_events`. A record carrying markers of both families is refused.
     """
     identity, setup = value.get("identity"), value.get("setup")
     if type(identity) is not dict or type(setup) is not dict:
@@ -216,6 +230,13 @@ def schedule_events(value):
                type(sequence) is dict and sequence.get("schema") == WTW_SEQUENCE_SCHEMA)
     if not wind_loss_profile(identity.get("profile")):
         _require(not (_WIND_POLICY_KEYS & identity.keys()), "wind soil-water policy belongs only to its explicit restart family")
+    appended = (identity.get("profile") == TRANSPORT_BALANCE_WTWW_PROFILE,
+                identity.get("input_schema") == SHALLOW_WIND_LOSS_WTWW_INPUT_SCHEMA,
+                identity.get("sequence_schema") == WTWW_SEQUENCE_SCHEMA,
+                type(sequence) is dict and sequence.get("schema") == WTWW_SEQUENCE_SCHEMA)
+    if any(appended):
+        _require(not any(markers), "appended-water four-event markers are mixed with a three-event family")
+        return _appended_events(value, identity, setup, sequence, listed, appended)
     if not any(markers):
         return _EVENTS
     _require(all(markers), "three-event restart profile/schema markers are incomplete or mixed")
@@ -249,6 +270,41 @@ def schedule_events(value):
     return _WTW_EVENTS
 
 
+def _appended_events(value, identity, setup, sequence, listed, appended):
+    """The closed appended-water family: every marker, binding and seal, or a refusal.
+
+    Selected only by an explicit marker of its own; never by the historical row
+    count. The same soil and wind-loss bindings as the transport-balance family, its
+    explicit execution purpose, the exact four rows, the identity's sealed sequence
+    digest and the original full-prefix accounting epoch are all required.
+    """
+    _require(all(appended), "appended-water four-event restart profile/schema markers are incomplete or mixed")
+    from masy.paired_terrain_runner import SHALLOW_SOIL_CONTROLS, wind_soil_water_policy_record, PairedRunError
+    _require(identity.get("soil_policy") == SHALLOW_SOIL_CONTROLS,
+             "appended-water restart does not bind the approved native soil policy")
+    try:
+        record = wind_soil_water_policy_record(identity.get("wind_soil_water_policy"))
+    except PairedRunError as exc:
+        raise RestartError(str(exc)) from None
+    _require(identity.get("wind_soil_water_policy_record") == record
+             and identity.get("wind_soil_water_policy_sha256") == digest(canonical(record)),
+             "appended-water restart wind soil-water policy record/hash differs")
+    _require(all(setup.get(key) == identity.get(key) for key in _WIND_POLICY_KEYS),
+             "appended-water restart setup and identity name different wind soil-water policies")
+    purpose = identity.get("numerical_source_migration_purpose")
+    _require(type(purpose) is str and purpose in ("production", "qualification"),
+             "appended-water restart requires an explicit bound execution purpose")
+    _require(type(listed) is list and listed == [dict(event_id=a, event_type=b, event_file=c) for a, b, c in _WTWW_ROWS],
+             "appended-water restart schedule is not exactly wind_1, water_1, wind_2, water_2")
+    _require(identity.get("sequence_sha256") == digest(canonical(sequence)),
+             "appended-water restart schedule differs from its sealed sequence SHA256")
+    epoch = value.get("epoch")
+    _require(type(epoch) is dict and set(epoch) == {"kind", "prefix_accounting_complete"} and epoch["kind"] == "original"
+             and epoch["prefix_accounting_complete"] is True,
+             "appended-water restart requires the original full-prefix accounting epoch")
+    return _WTWW_EVENTS
+
+
 def check_schedule(envelope, sequence):
     """The accepted prefix of a validated envelope must be a prefix of the caller's resolved rows."""
     rows = [(row["event_id"], row["event_type"]) for row in sequence["events"]]
@@ -256,6 +312,11 @@ def check_schedule(envelope, sequence):
     accepted = [(row["event_id"], row["event_type"]) for row in envelope["state"]["accepted"]]
     _require(tuple(row[0] for row in rows) == schedule_events(envelope),
              "restart envelope and resolved sequence name different schedules")
+    # Equal event IDs are not enough: the appended-water family and the historical
+    # four-event layouts share them, so each side must also name the same family.
+    appended = type(envelope.get("identity")) is dict and envelope["identity"].get("profile") == TRANSPORT_BALANCE_WTWW_PROFILE
+    _require(appended == (sequence.get("schema") == WTWW_SEQUENCE_SCHEMA),
+             "restart envelope and resolved sequence name different schedule families")
     _require(cursor <= len(rows) and accepted == rows[:cursor], "restart accepted prefix is not a prefix of the schedule")
 
 

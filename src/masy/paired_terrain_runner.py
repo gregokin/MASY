@@ -56,6 +56,14 @@ SHALLOW_SOIL_CONTROLS = dict(diffusion_mode="constant", diffusivity_source="nomi
 WTW_SEQUENCE_SCHEMA = "masy.bare_wind_water_wind_sequence.v1"
 WTW_EVENT_ROWS = (("wind_1", "wind"), ("water_1", "water"), ("wind_2", "wind"))
 WTW_REQUIRED_FILES = tuple(n for n in REQUIRED_FILES if n not in ("wind.yaml", "null.yaml")) + EVENT_WIND_FILES
+# Explicit four-event appended-water schedule of the shallow wind-loss transport-balance
+# family (masy.paired_transport_balance_wtww_runner): the same strict soil and wind-loss
+# controls and the same two distinct wind records as the shallow wind-loss three-event
+# schema, with exactly the rows wind_1, water_1, wind_2, water_2. Its input and sequence
+# schemas are admitted only together and neither is in WTW_INPUT_SCHEMAS.
+SHALLOW_WIND_LOSS_WTWW_INPUT_SCHEMA = "masy.paired_bare_inputs.shallow_wind_loss_wtww.v1"
+WTWW_SEQUENCE_SCHEMA = "masy.bare_shallow_wind_water_wind_water_sequence.v1"
+WTWW_EVENT_ROWS = (("wind_1", "wind"), ("water_1", "water"), ("wind_2", "wind"), ("water_2", "water"))
 
 MAX_MANIFEST_BYTES = 1 << 20
 MAX_INPUT_FILES = 512
@@ -224,7 +232,9 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
         raise PairedRunError("input", "input manifest does not match its external SHA256")
     record = json.loads(raw)
     wtw = schema in WTW_INPUT_SCHEMAS
-    if (schema not in (INPUT_SCHEMA, CURRENT_INPUT_SCHEMA, *WTW_INPUT_SCHEMAS)
+    # The appended-water schema is its own closed admission, never a member of WTW_INPUT_SCHEMAS.
+    wtww = schema == SHALLOW_WIND_LOSS_WTWW_INPUT_SCHEMA
+    if (schema not in (INPUT_SCHEMA, CURRENT_INPUT_SCHEMA, *WTW_INPUT_SCHEMAS, SHALLOW_WIND_LOSS_WTWW_INPUT_SCHEMA)
             or type(record) is not dict or record.get("schema") != schema
             or not {"schema", "files", "genesis", "scenario_kind", "controls"} <= set(record)
             or set(record) - {"schema", "files", "genesis", "scenario_kind", "controls", "provenance"}):
@@ -232,12 +242,16 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
     files = record["files"]
     if type(files) is not dict or not 0 < len(files) <= MAX_INPUT_FILES:
         raise PairedRunError("input", "a bounded relative-path -> SHA256 file dictionary is required")
+    if wtww and (any(name not in files for name in WTW_REQUIRED_FILES)
+                 or not any(type(k) is str and k.startswith("case/") for k in files)):
+        raise PairedRunError("input", "wind_1.yaml, wind_2.yaml, both soil files, scenario.csv, the regional plane and "
+                             "case/ files are required by the appended-water four-event input schema")
     if wtw and (any(name not in files for name in WTW_REQUIRED_FILES)
                 or not any(type(k) is str and k.startswith("case/") for k in files)):
         raise PairedRunError("input", "wind_1.yaml, wind_2.yaml, both soil files, scenario.csv, the regional plane and "
                              "case/ files are required by the wind-water-wind input schema")
-    if not wtw and (any(name not in files for name in REQUIRED_FILES)
-                    or not any(type(k) is str and k.startswith("case/") for k in files)):
+    if not wtw and not wtww and (any(name not in files for name in REQUIRED_FILES)
+                                 or not any(type(k) is str and k.startswith("case/") for k in files)):
         raise PairedRunError("input", "wind.yaml, null.yaml, both soil files, scenario.csv and case/ files are required")
     # Per-event wind records exist only for the current input schema; an older schema
     # keeps refusing these names below exactly as any other undeclared root path.
@@ -246,7 +260,8 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
         raise PairedRunError("input", "wind_1.yaml and wind_2.yaml must be declared and hashed together")
     # The three-event schema declares exactly its own two wind records: a reusable
     # wind.yaml/null.yaml would be an unused, misleading record and is an unexpected path.
-    allowed = WTW_REQUIRED_FILES if wtw else REQUIRED_FILES + per_event
+    # The appended-water schema declares exactly the same two records and nothing reusable.
+    allowed = WTW_REQUIRED_FILES if wtw or wtww else REQUIRED_FILES + per_event
     total, sequence_raw = 0, None
     for rel, digest in files.items():
         parts = rel.split("/") if type(rel) is str else [""]
@@ -256,7 +271,7 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
         _hex(digest, rel)
         path = root.joinpath(*parts)
         _no_symlink_below(root, path)
-        keep = (bool(per_event) or wtw) and rel == "scenario.csv"
+        keep = (bool(per_event) or wtw or wtww) and rel == "scenario.csv"
         got, size, body = _read_regular(path, MAX_INPUT_FILE_BYTES, keep=keep)
         total += size
         if total > MAX_INPUT_TOTAL_BYTES or got != digest:
@@ -273,30 +288,34 @@ def validate_inputs(root, expected_sha256, *, schema=INPUT_SCHEMA):
         raise PairedRunError("input", "scenario_kind must be 'wind' or 'null'")
     if wtw and record["scenario_kind"] != "wind":
         raise PairedRunError("input", "the wind-water-wind input schema has only the 'wind' scenario")
+    if wtww and record["scenario_kind"] != "wind":
+        raise PairedRunError("input", "the appended-water four-event input schema has only the 'wind' scenario")
     controls = record["controls"]
     expected_controls = {"friction_factor"} if schema == INPUT_SCHEMA else {"friction_factor", "hydraulics"}
-    if schema in (SHALLOW_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA):
+    if schema in (SHALLOW_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTWW_INPUT_SCHEMA):
         expected_controls.add("soil")
-    if schema == SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA:
+    if schema in (SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTWW_INPUT_SCHEMA):
         expected_controls.add("wind_soil_water_policy")
     if type(controls) is not dict or set(controls) != expected_controls:
         raise PairedRunError("input", "controls must hold exactly " + ", ".join(sorted(expected_controls)))
-    if schema in (SHALLOW_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA) and controls["soil"] != SHALLOW_SOIL_CONTROLS:
+    if (schema in (SHALLOW_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTWW_INPUT_SCHEMA)
+            and controls["soil"] != SHALLOW_SOIL_CONTROLS):
         raise PairedRunError("soil", "the shallow wind-water-wind profile requires its explicit approved soil controls")
-    if schema == SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA:
+    if schema in (SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTWW_INPUT_SCHEMA):
         wind_soil_water_policy_record(controls["wind_soil_water_policy"])
-    if schema in (CURRENT_INPUT_SCHEMA, *WTW_INPUT_SCHEMAS):
+    if schema in (CURRENT_INPUT_SCHEMA, *WTW_INPUT_SCHEMAS, SHALLOW_WIND_LOSS_WTWW_INPUT_SCHEMA):
         hydraulic = controls["hydraulics"]
         if type(hydraulic) is not dict or type(hydraulic.get("kind")) is not str or len(hydraulic) > 8:
             raise PairedRunError("input", "bounded native hydraulic parameters with an explicit kind required")
     friction = controls["friction_factor"]
     if type(friction) not in (int, float) or not math.isfinite(friction) or not 0 < friction <= 1000:
         raise PairedRunError("input", "friction_factor must be a plain finite positive number")
-    if per_event or wtw:
+    if per_event or wtw or wtww:
         # Only the opt-in is parsed here, from the very bytes just hashed: declared per-event
         # records and a sequence that does not consume exactly them are refused together.
         # Inputs without these names keep the metadata-only validation above. The three-event
-        # schema is always parsed: it admits nothing but its own exact three rows.
+        # schema is always parsed: it admits nothing but its own exact three rows. The
+        # appended-water schema is always parsed: it admits nothing but its own exact four rows.
         parse_sequence(sequence_raw, record["scenario_kind"], input_schema=schema, files=files)
     return root, record, expected_sha256
 
@@ -372,6 +391,11 @@ def parse_sequence(raw, scenario_kind, *, input_schema=None, files=None):
     ``masy.bare_wind_water_wind_sequence.v1`` is the same controls with exactly the
     three rows wind_1 (``wind_1.yaml``), water_1, wind_2 (``wind_2.yaml``). It and
     ``masy.paired_bare_inputs.wtw.v1`` are admitted only together.
+
+    ``masy.bare_shallow_wind_water_wind_water_sequence.v1`` is the same controls with
+    exactly the four rows wind_1 (``wind_1.yaml``), water_1, wind_2 (``wind_2.yaml``),
+    water_2. It and ``masy.paired_bare_inputs.shallow_wind_loss_wtww.v1`` are admitted
+    only together; no other sequence is padded to it or truncated from it.
     """
     if type(raw) is not bytes or len(raw) > MAX_SCENARIO_BYTES or b"\r" in raw or not raw.endswith(b"\n"):
         raise PairedRunError("sequence", "a bounded LF-terminated scenario.csv is required")
@@ -388,22 +412,30 @@ def parse_sequence(raw, scenario_kind, *, input_schema=None, files=None):
         values[match.group(1)] = match.group(2)
         index += 1
     if set(values) != set(_SEQUENCE_KEYS) or values["schema"] not in (SEQUENCE_SCHEMA, PER_EVENT_SEQUENCE_SCHEMA,
-                                                                      WTW_SEQUENCE_SCHEMA):
+                                                                      WTW_SEQUENCE_SCHEMA, WTWW_SEQUENCE_SCHEMA):
         raise PairedRunError("sequence", "every declared sequencing control and the exact schema are required")
     per_event = values["schema"] == PER_EVENT_SEQUENCE_SCHEMA
     wtw = values["schema"] == WTW_SEQUENCE_SCHEMA
+    wtww = values["schema"] == WTWW_SEQUENCE_SCHEMA
     if wtw != (input_schema in WTW_INPUT_SCHEMAS):
         raise PairedRunError("sequence", "the three-event wind-water-wind sequence and its own input schema are admitted "
                              "only together; a four-event sequence is never truncated and a three-event one never padded")
+    if wtww != (input_schema == SHALLOW_WIND_LOSS_WTWW_INPUT_SCHEMA):
+        raise PairedRunError("sequence", "the appended-water four-event sequence and its own input schema are admitted "
+                             "only together; no other sequence is padded to it or truncated from it")
     declared = () if files is None else tuple(n for n in EVENT_WIND_FILES if n in files)
     if wtw and (declared != EVENT_WIND_FILES or scenario_kind != "wind"
                 or any(n in files for n in ("wind.yaml", "null.yaml"))):
         raise PairedRunError("sequence", "the wind-water-wind sequence requires the wind scenario and exactly "
                              "wind_1.yaml and wind_2.yaml hashed in the input manifest")
+    if wtww and (declared != EVENT_WIND_FILES or scenario_kind != "wind"
+                 or any(n in files for n in ("wind.yaml", "null.yaml"))):
+        raise PairedRunError("sequence", "the appended-water sequence requires the wind scenario and exactly "
+                             "wind_1.yaml and wind_2.yaml hashed in the input manifest")
     if per_event and (input_schema != CURRENT_INPUT_SCHEMA or declared != EVENT_WIND_FILES or scenario_kind != "wind"):
         raise PairedRunError("sequence", "sequence.v2 requires the current input schema, the wind scenario and both "
                              "wind_1.yaml and wind_2.yaml hashed in the input manifest")
-    if not per_event and not wtw and declared:
+    if not per_event and not wtw and not wtww and declared:
         raise PairedRunError("sequence", "declared per-event wind records require sequence.v2; sequence.v1 would ignore them")
     out = {}
     for name in ("water_duration_s", "water_intensity_mm_h", "event_chunk_s", "water_movie_interval_s",
@@ -432,6 +464,13 @@ def parse_sequence(raw, scenario_kind, *, input_schema=None, files=None):
             raise PairedRunError("sequence", "exactly the three rows wind_1 (wind_1.yaml), water_1, wind_2 (wind_2.yaml) "
                                  "are required; no fourth or zero event exists in this schema")
         out["schema"] = WTW_SEQUENCE_SCHEMA
+    elif wtww:
+        names = iter(EVENT_WIND_FILES)
+        expected = [[eid, kind, next(names) if kind == "wind" else ""] for eid, kind in WTWW_EVENT_ROWS]
+        if rows != expected:
+            raise PairedRunError("sequence", "exactly the four rows wind_1 (wind_1.yaml), water_1, wind_2 (wind_2.yaml), "
+                                 "water_2 are required; no row is padded, dropped or added in this schema")
+        out["schema"] = WTWW_SEQUENCE_SCHEMA
     elif per_event:
         names = iter(EVENT_WIND_FILES)
         expected = [[eid, kind, next(names) if kind == "wind" else ""] for eid, kind in EVENT_ROWS]
@@ -1484,7 +1523,8 @@ def _prepare(run):
 
     run.stage = "wind_setup"
     wind_file = "wind.yaml" if kind == "wind" else "null.yaml"
-    per_event = run.sequence.get("schema") in (PER_EVENT_SEQUENCE_SCHEMA, WTW_SEQUENCE_SCHEMA)
+    # The appended-water sequence names its own two wind records; no reusable wind.yaml is recorded for it.
+    per_event = run.sequence.get("schema") in (PER_EVENT_SEQUENCE_SCHEMA, WTW_SEQUENCE_SCHEMA, WTWW_SEQUENCE_SCHEMA)
     # Each row's own frozen file. Under sequence.v1 both rows name the same file, as before.
     run.wind_occurrences = prepare_wind_occurrences(root, run.sequence, manifest["files"],
                                                     seq.SequentialWindOccurrence.read)
@@ -1522,7 +1562,7 @@ def _prepare(run):
         setup["hydraulic_control"] = dataclasses.asdict(run.event_control.hydraulic)
     if hasattr(run, "hydraulic_parameters"):
         setup["hydraulic_parameters"] = run.hydraulic_parameters
-    if manifest["schema"] == SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA:
+    if manifest["schema"] in (SHALLOW_WIND_LOSS_WTW_INPUT_SCHEMA, SHALLOW_WIND_LOSS_WTWW_INPUT_SCHEMA):
         setup.update(run.profile_record())
     if restored_setup is not None:
         if getattr(args, "migration", None) is not None:
