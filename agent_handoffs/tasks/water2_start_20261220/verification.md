@@ -1,0 +1,3 @@
+Source correction accepted:38 CPU control/refusal/native-policy constructor checks pass; genuine child wait exit0. Actual completed predecessor verification also passes on host, with100um water1, exact wind1-water1-wind2 prefix, native quiet/budgets, source/input/device identity and original-parent Popen reaping. Existing original files retain baseline hashes.
+
+Full native terminal-wind2 conversion,49-array/eight-group equality, ordinary CUDA cold restore and identity refusals have not yet run in this new attempt. They remain dispatch gates. No water2 transport has started at this source acceptance stage.

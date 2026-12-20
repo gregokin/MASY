@@ -1,0 +1,1 @@
+State: narrow controller correction source-accepted after actual Claude review and38 CPU checks. Preparing immutable control configuration and native boundary/preflight gates. Exact old solver lock and inputs reused. Original failed attempt preserved. No new model transport yet.
