@@ -57,13 +57,13 @@ MSL owns calibration_workspace.py (authoring), calibration_runner.py (requests,
 readiness, identity, dedup and job routing), calibration_worker.py (isolated pure
 planning, official bundle export and owned job supervisor), and
 comsalt_adapter.py (external program I/O only). All physics remains upstream.
-Native LEAF owns buffer placement (LEAF commit5b6ade5). Source-only independent
+Native LEAF owns buffer placement (LEAF commit 5b6ade5). Source-only independent
 Claude reviews and Root findings/dispositions are archived under
 agent_handoffs/tasks/msl_calibration_gui_20261222/.
 
-Recorded checks include20 new+19 existing LEAF tests,8 original/candidate legacy
-state/report/provenance equality cases,16 calibration runner unit tests,12 Edge159
+Recorded checks include 20 new and 19 existing LEAF tests, 8 original/candidate legacy
+state/report/provenance equality cases, 16 calibration runner unit tests, 12 Edge 159
 browser interactions, pure native planning/genuine bundle preflight, JS syntax
-and4 bare-MATLAB I/O/timeout/cancel checks. The broader GUI regression result is
+and 4 bare-MATLAB I/O/timeout/cancel checks. The broader GUI regression result is
 recorded in that task's verification receipt. No production simulation, growth,
 GPU or actual calibration campaign was launched for engineering.

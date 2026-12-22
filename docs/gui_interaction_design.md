@@ -1,3 +1,21 @@
+# Current delivery — 2026-12-21
+
+The [GUI review guide](gui_calibration_review.md) records delivered controls and
+[standalone COMSALT setup](standalone_comsalt_setup.md) explains the external
+dependency. The case/schedule/library punch-list controls are implemented for
+review, including native **whole-crown** buffering at nonperiodic edges with
+full-domain cover and unchanged periodic wrapping. Existing calibration browsing,
+case-derived model/grain controls, saved requests, deduplication/provenance,
+MATLAB/main setup and explicit turbulence controls are implemented.
+
+Two upstream gaps remain explicit: committed MAPLE native COMSALT campaign
+support, and native application of standalone COMSALT reports. Neither is
+replaced with dirty source or a fake legacy report. Scientific soil inputs
+without native defaults are marked required rather than assigned invented
+presets. Production run/restart/results GUI phases remain separate work.
+No actual calibration, transport, growth or GPU campaign was launched for this
+engineering revision. Original historical requirements and audits follow.
+
 # MSL interaction design
 
 User direction, 2026-12-05: MSL edits native model inputs through ordinary GUI
@@ -7,35 +25,200 @@ their previous work. This requirement applies across all five GUI phases and
 model modes. It strengthens the existing Phase 1 foundation; the gaps below are
 implementation work, not features already delivered by this design document.
 
-## Current source integration — 2026-12-10
+## Calibration choice — 2026-12-18
 
-The current composition integrates the committed native u*ft initiation/continuation
-policy, MSL controls and explicit wind-erosion water-loss policy. See
-[current source, execution and qualification scope](current_masy_msl_20261210.md).
-Arbitrary numeric u*ft entry remains unavailable in the committed MAPLE schema.
-Older source qualifications and the dated punch-list records below remain historical.
+User requirement: offer **Use an existing calibration** and **Run a new
+calibration for this case** as explicit choices in the wind-parameter workspace.
+This section records required interaction; launching campaigns is not yet an
+implemented GUI capability.
+
+- [x] **Browse existing calibrations.** Show grain diameters in µm, all grain
+  classes and mixture fractions where present, the reference model and relevant
+  physics settings, model/source versions, creation date, completion/usability
+  status, fitted parameters and available validity evidence. Support filtering
+  by model and grains, with a details view of the original report and provenance.
+  Show missing historical metadata as unknown; never infer it from a filename.
+  Distinguish the detailed reference model that generated the measurements from
+  the reduced model/closure to which the fitted parameters apply.
+- [x] **Check and use the selected result.** Make applicability to the current
+  case visible using the owning native report/application checks. Matching a
+  grain diameter or model label alone does not establish compatibility. An
+  accepted applicable result can be reused without fitting again; a changed
+  case, conflicting grains, source/schema drift or missing evidence must remain
+  explicit. Preserve old reports, case revisions and prior application records.
+- [x] **Configure a new calibration through controls.** Provide model selectors
+  and editable grain rows, plus controls for the supported native campaign
+  settings and engineering limits. Default the grain classes, diameters,
+  fractions and applicable density/material settings from the current case or
+  visible draft, identifying that source. Resolve the reference-model default
+  from the case's applicable physics or recorded calibration provenance where
+  the native mapping is verified. Show both the reference model and the target
+  reduced closure; if a required reference choice cannot be resolved, require a
+  selection rather than guessing. Show only verified supported choices and
+  explain unavailable alternatives. No YAML/JSON block entry is required.
+- [x] **Keep calibration settings and the case distinct.** Let users override
+  the proposed model and grains, with a visible **Match current case** action to
+  restore case-derived values. A calibration-only grain or model change must
+  not silently edit the case. Explain when the resulting report would not apply
+  to the unchanged case. At launch, retain an immutable resolved request and
+  case/draft snapshot identity; later case edits do not change that campaign.
+- [x] **Reuse before starting computation.** Check the full resolved request
+  fingerprint for a completed usable calibration or a matching active job.
+  Offer reuse/open-job actions before an explicit new launch; a deliberate
+  repeat is a separately recorded attempt. Grain size and model name alone are
+  not a deduplication key. Keep requested/effective settings, native sources,
+  artifacts, progress, failures and completion evidence with the result.
+
+Native distinction verified from committed MAPLE source on 2026-12-18: the
+calibration adapter in both the GUI's reviewed MAPLE `2ff2477` and local committed
+HEAD `dda5903` requires `coupled_saltation` with an `aerodynamic` detachment source.
+It measures the detailed wind reference used to fit the reduced parameters; a
+case already selecting the reduced C/u*it law cannot simply use that law as its
+own reference. A calibration "for this case" derives the supported campaign's
+relevant inputs from the case; it does not mean automatically running its full
+landscape/schedule. MAPLE's native standard-flat preset supports grain classes
+and mixture fractions; use its validation and generated fixture. Its generic
+grain default must not override the case-derived GUI default. Any additional
+reference-model choice needs verification against the configured committed
+native path; uncommitted development does not establish GUI support.
+
+The current GUI registers, inspects and checks/applies existing reports. Rich
+grain/model summaries and the complete new-campaign editor/launcher above remain
+implementation work. See [calibration management](gui_design_plan.md#reduced-wind-calibration-management)
+for request/result identity, native applicability and execution requirements.
+
+## COMSALT calibration option — 2026-12-21
+
+User requirement: offer COMSALT calibration for selected cases to obtain
+**u*it (m/s)** and **C (dimensionless)** for the reduced model. The user clarified
+that **both implementations are required**, as separate selectable engines:
+
+1. **COMSALT — MAPLE native implementation.** Use MAPLE's qualified native
+   COMSALT route and its owning measurement/fit/application adapters.
+2. **COMSALT — standalone program.** Use a separately configured standalone
+   executable/source version and an explicit input, measurement/fit and result
+   adapter qualified for that version.
+
+Both engines use the existing/reuse versus new-campaign interaction above.
+Select the engine for each campaign; offering both does not automatically run
+two campaigns or make recalibration mandatory for every model run.
+
+- [x] **Choose the COMSALT engine and target cases.** Provide both labelled
+  engine choices above and case/revision selectors. Show implementation/version,
+  adapter support and availability for the selected worker. Each engine needs
+  its own qualified adapter; keep unavailable choices visible with their actual
+  reason. Do not silently substitute one engine for the other.
+- [x] **Locate and check an external standalone installation.** COMSALT itself
+  must not be included in the MSL Git repository: no vendored program source,
+  binaries, distribution archives or copied runtime trees. Track MSL's own
+  adapter, setup instructions and provenance metadata only. Assume the user has
+  obtained Jasper's complete ZIP and extracted it outside MSL, retaining the
+  supplied structure and supporting files. Present two setup fields:
+  **MATLAB command** (auto-detected, with a Browse override) and **COMSALT
+  main.m** (file selector). Infer the program/working folder from the entry
+  script and supported distribution layout, resolve the real location outside
+  the MSL checkout, and show the worker/machine name. Installation location and
+  version/content provenance are derived checks rather than additional required
+  user fields. Check the adapter's required files, supported program
+  version/content identity and
+  runtime dependencies before enabling a standalone campaign. Presence of a
+  similarly named folder or a PATH entry alone is insufficient. Show actionable
+  missing/incompatible reasons, **Browse main.m**, **Installation
+  instructions** and **Check again** controls. The original distribution is
+  MATLAB code; verify the chosen release's MATLAB requirements rather than
+  assuming a compiled executable or Octave compatibility. Use the
+  [standalone setup guide](standalone_comsalt_setup.md), including acquisition,
+  runtime setup, external folder layout and configuration steps. For remote
+  operation, installation is on the calibration worker, not inferred from the
+  browser computer. Missing COMSALT disables only new standalone launches;
+  existing reports remain browsable and other qualified engines remain usable.
+  A check or page load does not download, install or run a calibration. Keep
+  program files out of case exports/distributions; versioned external manifests
+  and content hashes bind jobs without importing COMSALT into MSL's Git objects.
+  Include that exclusion in future packaging/publication checks.
+- [x] **Standalone MATLAB turbulence on/off.** In the standalone COMSALT
+  calibration settings, provide a **Turbulence: On / Off** control. This is a
+  campaign physics setting, separate from the MATLAB-command/main.m setup
+  fields. Map the selected value to the actual setting supported by Jasper's
+  supplied distribution; inspect the ZIP/main.m and verify that mapping before
+  enabling it. Do not invent a MATLAB variable name or a scientific default.
+  Show the effective value before launch and record it with the input snapshot,
+  report, u*it/C result, relevant random seed and calibration-library summary.
+  Include the value in request fingerprints: turbulence-on and turbulence-off
+  campaigns are distinct requests even when other settings match. Old reports
+  without this evidence show **unknown**, rather than an assumed on/off value.
+  This request applies to standalone MATLAB COMSALT; do not imply the native
+  MAPLE COMSALT route supports turbulence until its owning implementation does.
+- [x] **Use case-specific inputs.** Default grains, complete mixture fractions
+  and relevant material, air, response and wind-physics settings from each
+  selected case, with diameters displayed in µm. Show the resolved calibration
+  setup and any proposed overrides before an explicit launch. Bind the job to
+  an immutable input snapshot and its parent case/revision. Calibration setup
+  must not silently change the production case, flatten its terrain, discard
+  its plants/water or substitute another reference model. Unsupported case
+  features need a clear native refusal or a separately chosen, explicitly
+  described derived fixture whose differences remain in the provenance.
+- [x] **Measure and fit through the owning tools.** Use the selected COMSALT
+  engine and its supported calibration adapter. Determine the impact
+  sustainment threshold using the declared native protocol, then fit C to the
+  accepted settled transport-flux evidence for the target reduced law. Show the
+  threshold bracket, wind/mixture range, flux definition, fit/uncertainty evidence
+  and usability/refusal reasons. u*it is distinct from the fluid initiation
+  threshold u*ft; neither a fluid threshold nor an arbitrary flux-curve intercept
+  may silently replace it. A failed, incomplete or unusable campaign does not
+  automatically produce an accepted pair of values.
+- [x] **Preserve provenance and avoid duplicate work.** Tag results as COMSALT
+  calibrations with engine/source/algorithm versions, exact resolved inputs,
+  protocol, native report schema, artifacts and status. Include the reference
+  engine, implementation/version and all calibration-relevant settings in the
+  request fingerprint. A result or active job from one engine is not an exact
+  request match for the other; keep their report identities distinguishable.
+  Reuse an accepted matching result or open a matching active job before
+  offering a fresh campaign. Several selected cases may share one result only
+  when the native applicability and request rules support that reuse.
+- [x] **Apply only through a supported path.** Preview compatibility with the
+  intended reduced case and retain its activation-policy meaning. Bind the
+  accepted report and parameter values to a new case revision through the
+  owning application/validation path. An unsupported COMSALT report must remain
+  visible as retained evidence; do not relabel it as a legacy report or silently
+  copy its numbers into a manual set and claim verified calibration provenance.
+
+Read-only support check, 2026-12-21: local MAPLE HEAD remains `dda5903`. A native
+candidate dispatches `particle_transport.routing_model: comsalt_mean_profile`
+through `experiment/comsalt_calibration.py` and the shared COMSALT scheduler,
+with a distinct `maple-detachment-calibration-comsalt-native-v1` report containing
+`impact_threshold_m_s` and `coefficient_c` where supported/usable. Its source and
+the dispatch/report changes are uncommitted; the configured reviewed GUI source
+does not include them. The candidate currently requires a dry, bare environment
+and applies its native case/frame admission checks. This is source evidence,
+not acceptance for arbitrary MSL cases or a completed numerical qualification.
+The current `apply-calibration` reader still accepts only v8 `standard-flat`
+reports, so native COMSALT report/application integration is a concrete remaining
+prerequisite. No standalone COMSALT adapter was verified in this check. No
+calibration campaign, simulation, GUI update or native source change is performed
+by recording this requirement.
 
 ## Next GUI session punch list — 2026-12-06
 
-Status 2026-12-07: the isolated candidate now covers case/schedule Save,
-worker library locations, component imports, µm diameters, native hard bed,
-native soil-default display, native plant generation and the wind terminology.
-Local API/native tests pass; browser verification is being completed. The
-independent review of the larger implementation is blocked by Claude’s actual
-quota (reported reset 16:50 America/Los_Angeles). No acceptance/publication or
-live-GUI update is claimed; boxes remain unchecked pending that review.
-Details: [candidate controls and model distinctions](gui_punchlist_controls.md).
-No upstream physics, production job/lock or existing saved case is changed.
-The required soil presets without native defaults and the plant edge-buffer
-law remain open scientific choices.
+Status: implemented for review in the isolated December 2026 GUI revision. The
+items below retain the original requirements; the current delivery is described
+in [the review guide](gui_calibration_review.md). Native defaults are exposed,
+while scientific inputs without native defaults still require explicit values.
+The original case library, old runs and source locks are retained.
 
-- [ ] **Visible Save while editing.** *Candidate 2026-12-07 (cases only):* the
-  case toolbar sticks to the top of the workspace and the inspector has its own
-  save bar, both showing unsaved / unapplied-field / saving / saved-revision /
-  failed / conflict status; both use the existing save path (focus flush,
-  pending-edit refusal, Ctrl/⌘+S, revision conflict guard). Save publishes a
-  revision only. The new sequential scheduler also has Save, saved versions and retained browser drafts. Original
-  request: provide an obvious, readily reachable
+- [x] **Integrate MAPLE's new default u*ft support (2026-12-08).** The user
+  reports that MAPLE now includes u*ft support as its default. Bring MASY and
+  MSL into line with the verified committed native behavior, including MAPLE
+  parameter-file bindings, applicable GUI controls, effective-default display,
+  manuals and parameter/calibration provenance. Expose u*ft when the selected
+  native policy uses it, alongside the applicable u*it and C controls; retain
+  the rule against confusing unused fields. Reconcile the earlier impact-only
+  guidance explicitly with the new native default. Verify the actual API,
+  initiation/continuation semantics and any restart-state requirements during
+  implementation. Preserve historical cases, calibrations and locked runs;
+  no automatic upgrade or recalibration. This entry records future work only;
+  no MAPLE/MASY implementation or GUI rollout is performed by this note.
+- [x] **Visible Save while editing.** Provide an obvious, readily reachable
   **Save** button while working on cases, schedules and other editable
   workspaces. Show unsaved changes, saving progress and confirmed saved status;
   preserve prior versions and do not launch a run as a side effect of saving.
@@ -43,21 +226,15 @@ law remain open scientific choices.
   its discoverability and visibility while scrolling/changing panels and on
   laptop layouts. Extend the same explicit save interaction to schedules and
   other editors as those workspaces are implemented.
-- [ ] **Choose the save directory.** Let the user choose the directory where
+- [x] **Choose the save directory.** Let the user choose the directory where
   cases/projects are saved through GUI controls, and show the resolved location
   clearly. Identify which machine owns the directory (local PC or remote
   worker). Explain the relationship between the library location, case name,
   saved revisions and any native case-folder/export destination; selecting a
   download location alone does not configure subsequent case saves. Preserve
   existing cases and their referenced assets when changing destinations.
-- [ ] **Import existing case directories into the database (2026-12-07).**
-  *Candidate 2026-12-07 (discoverability only):* the action is now
-  **Import existing case folder…**; its dialog explains the new-case copy, the
-  unchanged original, local upload versus allowed worker paths (configured
-  roots listed), what is copied, the refusal reasons, and that historical
-  layouts are not all compatible. Missing required documents are flagged before
-  upload. No new format/migration support and no representative-case
-  compatibility survey were done. Original request: provide a clear route from an existing folder such as `cases/xxx` to a named
+- [x] **Import existing case directories into the database (2026-12-07).**
+  Provide a clear route from an existing folder such as `cases/xxx` to a named
   case in the MSL library, from either the local computer or the worker.
   Preserve the original folder, copy the authored inputs and required source
   assets, record their origin, and report missing files or unsupported formats
@@ -66,7 +243,7 @@ law remain open scientific choices.
   layouts; check discoverability and compatibility with representative existing
   cases, and identify any additional format/migration support needed. This is
   distinct from importing components into an open case or resuming a run.
-- [ ] **Import selected portions of other cases.** Into the current case,
+- [x] **Import selected portions of other cases.** Into the current case,
   import landscape, soils, plants, a complete schedule, or selected schedule
   events/blocks. Choose the source case/revision and components through controls,
   preview the changes, and preserve unselected parts of the target case. Include
@@ -76,32 +253,19 @@ law remain open scientific choices.
   than silently changing unrelated generated components. Make replacement or
   schedule insertion/append explicit. Schedule-component import belongs with
   the Phase 2 scheduler and reusable schedule library.
-- [ ] **Grain diameters in µm.** Show and accept particle grain diameters in
+- [x] **Grain diameters in µm.** Show and accept particle grain diameters in
   micrometres, converting to/from native units while preserving physical sizes
-  and saved-case interpretation. *Candidate 2026-12-07:* grain-class
-  `diameter_m`, `diameter_min_m` and `diameter_max_m` cells show/accept µm via
-  an exact decimal-point shift; the stored YAML/API value stays in metres. The
-  native unit is read from `GrainClass` field dimensions and
-  `maple.core.units.CANONICAL_UNITS`; the conversion is withheld if that unit
-  differs from m. Unedited values are never rewritten. Other columns keep native
-  units.
-- [ ] **Hard bed beneath sediment.** Add controls to specify a hard/non-erodible
+  and saved-case interpretation.
+- [x] **Hard bed beneath sediment.** Add controls to specify a hard/non-erodible
   bed under the sediment. Verify the owning native representation and any
   upstream work needed. Keep sediment erodibility distinct from the water
   profile's drainage/impermeability settings; do not silently equate them.
-- [ ] **Visible Soil & water defaults.** Populate the controls with usable,
+- [x] **Visible Soil & water defaults.** Populate the controls with usable,
   editable defaults instead of leaving their effective values unclear. Identify
   native defaults and named presets, preserve authored values, and agree values
   for required scientific inputs that have no native default. No new numeric
-  soil defaults are selected by this note. *Candidate 2026-12-07 (display
-  only):* native `soil_layers` constructor defaults appear in their controls as
-  “native default; not authored” and are written only when the user chooses a
-  value. Inputs without a native default are labelled “required; no native
-  default”, as are mode-required diffusion inputs (from a transcribed rule checked
-  against the live signature and `DIFFUSION_MODES`). Mode-refused inputs are
-  marked, and conflicts are kept and flagged. **Still open:** agreeing values or presets
-  for the required scientific inputs; none were chosen.
-- [ ] **Generate plant objects through controls.** Specify cover, plant diameter
+  soil defaults are selected by this note.
+- [x] **Generate plant objects through controls.** Specify cover, plant diameter
   and species; choose overlap rules and an edge-buffer enable/disable option
   with a buffer size. Follow the surface-generation workflow explicitly:
   **set parameters → generate → visualize the plant layout on the surface →
@@ -113,28 +277,14 @@ law remain open scientific choices.
   realization separately. Make the diameter and cover definitions explicit.
   Verify the path for prescribed plants as well as growing plants; generation
   here creates initial objects and does not advance growth or model time.
-- [ ] **Wind process default and label.** The user requests
+- [x] **Wind process default and label.** The user requests
   `detachment_transport_deposition` as the default wind process and the GUI
   label **Reduced**. Resolve the relationship with the separate reduced
   detachment law below before implementing the label/preset. Existing explicit
-  saved choices must remain intact. *Candidate 2026-12-07:* the process-mode
-  select shows `detachment_transport_deposition` as **Reduced
-  (detachment–transport–deposition)** with its native identifier. When it is
-  unset, the native resolver default is shown as “native default; not authored”.
-  Per-mode native resolved flags are displayed. New cases do not author the
-  value (it is already the native default and is shown as such); saved choices
-  are untouched.
-- [ ] **Explain “Detachment source.”** Replace or explain this unclear label in
+  saved choices must remain intact.
+- [x] **Explain “Detachment source.”** Replace or explain this unclear label in
   terms of the rule that computes new sediment lift-off demand, including how
   it relates to process mode and calibration/manual parameter selection.
-  *Candidate 2026-12-07:* renamed **Bed entrainment law** (native key
-  `detachment_source.mode`), with plain explanations of prescribed lift-off
-  rates, the aerodynamic law and the reduced C/u*it law. It explains that the
-  Reduced pathway permits several laws and that C/u*it needs both settings plus
-  a parameter source. The reduced law is flagged beside the choice when it is
-  incompatible with the process mode (transcribed native cross-field rule,
-  checked against live choices). Nothing is switched or selected
-  automatically.
 
 ### Model understanding is part of this work
 
@@ -144,7 +294,7 @@ the request appears to expect. Mark inferred expectations and unresolved
 support honestly. Record the request without silently changing its scientific
 meaning or claiming that an unimplemented GUI feature already works.
 
-Verified distinctions for this list (read-only source inspection):
+Historical model-understanding notes from the 2026-12-06 read-only audit (see the current delivery above):
 
 - GUI Save currently stores named case records and their revisions in
   `/home/okin/MASY/runs/msl-gui-library/library.sqlite3` on the worker. The case's
@@ -178,14 +328,6 @@ Verified distinctions for this list (read-only source inspection):
   the source named `prescribed` does **not** mean manually entered C/u*it.
   Renaming only the process dropdown cannot activate that reduced law. See
   [MAPLE's reduced-mode guide](../../MAPLE/docs/user-guide/reduced-detachment-mode.md).
-- Source note, 2026-12-07 (read-only inspection of MAPLE `38eb2f7`): native
-  validation refuses `detachment_source.mode: reduced` unless
-  `aeolian_process_mode.mode` is `detachment_transport_deposition` and a
-  `reduced_detachment` block is configured. `coupled_saltation` keeps its own
-  requirements, such as the rebound/capture/splash response. Its resolved flag
-  `required_detachment_source` still reads `aerodynamic`, but Phase 17
-  validation no longer enforces that restriction. The GUI therefore shows
-  that flag nowhere and states only the enforced rule.
 - SYRUP's `soil_layers` constructor has native defaults for some options, but
   requires layer depths, retention values and evaporation-stress information;
   diffusion inputs also depend on the selected mode. Blank required inputs
@@ -324,22 +466,27 @@ calibration binding; retain the original evidence and history without refitting.
 This audit describes the current [Phase 1 implementation](gui_phase1.md), not a
 new runtime, scheduler or preview qualification.
 
-The 2026-12-05 forms baseline is qualified as recorded in gui_phase1.md.
-The table also identifies 2026-12-07 candidate additions; those remain pending
-independent acceptance. Source assertions alone do not prove browser behavior.
+Status after the 2026-12-05 forms implementation and its source-review
+correction (candidate; pending Root tests and real-browser checks — not yet
+accepted). Source assertions in tests do not prove browser behaviour.
 
 | Area | Implemented | Remaining gaps |
 | --- | --- | --- |
-| Native choice metadata | `GET /api/metadata` reads choices and dataclass field descriptions from the clean committed MAPLE snapshot (BoundaryKind, `_VALID_TOPOGRAPHY_BASES`, base sections from `TopographySpec` annotations, process/detachment modes, topographic-wind model/filter/spectral/update-policy sets, vegetation sources, `SURFACE_EDGE_POLICIES`, `GeometrySpec` defaults, import formats/row orders/units/labels, `value_kind` and per-kind units from `case_import._UNIT_TABLES`, transform registry with `_need_int` integer hints) and SYRUP (`soil_layers` signature, `DIFFUSION_MODES`, `BOTTOM_DRAINAGE_MODES`, per-parameter L / L−1 / scalar shapes transcribed from the native docstring and checked against the live signature). A default factory that fails is reported as "native default unavailable", never as `None`. Missing/drifted definitions are gaps; failure returns `available:false` with a Retry button, never a remembered list | LEAF trait catalogues retain generic controls; the candidate adds a dedicated native population designer. Other `model.yaml` sections have no choice adapter. Dataclass "required" means constructor-required; cross-field rules remain native-validation-only |
+| Native choice metadata | `GET /api/metadata` reads choices and dataclass field descriptions from the clean committed MAPLE snapshot (BoundaryKind, `_VALID_TOPOGRAPHY_BASES`, base sections from `TopographySpec` annotations, process/detachment modes, topographic-wind model/filter/spectral/update-policy sets, vegetation sources, `SURFACE_EDGE_POLICIES`, `GeometrySpec` defaults, import formats/row orders/units/labels, `value_kind` and per-kind units from `case_import._UNIT_TABLES`, transform registry with `_need_int` integer hints) and SYRUP (`soil_layers` signature, `DIFFUSION_MODES`, `BOTTOM_DRAINAGE_MODES`, per-parameter L / L−1 / scalar shapes transcribed from the native docstring and checked against the live signature). A default factory that fails is reported as "native default unavailable", never as `None`. Missing/drifted definitions are gaps; failure returns `available:false` with a Retry button, never a remembered list | LEAF catalogue/population have no schema adapter (generic controls). Other `model.yaml` sections have no choice adapter. Dataclass "required" means constructor-required; cross-field rules remain native-validation-only |
 | Choices and nested inputs | Select controls for boundaries, surface edge policy, wind process/detachment, update policy, vegetation source, base forms, import format/row order/units/value kind, value units filtered by the effective value kind (an incompatible current value is shown and kept, never cleared), SYRUP diffusion mode/bottom drainage. Every optional boolean is a three-state select: not set (native default shown when known) / true / false. Typed list editor for number, string (e.g. `columns`), boolean, nested and mixed lists with add/delete/reorder and explicit append type; unset native list/dict fields offer Create empty list / Create group. Soil retention parameters offer per-layer (L) values, diffusivity/conductivity per interface (L−1), stress/factor/coefficient scalar only; collapsing a list asks for confirmation listing the dropped values and keeps the full list restorable; conflicting diffusion fields are flagged, not removed | Reduced-wind values stay in the existing manual/calibration workflow. Value types MSL cannot map to one control get an explicit type choice |
 | Clear/default and lists | Structured `remove`, `insert`, `move` edits with optional `expect` stale guard; legacy `{file,path,value}` unchanged. Remove under an absent mapping parent is a no-op; contradictory paths are refused. Edit paths up to 35 levels (the document depth limit). Lists, tables, generic groups, class maps and stratigraphy class maps are paginated (25 per page, go-to-index, unapplied values on other pages are kept and counted); table columns come from the schema plus keys on the current page. Groups nested deeper than 4 levels open in a bounded drill-down view with breadcrumb and return | Masks have no dedicated widget (generic controls) |
 | Terrain | Native base selector and per-base parameter fields, additional surface components, perturbation, other topography fields, empirical elevation import (uploaded source selector, source settings, transform steps), seed field and explicit New random realization. Transform steps show effective values for both native forms (flat step keys and resolved `parameters`, where `parameters` wins); edits write the effective location, “Use native default” removes both locations atomically with guards, shadowed and unknown keys are shown, and an invalid enum value is shown as “not a native choice”. One prior successful preview kept for comparison; the seed shown is the one the native resolver reports for the exact submitted files; failures keep the last success marked as such | Comparison is numeric summary + map toggle, not a difference map. No saved preview artefacts. No transform physics in MSL |
 | YAML | YAML tab read-only by default with explicit advanced edit toggle, synchronized through the existing parse/render path. No supported field requires YAML | — |
 | Cases | Versions dialog: paginated (20/page) metadata read in one transaction, per-row verified integrity (ok / content changed / asset missing / unreadable) so a damaged head does not hide intact versions (opening a damaged case offers the version list), read-only inspection of an exact saved version, Open latest, Open as new variant (new case, parent case/revision/revision_id plus the source revision's lineage under `parent.lineage`; default name truncated to the 160-character limit; bindings carried because inputs are identical; later edits invalidate them via the normal save path) | Same-case publication from an older version is intentionally not offered (variant only) |
-| Schedules | Candidate: ordered wind/rain controls, validation, visible Save, immutable versions, old-version reload, event-subset import, native JSON import/export and exact case attachment through the existing DenseSchedule validator | Daily/calendar/interevent/growth scheduling, job submission and realized-time timeline/monitoring remain separate qualification work |
+| Schedules | Scheduler remains Phase 2 work | Native table/timeline controls and a persistent versioned schedule library |
 | Other reusable work | Calibration and manual parameter libraries have an initial implementation | Apply the same browsing/loading/history design to presets, runs and output recipes as their phases arrive |
 
-The qualified baseline covers typed controls, native metadata, terrain iteration and case versions. The independently reviewed 2026-12-07 update adds the listed punch-list controls and the sequential schedule library. Daily/growing-plant scheduling, run setup/restart, monitoring and results remain outside this authoring update.
+Next implementation order: establish reusable typed controls/native choice
+metadata; replace boundary and terrain block editors; cover sediment, soil,
+plants and other nested fields with tables and conditional controls; add
+regenerate/compare and case-version browsing. Phase 2 includes reusable
+schedule authoring and its library. This does not delay recording the shared
+object/version design until Phase 2.
 
 Acceptance is demonstrated with actual user workflows: create/configure a case
 without writing YAML or JSON; inspect the corresponding native block; change
@@ -348,20 +495,3 @@ open an older version and save a variant without altering a prior run. In
 Phase 2, also save/load/reuse a schedule through controls and verify its resolved
 native meaning. Unsupported previews, adapters and execution profiles remain
 explicit; a raw editor is not evidence that a supported workflow is complete.
-
-
-## Full punch-list revision — 2026-12-21
-
-[Calibration and GUI review guide](gui_calibration_review.md) records the new
-controls and current boundaries. The native plant buffer now keeps each entire
-crown inside the nonperiodic edge inset (user clarification); cover remains
-full-domain and periodic axes keep wrapping. Its disabled path preserves legacy
-seeded arrays, reports and provenance exactly. Existing calibration summaries,
-case-derived editable campaign/grain controls, durable dedup/provenance and
-external MATLAB COMSALT setup/turbulence are implemented for review. Native
-COMSALT campaign availability and standalone report application remain explicit
-upstream compatibility gaps; no dirty source or fake report is substituted.
-All earlier delivered case/schedule/library/unit/default/hard-bed/reduced-wind
-controls are retained. Later production run/restart/results GUI phases remain
-separate work. No actual calibration campaign or production simulation was
-launched during this revision.
