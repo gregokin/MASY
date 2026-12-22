@@ -25,6 +25,39 @@ import tomllib
 from datetime import datetime, timezone
 
 
+CALIBRATION_FIELD_HELP = {
+    "threshold_winds_m_s": "Friction velocities tested to bracket the reference model's saltation threshold.",
+    "flux_winds_m_s": "Friction velocities sampled above the threshold to fit the reduced flux law.",
+    "seed_seconds": "Seed-loading durations tested when measuring saltation sustainment.",
+    "threshold_dt_s": "Native time step in seconds during threshold measurements.",
+    "threshold_observe_s": "Observation time in seconds at each candidate threshold wind.",
+    "flux_dt_s": "Native time step in seconds during flux measurements.",
+    "flux_observe_s": "Observation time in seconds used to measure the flux at each sampling wind.",
+    "flux_histories": "Choose whether flux trials approach from below or from a higher-wind preload.",
+    "flux_preload_seconds": "Duration of the higher-wind preparation for above-history flux trials.",
+    "refinement_dt_s": "Additional smaller time steps used to check the fitted result's time-step sensitivity.",
+    "refinement_winds_m_s": "Winds at which the additional time-step refinement checks are made.",
+    "threshold_protocol": "Choose natural initiation or seeded impact-only sustainment for the threshold trials.",
+    "threshold_seed_wind_m_s": "Wind used to prepare the initial airborne population for impact-only threshold trials.",
+    "dilute_warmup_s": "Warmup time for preparing a dilute initial airborne population.",
+    "dilute_loading_limit": "Limits how much airborne sediment the dilute threshold trials start with.",
+    "smoke_calls": "Number of preliminary native solver calls used to check the campaign setup.",
+    "max_coupled_calls": "Maximum number of native reference-model calls allowed for the campaign.",
+    "max_wall_s": "Elapsed-time budget for the complete calibration campaign.",
+    "flux_preload_max_attempts": "Maximum number of higher-wind preload extensions before reporting incomplete preparation.",
+    "threshold_search": "Choose a fixed threshold-wind grid or a bounded adaptive threshold search.",
+    "threshold_search_max_probes": "Maximum number of additional wind probes in the adaptive threshold search.",
+    "threshold_search_target_width_m_s": "Requested width of the final threshold bracket, in friction-velocity units.",
+    "threshold_search_upper_bound": "Rule used to set the upper wind bound for the adaptive threshold search.",
+    "preload_wind_m_s": "Higher friction velocity used to prepare the reference saltation state before sampling.",
+    "hop_median_m": "Median saltation hop distance in metres for the standard flat reference.",
+    "hop_geometric_stddev": "Geometric standard deviation controlling the spread of reference hop distances.",
+    "flight_speed_m_s": "Representative particle flight speed in the reference hop model.",
+    "impact_speed_m_s": "Representative particle speed at bed impact in the reference model.",
+    "impact_angle_deg": "Representative particle impact angle measured from the horizontal in degrees.",
+    "air_speed_factor": "Optional air-speed scaling used by the standard reference configuration.",
+}
+
 def now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -97,7 +130,7 @@ def describe(spec):
             result.append({"name": name, "label": name.replace("_", " "), "type": kind, "default": default,
                            "nullable": param.default is None, "choices": choices.get(name, []),
                            "units": "m/s" if name.endswith("m_s") else "s" if name.endswith("_s") else None,
-                           "help": "Native " + fn.__module__ + "." + fn.__name__ + " parameter; validated by that API."})
+                           "help": CALIBRATION_FIELD_HELP.get(name, "Additional native calibration setting; consult the parameter documentation for this source version.")})
         return result
     sys.path.insert(0, sources["syrup"]["path"])
     from maple_syrup import dependency_bundle as tool

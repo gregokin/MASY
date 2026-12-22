@@ -1,0 +1,84 @@
+{
+  "jorn": {
+    "profile": "layered_subsurface",
+    "soil_layers": {
+      "theta_residual": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "theta_field_capacity": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "theta_saturation": [
+        0.4643018867924528,
+        0.4651712600744756,
+        0.4586310940906557
+      ],
+      "theta_evaporation_stress": 0.30255,
+      "interface_conductivity_m_s": [
+        1.0566751696583226e-05,
+        9.797630862576748e-06
+      ],
+      "depth_edges_m": [
+        0.0,
+        0.1,
+        0.2,
+        0.3
+      ],
+      "diffusion_mode": "tietjen_donor_depth",
+      "diffusion_coefficient": 0.0010239461376024856,
+      "evaporation_factor": 1.0,
+      "gravity_drainage": true,
+      "bottom_drainage": "open"
+    },
+    "initial_theta": [
+      0.1,
+      0.1,
+      0.1
+    ]
+  },
+  "moab": {
+    "profile": "layered_subsurface",
+    "soil_layers": {
+      "theta_residual": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "theta_field_capacity": [
+        0.13932602200462846,
+        0.15622473499486667,
+        0.15622473499486667
+      ],
+      "theta_saturation": [
+        0.4322490566037736,
+        0.4408301886792453,
+        0.4408301886792453
+      ],
+      "theta_evaporation_stress": 0.2017,
+      "interface_conductivity_m_s": [
+        5.309580860619067e-06,
+        5.031639225218581e-06
+      ],
+      "depth_edges_m": [
+        0.0,
+        0.1,
+        0.2,
+        0.3
+      ],
+      "diffusion_mode": "tietjen_donor_depth",
+      "diffusion_coefficient": 0.0010239461376024856,
+      "evaporation_factor": 1.0,
+      "gravity_drainage": true,
+      "bottom_drainage": "open"
+    },
+    "initial_theta": [
+      0.13932602200462846,
+      0.15622473499486667,
+      0.15622473499486667
+    ]
+  }
+}

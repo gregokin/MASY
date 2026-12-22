@@ -62,11 +62,11 @@ def make_server(service, port=8765, static_dir=None):
                 if parsed.query or parsed.fragment:
                     raise GuiError("route", "Query/fragment parameters are not used by this API.", 404)
                 route = parsed.path
-                if route != "/api/bootstrap" and route not in ("/", "/index.html", "/app.css", "/app.js"):
+                if route != "/api/bootstrap" and route not in ("/", "/index.html", "/app.css", "/app.js", "/parameter_help.js"):
                     service.check_library_scope(self.headers.get("X-MSL-Library"), required=method in ("POST", "PUT"))
-                if method == "GET" and route in ("/", "/index.html", "/app.css", "/app.js"):
+                if method == "GET" and route in ("/", "/index.html", "/app.css", "/app.js", "/parameter_help.js"):
                     name = "index.html" if route == "/" else route[1:]
-                    mime = {"index.html": "text/html; charset=utf-8", "app.css": "text/css; charset=utf-8", "app.js": "text/javascript; charset=utf-8"}[name]
+                    mime = {"index.html": "text/html; charset=utf-8", "app.css": "text/css; charset=utf-8", "app.js": "text/javascript; charset=utf-8", "parameter_help.js": "text/javascript; charset=utf-8"}[name]
                     return self.respond(200, (static / name).read_bytes(), mime)
                 data = {}
                 if method in ("POST", "PUT"):

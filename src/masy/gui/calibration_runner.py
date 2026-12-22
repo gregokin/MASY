@@ -58,9 +58,9 @@ for _resource_field in RESOURCE_FIELDS:
     _resource_field["group"] = "Resource limits"
     _resource_field["origin"] = "MSL worker policy"
 STANDALONE_FIELDS = [
-    _field("threshold_initial_m_s", "Initial impact-threshold guess", "number", None, "Required starting input to the author's findImpThr; this is not a fitted threshold override.", "m/s", nullable=False),
-    _field("t_max_s", "COMSALT native observation duration", "number", None, "Required native COMSALT t_max for each threshold/flux call; choose a scientifically suitable duration.", "s", nullable=False),
-    _field("flux_winds_m_s", "Flux fitting winds", "number_list", [], "At least two distinct winds above the measured threshold are required by MAPLE's Form B fitter.", "m/s"),
+    _field("threshold_initial_m_s", "Initial impact-threshold guess", "number", None, "Starting guess for the threshold search, which measures the threshold rather than overriding it.", "m/s", nullable=False),
+    _field("t_max_s", "COMSALT native observation duration", "number", None, "Seconds of particle-orbit observation per native COMSALT iteration; the author's Earth-condition guidance starts at 10 seconds.", "s", nullable=False),
+    _field("flux_winds_m_s", "Flux fitting winds", "number_list", [], "Friction velocities sampled to fit the flux law; at least two must exceed the measured threshold.", "m/s"),
     _field("flux_dt_s", "Flux trajectory time step", "number", .0075, "Author's threshold helper uses 0.0075 s; this setting applies to flux calls. Threshold helper timestep remains native and explicit.", "s"),
     _field("height_step_m", "Flux coarse-grid height spacing", "number", .001, "Author's threshold helper uses 0.001 m; this setting applies to flux calls.", "m"),
     _field("max_wall_s", "Whole-campaign wall allowance", "number", 7200., "Engineering limit including all threshold/flux calls. Does not change native convergence criteria.", "s"),
@@ -68,6 +68,9 @@ STANDALONE_FIELDS = [
     *RESOURCE_FIELDS,
 ]
 for _standalone_field in STANDALONE_FIELDS:
+    _new_request_values = {"threshold_initial_m_s": .2, "t_max_s": 10., "flux_winds_m_s": [.35, .45, .55, .65]}
+    if _standalone_field["name"] in _new_request_values:
+        _standalone_field["new_request_default"] = _new_request_values[_standalone_field["name"]]
     if _standalone_field["name"] in RESOURCE_KEYS:
         _standalone_field["origin"] = "MSL worker policy"
         _standalone_field["group"] = "Resource limits"
@@ -246,6 +249,13 @@ def engine_status(service, config):
         reason = str(exc)
     standalone = installation_status(service, config, probe=False)
     native_fields = list(metadata.get("campaign_fields", [])) + RESOURCE_FIELDS
+    # New-request starting grids from MAPLE's documented command example.
+    # Authored and frozen request values always take precedence.
+    starting_grids = {"threshold_winds_m_s": [.10, .16, .20, .24],
+                      "flux_winds_m_s": [.35, .45, .55, .65]}
+    native_fields = [dict(field, new_request_default=starting_grids[field["name"]])
+                     if field.get("name") in starting_grids and field.get("default") is None else field
+                     for field in native_fields]
     return {"engines": [
         {"id": ENGINES[0][0], "label": ENGINES[0][1], "can_run": reason is None,
          "reason": reason, "source_identity": _public_sources(sources), "reference": "native standard-flat fixture with case-derived grains; not the target landscape"},

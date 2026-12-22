@@ -202,8 +202,9 @@ by recording this requirement.
 
 Status: implemented for review in the isolated December 2026 GUI revision. The
 items below retain the original requirements; the current delivery is described
-in [the review guide](gui_calibration_review.md). Native defaults are exposed,
-while scientific inputs without native defaults still require explicit values.
+in [the review guide](gui_calibration_review.md). The December 22 revision adds
+compatible editable starting inputs under the superseding user direction below;
+their sources and limits are recorded in [starting values](gui_starting_defaults.md).
 The original case library, old runs and source locks are retained.
 
 - [x] **Integrate MAPLE's new default u*ft support (2026-12-08).** The user
@@ -495,3 +496,166 @@ open an older version and save a variant without altering a prior run. In
 Phase 2, also save/load/reuse a schedule through controls and verify its resolved
 native meaning. Unsupported previews, adapters and execution profiles remain
 explicit; a raw editor is not evidence that a supported workflow is complete.
+
+
+## Starting defaults — superseding user direction, 2026-12-22
+
+New users should be able to start without detailed parameter knowledge. New
+cases must contain reasonable, mutually compatible editable values for all
+supported nonterrain settings, including soil/water, applicable plant inputs,
+model choices, forcing and engineering limits. Terrain can be the main setup
+choice. Use the accepted SYRUP JORN/MOAB work for soil defaults and existing
+native configurations for other inputs; validate complete starter cases in all
+five modes. Do not leave required soil or species sections empty.
+
+Do not label each default's origin or require users to choose/acknowledge a
+preset before proceeding. Default values appear naturally in the controls.
+Document source choices and provenance in the documentation and retain the
+internal records needed for reproducibility. This supersedes earlier requests
+in this document for default-origin badges, source callouts and mandatory
+named-preset explanations in normal setup. The explicit calibration library
+still supports choosing and inspecting existing calibrations. Preserve existing
+saved cases; apply starting defaults to new cases and explicit reset actions.
+Continue short parameter help and clear feedback on actual invalid choices.
+
+## Next GUI revision — review feedback, 2026-12-21
+
+- [x] **Default surface edge policy to Closed in new GUI cases.** Author
+  `geometry.surface_edge_policy: closed` explicitly in new GUI templates;
+  preserve existing cases and their effective settings. The verified native
+  default remains `follow_transport`. Here `closed` prevents creep and
+  avalanching from redistributing sediment across outer domain edges; transport
+  boundary settings are separate. Show the distinction between the GUI template
+  default and the native default when a field is absent. Implemented in new
+  templates; existing cases and the native default remain unchanged.
+- [x] **Show the actual native error when terrain preview fails.** The banner
+  “Native MAPLE resolution must pass before terrain preview” means the native
+  case-package resolver failed before terrain generation. Its response already
+  contains the underlying error in `findings`, but the current frontend keeps
+  only the generic reason when preserving the last successful preview. Display
+  the specific error and affected field for the failed submitted draft, with
+  access to its validation findings. Keep the last successful image clearly
+  marked as an older result. A failed preview must not discard the draft or
+  silently change parameters to obtain a result. Implemented with full findings,
+  native status, links to controls and explicit older-result labels.
+
+## Validation feedback — user review, 2026-12-22
+
+- [x] **Explain every blocking combination in the GUI.** Lead failed validation
+  and preview results with the actual blocking findings, rather than only
+  “Native MAPLE resolution must pass.” For each finding show the affected
+  controls and current values, why their combination is refused, which
+  operation it blocks, and the supported ways to resolve it. Link to the
+  corresponding form controls; optional native details/YAML remain secondary.
+  Show all blockers, with warnings and informational findings visually distinct.
+  Surface known conflicts while editing when the owning native checks support
+  that operation. Preserve the native validator as authority; do not invent a
+  parallel set of scientific compatibility rules or silently change settings.
+- [x] **Make the planar-base/boundary conflict actionable.** For the reported
+  GUI case, explain that a planar hard bed rising along Y conflicts with
+  periodic Y transport boundaries: wrapping would connect different heights.
+  Offer the relevant boundary, slope-angle and slope-direction controls, with
+  the implications of each choice. Changing the closed surface-edge policy
+  does not resolve this particular conflict. Required prescribed-inflow inputs
+  must remain visible when that boundary option is chosen.
+- [x] **Preserve native distinctions between terrain representations and
+  processes.** The inspected current Stream3 input case uses periodic MAPLE X/Y
+  boundary fields, closed surface edges, and an imported fixed-base raster.
+  MAPLE's inspected fixed-base validator accepts an imported raster on a
+  periodic axis and records its wrap-seam diagnostic, whereas an analytic
+  planar base is refused if it varies along that axis. A slope plus a hard bed
+  is therefore not, by itself, an invalid combination. Explain this distinction
+  without suggesting a raster conversion as a way around validation. Show
+  SYRUP's separate footprint/outlet conditions under water settings; do not
+  describe those as MAPLE prescribed transport boundaries.
+- [x] **Explain missing inputs and result freshness.** Translate errors such
+  as the missing `soil_layers.depth_edges_m` argument into a required-field
+  message in Soil & water, explaining boundary depths in metres, the initial
+  zero and increasing order, and the resulting layer count. Do not fabricate
+  soil properties or depths. Identify whether MAPLE terrain resolution,
+  SYRUP soil setup or LEAF species setup failed, rather than implying every
+  finding prevents the same operation. Bind displayed findings to the
+  submitted draft identity and visibly mark older results; a previously
+  missing latitude must not appear as a current error after that input has
+  changed without an explicit outdated indication.
+
+Implemented with native field extraction, targeted explanations for verified
+combinations and explicit fallback to native details for unknown rules. This is
+not an independent scientific validator. The inspection used the
+Stream3 control's `full_inputs_01_LOCAL_ONLY/case/case.yaml` under
+`agent_handoffs/tasks/shallow_null_pair_20261221/`, the saved GUI `test3` case,
+and the configured MAPLE fixed-base validation source. No model boundary,
+saved case, running source, process or native validation rule was changed.
+
+## Soil controls, presets and planar detrending — 2026-12-22
+
+- [x] **Provide one-sentence help for every supported parameter.** Put a short
+  plain-language explanation beside each parameter label via a hover/focus
+  tooltip and a labelled help/info button that also works by click, keyboard
+  and touch. Explain the parameter's native meaning and relevant units or
+  effect; describe important interactions where that is the useful one-sentence
+  explanation. Keep units, required status and blocking errors visible in the
+  form rather than relying on hover. Derive or verify the wording against the
+  owning native documentation/source, and offer a longer documentation link
+  when needed. Do not substitute a raw schema key for an explanation.
+- [x] **Use numeric-only soil depth controls.** Replace the generic type/value
+  chooser for `soil_layers.depth_edges_m` with a table of decimal depth fields
+  in metres below the surface. Integers such as `0` are valid numeric inputs;
+  users do not choose a programming data type. Provide add/delete controls,
+  explain the required initial zero and strictly increasing boundaries, and
+  show layer thicknesses/count. Diagnose malformed imported values without
+  silently converting strings, booleans or nulls into valid depths. Keep all
+  native requirements and synchronized YAML.
+- [x] **Prefill Soil & water from the JORN/MOAB work in SYRUP.** Populate the
+  supported numeric and option controls directly using versioned JORN/MOAB
+  settings; keep all values editable and source notes in documentation.
+  Record the exact source files, hashes, model version, units and subsequent
+  edits internally. Reuse saved settings without running a calibration and
+  keep the two sites' retention/conductivity profiles distinct. A preset change
+  must be reviewable and preserve existing edits and saved cases until applied.
+  Keep fitted coefficients, texture-derived properties, user-selected changes
+  and scenario initial water separately identified in the provenance. Check
+  the selected layer geometry against actual soil/hard-bed support through
+  the native path; do not silently truncate or stretch a 30 cm profile.
+  Source records verified while recording this request:
+  - `SYRUP/docs/subsurface_hydrology/joint_d_stress_calibration/report.md`
+    records the shared JORN/MOAB dry-period fit of diffusion coefficient and
+    evaporation stress; this is calibration, not held-out field validation.
+    Its complete frozen configurations retain their original soil-property
+    assumptions. Document that historical configuration distinctly from later
+    selected defaults; do not add default-provenance callouts to the forms.
+  - `SYRUP/cases/subsurface_validation/jorn_defaults.json` and
+    `SYRUP/docs/subsurface_hydrology/jorn_defaults.md` define the later
+    user-selected JORN default: edges 0/0.1/0.2/0.3 m, field capacity 0.10 in
+    each layer, evaporation stress 0.30255, E = 1 and retained fitted
+    d = 0.0010239461376024856, with its accepted SR33 1x/harmonic
+    conductivities. This is a documented user selection, not a new joint fit
+    or a MOAB default; preserve that status rather than calling every value
+    calibrated.
+  - `SYRUP/docs/subsurface_hydrology/jorn_dry_stress/report.md` and its
+    `data/case_MOAB2_C_s1.json` retain MOAB's own SR33-derived properties and
+    the rounded historical stress 0.2017. Do not replace these with JORN's
+    uniform field capacity or stress multiplier, or copy the independent
+    algebra-check file as a substitute for the owning source configuration.
+  - The GUI adapter must preserve the owning diffusion mode and required
+    conductivity inputs. A fitted dimensionless d is not a constant
+    diffusivity in m2/s. Initial moisture, storm settings and zero-transpiration
+    experimental conditions are not silently promoted to general calibrated
+    defaults for growing-plant runs.
+- [ ] **Integrate committed native planar-base detrending support when
+  qualified.** The user directs MAPLE to support the sloping planar hard-bed
+  case with compatible detrending. This supersedes treating a boundary or
+  slope change as the only eventual remedy. The existing flat-reference
+  residual aerodynamic route preserves the physical world surface, base and
+  sediment thickness; it is distinct from physically flattening imported
+  terrain. The developer prompt in
+  `docs/maple_planar_base_detrending_prompt.md` requests native support and
+  validation, including the full rectangular GUI case. Until that native
+  change is committed and qualified with MSL, report the actual limitation;
+  do not remove the check in the GUI or reinterpret saved source locks.
+
+The GUI revision implements the controls, defaults and documented sources above;
+all five starter modes pass native input validation. Existing saved cases are
+not migrated. Soil resets and plant-grid matching are explicit draft operations.
+Planar-base detrending remains with the MAPLE developer and is not claimed by
+this GUI delivery. No transport, growth or calibration campaign was performed.

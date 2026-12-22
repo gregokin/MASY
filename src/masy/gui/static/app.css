@@ -420,9 +420,52 @@ table.data.editable .input-small { min-width: 6em; width: 100%; }
 .save-status { white-space: normal; text-align: left; }
 .save-status:empty { display: none; }
 
-/* Native default shown but not authored */
-.default-tag { font-size: 11.5px; color: var(--info); font-style: italic; }
-.badge-default { background: var(--info-bg); color: var(--info); border-color: #bcd1e3; font-weight: 500; }
+/* Parameter explainers: info button + non-modal popover */
+.field-label-row { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.help-wrap { position: relative; display: inline-flex; flex-direction: column; vertical-align: baseline; }
+.help-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; min-width: 18px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--line-strong); background: var(--panel-2); color: var(--info);
+  font: 600 11px/1 var(--mono); font-style: italic; cursor: help;
+}
+.help-btn:hover, .help-btn[aria-expanded="true"] { background: var(--info-bg); border-color: var(--info); }
+.help-btn:focus-visible { outline: 2px solid var(--info); outline-offset: 1px; }
+.help-pop {
+  display: block; max-width: 38em; margin: 2px 0 4px; padding: 6px 8px;
+  font-size: 12px; font-weight: 400; line-height: 1.4; text-transform: none; letter-spacing: 0;
+  color: var(--text, #222); background: var(--info-bg); border: 1px solid #bcd1e3; border-radius: 4px; white-space: normal;
+}
+.help-pop[hidden] { display: none; }
+th .help-wrap { margin-left: 4px; }
+/* An open popover is moved into a fixed layer (body or the open dialog) and
+   placed inside the viewport by script, so scroll containers cannot clip it. */
+.help-layer { position: static; width: 0; height: 0; overflow: visible; }
+.help-layer .help-pop {
+  position: fixed; z-index: 1000; margin: 0; width: max-content; max-width: min(380px, calc(100vw - 16px));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); pointer-events: auto;
+}
+
+/* Soil depth edges: per-row boundary label and derived thickness */
+.depth-row-label { min-width: 9em; }
+.depth-thickness { white-space: nowrap; }
+
+/* LEAF recipe domain vs MAPLE grid */
+.domain-compare td.diff { color: var(--error, #b00020); font-weight: 600; }
+
+/* Findings: explanation, suggestions, routes; outdated results */
+.finding-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.finding-detail { font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+.finding-explain { font-size: 12px; }
+.finding-suggest { margin: 0; padding-left: 1.2em; font-size: 12px; }
+.finding-routes { display: flex; flex-wrap: wrap; gap: 4px; }
+.finding.stale { opacity: .72; border-style: dashed; }
+.inline-findings.stale li { font-style: italic; }
+.preview-failure .native-error { margin: 4px 0; overflow-wrap: anywhere; }
+.preview-failure .native-error .mono { font-weight: 600; }
+#preview-failure { margin-top: 6px; }
+.repair-entry { display: flex; flex-direction: column; gap: 3px; }
+.flash-target { outline: 2px solid var(--info); outline-offset: 3px; border-radius: 4px; transition: outline-color 1.5s; }
 
 /* Display-unit cells (e.g. grain diameter in µm; stored natively in m) */
 .unit-cell { display: flex; flex-direction: column; gap: 1px; min-width: 8em; }

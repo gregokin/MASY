@@ -162,7 +162,7 @@ class Store:
         name, mode = name_checked(name), mode_checked(mode)["id"]
         payload = dict(id=uuid.uuid4().hex, name=name, mode=mode, files=files if files is not None else template(name, mode),
                        assets=assets or [], parameter_set_id=parameter_set_id, calibration_id=calibration_id,
-                       validation=None, parent=parent, template_notice="Starting examples are illustrative; native validation does not establish scientific calibration or runtime qualification.")
+                       validation=None, parent=parent, template_notice="")
         if calibration_application:
             payload["calibration_application"] = calibration_application
         for key, value in (authoring_metadata or {}).items():

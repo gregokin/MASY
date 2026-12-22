@@ -20,6 +20,21 @@ from masy.gui.documents import GuiError, canonical
 from masy.gui.service import Service
 
 
+class CalibrationDefaultTests(unittest.TestCase):
+    def test_new_form_suggestions_do_not_change_api_or_historical_omissions(self):
+        fields = [{"name": "threshold_winds_m_s", "type": "number_list", "default": None,
+                   "new_request_default": [.1, .16, .2, .24]},
+                  {"name": "flux_winds_m_s", "type": "number_list", "default": None,
+                   "new_request_default": [.35, .45, .55, .65]}]
+        self.assertEqual(runner._default_settings(fields, {}), {})
+        self.assertEqual(runner._default_settings(fields, {"threshold_winds_m_s": [.19, .23]}),
+                         {"threshold_winds_m_s": [.19, .23]})
+        standalone = runner._default_settings(runner.STANDALONE_FIELDS, {})
+        self.assertNotIn("threshold_initial_m_s", standalone)
+        self.assertNotIn("t_max_s", standalone)
+        self.assertEqual(standalone["flux_winds_m_s"], [])
+
+
 class RunnerTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)

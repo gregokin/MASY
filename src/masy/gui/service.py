@@ -637,6 +637,12 @@ class Service:
             return {"documents": {n: parse(t) for n, t in files.items()}}
         if method == "POST" and route == "/api/editor/render":
             return {"files": render_edits(data.get("files", {}), data.get("edits"), self.limits["max_document_bytes"])}
+        if method == "GET" and route == "/api/starter-soils":
+            from .starting_defaults import soil_profiles
+            return soil_profiles()
+        if method == "POST" and route == "/api/editor/soil-preset":
+            from .starting_defaults import apply_soil_preset
+            return apply_soil_preset(data.get("files", {}), data.get("preset"), self.limits["max_document_bytes"])
         if method == "POST" and route == "/api/cases":
             return self.store.create(data.get("name"), data.get("mode"))
         if method == "POST" and route == "/api/import":

@@ -184,11 +184,14 @@ class NativeUnitPreservationTests(unittest.TestCase):
         # Other numeric columns are untouched in their native units.
         self.assertEqual(doc["grain_classes"][0]["particle_density_kg_m3"], 2650.0)
 
-    def test_new_case_template_authors_no_wind_selection(self):
-        # The current native default is displayed, never written implicitly.
+    def test_new_case_template_starts_with_reduced_transport(self):
+        # New-case defaults are explicitly selected by the GUI; this does not
+        # select a fitted C/u*it closure or rewrite existing saved cases.
         model = parse(template("Wind", "maple")["model.yaml"])
-        self.assertNotIn("aeolian_process_mode", model)
-        self.assertNotIn("detachment_source", model)
+        self.assertEqual(model["aeolian_process_mode"]["mode"], "detachment_transport_deposition")
+        self.assertEqual(model["detachment_source"]["mode"], "aerodynamic")
+        self.assertGreater(model["aerodynamic_detachment"]["reference_rate_kg_m2_s"], 0)
+        self.assertIn("sand", model["particle_transport"]["hop_distance_by_class"])
 
 
 class ClientDecimalShiftTests(unittest.TestCase):

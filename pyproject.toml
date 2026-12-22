@@ -21,3 +21,6 @@ package-dir = { "" = "src" }
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["masy*"]
+
+[tool.setuptools.package-data]
+"masy.gui" = ["static/*", "data/*.json"]

@@ -1,0 +1,42 @@
+{
+  "particle_transport": {
+    "routing_model": "hop_distance",
+    "hop_distance_distribution": "lognormal",
+    "quantile_bins": 16,
+    "hop_distance_by_class": {
+      "sand": {
+        "median_hop_distance_m": 0.3,
+        "geometric_stddev": 2.0,
+        "representative_flight_speed_m_s": 3.0,
+        "representative_impact_speed_m_s": 3.0,
+        "representative_impact_angle_from_horizontal_deg": 30.0
+      }
+    },
+    "max_active_cohorts": 100000,
+    "mobile_state_representation": "flat",
+    "direction_mode": "regional"
+  },
+  "fluid_threshold": {
+    "law": "shao_lu",
+    "air_density_kg_m3": 1.225,
+    "gravity_m_s2": 9.80665,
+    "aerodynamic_coefficient": 0.0123,
+    "cohesion_parameter_kg_s2": 0.0003,
+    "bulk_mixture_rule": "exposed_area_weighted_rms",
+    "modifiers": {
+      "moisture_law": "fecan",
+      "moisture_enabled": false,
+      "physical_crust_enabled": false,
+      "chemical_cementation_enabled": false,
+      "biological_binding_enabled": false
+    }
+  },
+  "aerodynamic_detachment": {
+    "law": "normalized_excess_shear",
+    "reference_rate_kg_m2_s": 0.0002,
+    "excess_exponent": 1.0
+  },
+  "detachment_source": {
+    "mode": "aerodynamic"
+  }
+}

@@ -296,25 +296,28 @@ def render_edits(files, edits, max_bytes):
 
 
 def template(name, mode):
-    """Explicitly illustrative authoring start; no scientific acceptance claim."""
+    """A complete editable starting case, independently checked by native APIs."""
+    from .starting_defaults import soil_defaults, plant_defaults, model_defaults
     mode = mode_checked(mode)
     case = {
         "run_name": name, "seed": 42,
         "geometry": {"nx": 32, "ny": 32, "dx_m": .25, "dy_m": .25, "voxel_dz_m": .05,
-                     "active_layer_thickness_m": .02, "boundary_x": "periodic", "boundary_y": "periodic"},
+                     "active_layer_thickness_m": .02, "boundary_x": "periodic", "boundary_y": "periodic",
+                     "surface_edge_policy": "closed"},
         "grain_classes": [{"class_id": "sand", "diameter_m": .00025, "particle_density_kg_m3": 2650., "is_aggregate": False}],
         "topography": {"base": "flat", "nz": 20, "perturbation": {"relief_m": 0., "correlation_length_m": .5}},
         "grain_mixture": {"fractions": {"sand": 1.0}},
         "vegetation": {"source": "none"},
+        "location": {"latitude_deg": 32.590520},
     }
     if mode["plants"] == "prescribed":
         case["vegetation"] = {"source": "objects", "plants": [{"x_m": 4., "y_m": 4., "height_m": .5,
             "semi_major_m": .3, "semi_minor_m": .3, "orientation_deg": 0., "porosity": .2, "drag_coefficient": 1.}]}
-    model = {"numerics": {"mass_resolution_kg": 1e-10}, "topographic_wind": {"enabled": False}}
+    model = {"numerics": {"mass_resolution_kg": 1e-10}, "topographic_wind": {"enabled": False},
+             "aeolian_process_mode": {"mode": "detachment_transport_deposition"}}
+    model.update(model_defaults())
     wind = {"wind_forcing": {"blocks": [{"shear_velocity_m_s": .6, "direction_deg": 90., "duration_s": 1.}]}}
-    # No guessed water or biological response parameters. The worker invokes
-    # their owning validators when supplied and reports missing inputs.
-    water = {"soil_layers": {}, "initial_theta": []}
-    leaf = {"species_catalog": {}, "population": {}}
+    water = soil_defaults()
+    leaf = plant_defaults(case["geometry"], case["seed"])
     docs = {"case.yaml": case, "model.yaml": model, "wind.yaml": wind, "water.yaml": water, "leaf.yaml": leaf}
-    return {k: "# Illustrative starting inputs. Review scientific settings before use.\n" + yaml.safe_dump(v, sort_keys=False) for k, v in docs.items()}
+    return {k: "# MSL case inputs.\n" + yaml.safe_dump(v, sort_keys=False) for k, v in docs.items()}

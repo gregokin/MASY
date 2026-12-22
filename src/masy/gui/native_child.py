@@ -27,6 +27,99 @@ def safe(value):
     return str(value)
 
 
+def native_error_fields(message):
+    """Locate actual named fields in native error text, without evaluating rules."""
+    import re
+    case_roots = {"run_name", "seed", "geometry", "grain_classes", "topography", "grain_mixture",
+                  "stratigraphy", "vegetation", "fixed_base", "location", "import", "domain", "requested_diagnostics"}
+    model_roots = {"time_and_forcing", "numerics", "execution", "outputs_and_diagnostics", "topographic_commit",
+                   "topographic_wind", "aeolian_process_mode", "detachment_source", "reduced_detachment",
+                   "fluid_threshold", "aerodynamic_detachment", "prescribed_detachment", "particle_transport",
+                   "wind_grain_feedback", "surface_creep", "avalanching", "water_coupling", "transport_accuracy",
+                   "impact_rebound_splash", "process_scheduler", "stationary_continuation", "dormancy",
+                   "physical_window_admission", "flow_separation", "vegetation_wake", "prescribed_external_shear"}
+    roots = case_roots | model_roots | {"wind_forcing"}
+    pattern = r"\b(" + "|".join(sorted(roots, key=lambda s: (-len(s), s))) + r")(?![A-Za-z0-9_])((?:\[\d+\]|\.[A-Za-z_]\w*)*)"
+    fields = []
+    for match in re.finditer(pattern, message):
+        root, tail = match.groups()
+        if not tail and match.start() > 4 and not message[match.end():].lstrip().startswith(":"):
+            # A word in prose or an allowed-key list is not an offending field.
+            continue
+        owner = "wind.yaml" if root == "wind_forcing" else "case.yaml" if root in case_roots else "model.yaml"
+        path = re.sub(r"\[(\d+)\]", r".\1", root + tail)
+        if root == "geometry" and not tail:
+            # Some native messages say `geometry: nx ...` rather than dotted keys.
+            part = message[match.end():]
+            key = re.search(r"\b(nx|ny|dx_m|dy_m|voxel_dz_m|boundary_x|boundary_y)\b", part)
+            if key:
+                path += "." + key.group(1)
+        fields.append(owner + "." + path)
+    if not fields:
+        aliases = {"nx": "case.yaml.geometry.nx", "ny": "case.yaml.geometry.ny",
+                   "shear_velocity_m_s": "wind.yaml.wind_forcing.blocks",
+                   "direction_deg": "wind.yaml.wind_forcing.blocks", "duration_s": "wind.yaml.wind_forcing.blocks"}
+        for key, field in aliases.items():
+            if re.search(r"\b" + key + r"\b", message):
+                fields.append(field)
+    return list(dict.fromkeys(fields))[:8]
+
+
+def explained_finding(severity, field, message):
+    """Explain an actual native refusal; never infer or relax acceptance rules."""
+    import re
+    out = dict(severity=severity, field=field, message=message)
+    if severity != "error":
+        return out
+    out["blocking_for"] = ["case_validation"]
+    if field == "case.yaml":
+        out["blocking_for"].append("terrain_preview")
+        located = native_error_fields(message)
+        if located:
+            out["field"] = located[0]
+            if len(located) > 1:
+                out["related_fields"] = located[1:]
+    if "fixed_base.planar" in message and "periodic" in message:
+        axes = list(dict.fromkeys(re.findall(r"boundary_([xy])", message))) or ["y"]
+        axis_text = " and ".join(axis.upper() for axis in axes)
+        out.update(field="case.yaml.fixed_base.planar", related_fields=[
+            *[f"case.yaml.geometry.boundary_{axis}" for axis in axes], "case.yaml.fixed_base.planar.angle_deg",
+            "case.yaml.fixed_base.planar.upslope_azimuth_deg"],
+            explanation=f"The hard-bed plane changes height along {axis_text}, where periodic transport wraps opposite edges together. This MAPLE version refuses that combination.",
+            suggestions=[f"Review the {axis_text} transport boundaries and the hard-bed slope controls together.",
+                         "A finite nonperiodic domain can use Prescribed boundaries with their required inflow settings.",
+                         "Keeping a sloping plane with periodic transport requires compatible native MAPLE detrending support; Closed surface edges control a different process."])
+    elif field.startswith("water.yaml"):
+        match = re.search(r"\b(depth_edges_m|theta_residual|theta_field_capacity|theta_saturation|theta_evaporation_stress|diffusivity_m2_s|interface_conductivity_m_s|diffusion_coefficient|diffusion_mode|bottom_drainage)\b", message)
+        if match:
+            out["field"] = "water.yaml.soil_layers." + match.group(1)
+        if "theta_by_layer" in message or "initial_theta" in message:
+            out.update(field="water.yaml.initial_theta", explanation="Starting water needs one numeric volumetric moisture fraction per soil layer, between zero and that layer's saturation.",
+                       suggestions=["Review the layer values under Soil & water → Starting water."])
+        elif "depth_edges_m" in message:
+            out.update(explanation="Soil layer boundaries are depths below the surface in metres: start with 0, then enter increasing bottom depths; two boundaries define one layer.",
+                       suggestions=["Enter the boundary depths in Soil & water → Soil layers, or apply a soil profile."])
+        else:
+            out.update(explanation="The water model could not construct the configured soil profile or its initial moisture.",
+                       suggestions=["Review the highlighted Soil & water value and the other reported soil errors."])
+    elif field.startswith("leaf.yaml") and "population domain" in message:
+        out.update(field="leaf.yaml.population.domain", related_fields=["case.yaml.geometry"],
+                   explanation="The plant-generation recipe uses a different grid, origin or boundary layout from the shared MAPLE landscape.",
+                   suggestions=["In Grid, choose Match plant layout to grid to update the recipe; regenerate an existing plant layout explicitly afterward."])
+    elif field.startswith("leaf.yaml") and "root_layers" in message:
+        out.update(field="leaf.yaml.species_catalog.root_layers", related_fields=["water.yaml.soil_layers.depth_edges_m"],
+                   explanation="The species' root-fraction layers must use the same layer count as the soil profile.",
+                   suggestions=["Review soil boundaries and the species root profile together; changing only the count does not define new root fractions."])
+    elif field.startswith("leaf.yaml") and "species catalog" in message:
+        out.update(field="leaf.yaml.species_catalog", explanation="Growing plants need a complete species catalog with the native LEAF schema and traits.",
+                   suggestions=["Review the species catalog in Plants; new cases include a starting catalog."])
+    elif "latitude" in message.lower():
+        out.update(field="case.yaml.location.latitude_deg", explanation=("Growing plants require an explicit case latitude in degrees, north positive and south negative."
+                   if message.startswith("Growing-plant cases require") else "Case latitude must be a finite number from −90 to +90 degrees, with north positive and south negative."),
+                   suggestions=["Enter latitude in the case settings and validate the current draft again."])
+    return out
+
+
 # Narrow, source-version-aware adapter: authoring field -> owning native
 # definition. Values are READ from the committed snapshot at call time; a
 # missing definition is reported as an explicit gap, never replaced by a
@@ -56,6 +149,8 @@ CHOICE_SOURCES = [
     ("model.yaml", "fluid_threshold.law", "maple.core.parameters.fluid_threshold", "_VALID_THRESHOLD_LAWS", "set"),
     ("model.yaml", "fluid_threshold.bulk_mixture_rule", "maple.core.parameters.fluid_threshold", "_VALID_BULK_MIXTURE_RULES", "set"),
     ("model.yaml", "fluid_threshold.modifiers.moisture_law", "maple.core.parameters.fluid_threshold", "_VALID_MOISTURE_LAWS", "set"),
+    ("model.yaml", "particle_transport.routing_model", "maple.core.parameters.particle_transport", "_VALID_ROUTING_MODELS", "set"),
+    ("model.yaml", "particle_transport.hop_distance_distribution", "maple.core.parameters.particle_transport", "_VALID_HOP_DISTRIBUTIONS", "set"),
 ]
 SCHEMA_SOURCES = [
     ("case.yaml", "fixed_base", "maple.core.parameters.fixed_base", "FixedBaseSpec"),
@@ -80,6 +175,8 @@ SCHEMA_SOURCES = [
     # The computed fluid threshold's actual native controls (no u*ft value
     # override exists natively, so none is offered).
     ("model.yaml", "fluid_threshold", "maple.core.parameters.fluid_threshold", "FluidThresholdSpec"),
+    ("model.yaml", "aerodynamic_detachment", "maple.core.parameters.aerodynamic_detachment", "AerodynamicDetachmentSpec"),
+    ("model.yaml", "particle_transport", "maple.core.parameters.particle_transport", "ParticleTransportSpec"),
 ]
 
 # Minimal raw configuration used only to PROBE what the production resolver
@@ -206,10 +303,96 @@ TRANSFORM_INTEGER_HINTS = {
     "despike": ("window_cells",),
 }
 
+# Presentation text verified against case_import.TRANSFORM_PARAMETER_SCHEMA
+# and case_tools.transforms.empirical; only live registered names are emitted.
+TRANSFORM_PARAMETER_HELP = {
+    "row_start": "First included raster row, counted from zero.",
+    "row_stop": "Row just after the last included raster row, counted from zero.",
+    "col_start": "First included raster column, counted from zero.",
+    "col_stop": "Column just after the last included raster column, counted from zero.",
+    "offset_m": "Height offset added after removing the selected reference level, in metres.",
+    "reference": "Choose the existing minimum, mean or maximum height to subtract before adding the offset.",
+    "angle_deg": "Rotation angle in degrees about the raster centre.",
+    "interpolation": "Choose how transformed grid cells sample values between source cells.",
+    "power": "Distance exponent used to weight neighbouring cells during inverse-distance gap filling.",
+    "search_radius_cells": "Neighbourhood search radius in cells for inverse-distance gap filling.",
+    "max_iterations": "Maximum number of iterative gap-filling passes before reporting failure.",
+    "residual_tolerance": "Numerical convergence tolerance for iterative gap filling.",
+    "window_cells": "Side length in cells of the local neighbourhood used to identify spikes.",
+    "deviation_threshold": "Local variability multiplier above which a cell is treated as a spike.",
+    "max_slope_m_m": "Maximum local height gradient used by slope-based spike screening, in metres per metre.",
+    "length_scale_m": "Physical length scale in metres of the Gaussian smoothing filter.",
+    "factor_y": "Divide the current row count by this factor to obtain the target row count.",
+    "factor_x": "Divide the current column count by this factor to obtain the target column count.",
+    "target_ny": "Requested number of rows in the transformed raster.",
+    "target_nx": "Requested number of columns in the transformed raster.",
+    "constant_value": "Value assigned to added cells when constant padding is selected.",
+    "relief_m": "Requested height variation in metres for synthetic padding.",
+    "width_cells": "Width in cells of the edge bands used when periodicizing the raster.",
+}
+TRANSFORM_METHOD_HELP = {
+    "detrend": "Remove the mean or fitted plane from the stored raster itself; this changes physical terrain rather than only the wind reference.",
+    "gap_fill": "Choose how missing raster cells are filled from surrounding valid cells.",
+    "despike": "Choose the local variability or slope rule used to replace raster spikes.",
+    "pad": "Choose how values are generated outside the original raster edges.",
+    "periodicize": "Choose how opposite raster edges are blended or extended for periodic support.",
+}
+
 
 def _type_name(tp):
     text = getattr(tp, "__name__", None) if isinstance(tp, type) else None
     return text or str(tp).replace("typing.", "")
+
+
+def dataclass_field_help(cls):
+    """Return owning-source field comments as a fallback for curated GUI help."""
+    import ast
+    import inspect
+    import textwrap
+    try:
+        source = textwrap.dedent(inspect.getsource(cls))
+        lines = source.splitlines()
+        body = next(node for node in ast.parse(source).body if isinstance(node, ast.ClassDef)).body
+    except (OSError, TypeError, SyntaxError, StopIteration):
+        return {}
+    out = {}
+    for node in body:
+        if not isinstance(node, ast.AnnAssign) or not isinstance(node.target, ast.Name):
+            continue
+        comments = []
+        at = node.lineno - 2
+        while at >= 0 and lines[at].lstrip().startswith("#"):
+            comments.insert(0, lines[at].lstrip()[1:].lstrip(": ").strip())
+            at -= 1
+        suffix = lines[node.end_lineno - 1][node.end_col_offset:].lstrip()
+        if suffix.startswith("#"):
+            comments.append(suffix[1:].lstrip(": ").strip())
+        if comments:
+            out[node.target.id] = " ".join(comments)[:2000]
+    return out
+
+
+def literal_validator_choices(fn):
+    """Read literal membership choices directly from an owning validator."""
+    import ast
+    import inspect
+    import textwrap
+    out = {}
+    try:
+        tree = ast.parse(textwrap.dedent(inspect.getsource(fn)))
+    except (OSError, TypeError, SyntaxError):
+        return out
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], ast.NotIn)
+                and isinstance(node.left, ast.Attribute) and isinstance(node.left.value, ast.Name)
+                and node.left.value.id == "spec" and isinstance(node.comparators[0], (ast.Tuple, ast.List, ast.Set))):
+            try:
+                values = ast.literal_eval(node.comparators[0])
+            except (ValueError, TypeError):
+                continue
+            if values and all(isinstance(v, str) for v in values):
+                out[node.left.attr] = list(values)
+    return out
 
 
 def describe_dataclass(cls, budget, depth=0):
@@ -219,6 +402,7 @@ def describe_dataclass(cls, budget, depth=0):
     except Exception:
         hints = {}
     out = {"type": cls.__qualname__, "module": cls.__module__, "fields": []}
+    owning_help = dataclass_field_help(cls)
     for f in dataclasses.fields(cls):
         budget[0] += 1
         if budget[0] > MAX_SCHEMA_FIELDS:
@@ -226,6 +410,9 @@ def describe_dataclass(cls, budget, depth=0):
             break
         tp = hints.get(f.name, f.type)
         item = {"name": f.name, "type": _type_name(tp)}
+        help_text = (f.metadata or {}).get("description") or owning_help.get(f.name)
+        if isinstance(help_text, str) and help_text.strip():
+            item["help"] = help_text.strip()
         if f.default is not dataclasses.MISSING:
             item.update(required=False, default=safe(getattr(f.default, "value", f.default)))
         elif f.default_factory is not dataclasses.MISSING:
@@ -238,6 +425,11 @@ def describe_dataclass(cls, budget, depth=0):
             item["required"] = True
         if f.metadata and "dimension" in f.metadata:
             item["dimension"] = safe(getattr(f.metadata["dimension"], "value", f.metadata["dimension"]))
+        if any(typing.get_origin(a) is dict for a in (tp, *typing.get_args(tp))):
+            # A class-keyed mapping of dataclasses is not one dataclass object
+            # or a list; preserve its keys through the generic object controls.
+            out["fields"].append(item)
+            continue
         args = [a for a in typing.get_args(tp) if a is not type(None)] or [tp]
         nested = next((a for a in args if dataclasses.is_dataclass(a) and isinstance(a, type)), None)
         if nested is None:
@@ -370,6 +562,14 @@ def metadata(sources):
             gaps.append({"file": document, "path": path, "source": f"{module}.{name}", "reason": f"{type(exc).__name__}: {exc}"})
     # Per-base parameter sections, resolved from the native TopographySpec
     # annotations rather than an authored list.
+    try:
+        pt = importlib.import_module("maple.core.parameters.particle_transport")
+        for key, values in literal_validator_choices(pt.validate_particle_transport).items():
+            choices.append({"file": "model.yaml", "path": "particle_transport." + key,
+                            "choices": values, "source": "maple.core.parameters.particle_transport.validate_particle_transport literal membership"})
+    except Exception as exc:
+        gaps.append({"file": "model.yaml", "path": "particle_transport", "source": "validate_particle_transport",
+                     "reason": f"{type(exc).__name__}: {exc}"})
     bases = {}
     try:
         import typing
@@ -392,7 +592,10 @@ def metadata(sources):
                 continue
             known = set(req) | set(opt)
             steps[step] = {"required": sorted(req), "optional": safe(opt), "choices": enums.get(step, {}),
-                           "integer": [k for k in TRANSFORM_INTEGER_HINTS.get(step, ()) if k in known]}
+                           "integer": [k for k in TRANSFORM_INTEGER_HINTS.get(step, ()) if k in known],
+                           "help": {key: TRANSFORM_METHOD_HELP[step] if key == "method" else TRANSFORM_PARAMETER_HELP[key]
+                                    for key in known if (key == "method" and step in TRANSFORM_METHOD_HELP)
+                                    or key in TRANSFORM_PARAMETER_HELP}}
         transforms = {"source": "maple.core.parameters.case_import.TRANSFORM_PARAMETER_SCHEMA",
                       "automatic": sorted(ci.AUTOMATIC_TRANSFORMS), "steps": steps,
                       "integer_source": "maple.core.parameters.case_import.validate_transform_step (_need_int keys)",
@@ -675,7 +878,7 @@ def dispatch(request):
             return {"compatible": False, "changes": [], "message": str(exc)}
     findings, native, resolved, package = [], {}, {}, None
     def finding(severity, field, message):
-        findings.append(dict(severity=severity, field=field, message=message))
+        findings.append(explained_finding(severity, field, message))
     try:
         # This is the actual public native, pure resolver, not compilation.
         package = resolve_case_package(path)
@@ -696,6 +899,7 @@ def dispatch(request):
     water = files.get("water.yaml", {})
     layers = None
     if water_on:
+        water_findings_start = len(findings)
         try:
             import maple_syrup
             if not Path(maple_syrup.__file__).resolve().is_relative_to(Path(request["sources"]["syrup"]["path"]).resolve()):
@@ -706,13 +910,26 @@ def dispatch(request):
             profile = water.get("profile", "layered_subsurface")
             if profile != "layered_subsurface":
                 raise ValueError("Select layered_subsurface for this authoring adapter. Other native hydraulic profiles require their explicit schema adapter; inputs remain saved.")
-            layers = ss.soil_layers(**water.get("soil_layers", {}))
+            import inspect
+            authored_layers = water.get("soil_layers", {})
+            if not isinstance(authored_layers, dict):
+                raise ValueError("soil_layers must be a mapping of soil-layer settings.")
+            missing = [p.name for p in inspect.signature(ss.soil_layers).parameters.values()
+                       if p.default is inspect.Parameter.empty
+                       and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)
+                       and p.name not in authored_layers]
+            if missing:
+                for key in missing:
+                    finding("error", "water.yaml.soil_layers." + key, f"Enter the required soil value {key} in Soil & water.")
+                raise ValueError("Soil setup is missing required values: " + ", ".join(missing))
+            layers = ss.soil_layers(**authored_layers)
             column = ss.prepare_column(layers, np.ones(1, dtype=bool), 1., backend="numpy", available_bytes_fn=lambda: limits["native_memory_bytes"])
             ss.uniform_state(column, water.get("initial_theta", []))
             native["syrup"] = {"status": "validated", "scope": "native layer constructor and one-cell initial-moisture validation; no hydraulic event or combined profile qualification"}
         except Exception as exc:
             native["syrup"] = {"status": "refused", "message": str(exc)}
-            finding("error", "water.yaml", str(exc))
+            if len(findings) == water_findings_start:
+                finding("error", "water.yaml", str(exc))
     else:
         native["syrup"] = {"status": "inactive", "scope": "Stored water inputs are preserved."}
     if growth:
@@ -726,9 +943,11 @@ def dispatch(request):
                 raise ValueError("leaf.yaml accepts native species_catalog and population generation configuration.")
             catalog = traits.SpeciesCatalog(biological.get("species_catalog", {}))
             pop = initialization.validate_generation_config(biological.get("population", {}), catalog)
-            if layers is None or catalog.root_layers != len(layers.thickness_m):
+            if layers is not None and catalog.root_layers != len(layers.thickness_m):
                 raise ValueError("LEAF root_layers must match the validated SYRUP layer count.")
-            native["leaf"] = {"status": "validated", "catalog_hash": catalog.hash, "scope": "native catalog and generation-config validation; no population generation or growth"}
+            native["leaf"] = {"status": "validated" if layers is not None else "pending_water_setup", "catalog_hash": catalog.hash,
+                              "scope": "native catalog and generation-config validation; no population generation or growth"
+                              + ("; root-layer agreement awaits a valid soil profile" if layers is None else "")}
             # Native generation config owns its geometry; it must agree with
             # the shared MAPLE frame, not be silently resized by the GUI.
             if package:
@@ -755,10 +974,14 @@ def dispatch(request):
     if operation != "preview":
         raise ValueError("Unsupported native authoring operation")
     if package is None:
-        return {"available": False, "reason": "Native MAPLE resolution must pass before terrain preview.", "findings": findings}
+        cause = native.get("maple", {}).get("message", "Native MAPLE resolution must pass before terrain preview.")
+        return {"available": False, "reason": cause, "findings": findings, "native": native}
     g = package.config.geometry
     if g.nx * g.ny > limits["max_preview_cells"]:
-        return {"available": False, "reason": "Grid exceeds the configured native preview-cell allowance. Raise the worker preview budget explicitly or import a bounded case.", "findings": findings}
+        reason = "Grid exceeds the configured native preview-cell allowance. Raise the worker preview budget explicitly or import a bounded case."
+        findings.append(dict(severity="error", field="case.yaml.geometry", message=reason, blocking_for=["terrain_preview"],
+                             explanation=f"This grid has {g.nx * g.ny} cells; the preview allowance is {limits['max_preview_cells']} cells."))
+        return {"available": False, "reason": reason, "findings": findings, "native": native}
     try:
         terrain, base, thickness = initial_surface(package, path, limits)
         plants = vegetation.get("plants", []) if mode != "maple_syrup" else []
@@ -766,10 +989,15 @@ def dispatch(request):
             from maple.case_tools.importers.leaf_vegetation import build_leaf_case_vegetation
             plants = plant_overlay(build_leaf_case_vegetation(package.vegetation.leaf, g, path, current_surface=terrain).vegetation, limits["max_generated_plants"])
         preview = preview_data(package, terrain, base, thickness, limits, plants)
-        preview.update(soil_edges_m=safe(layers.depth_edges_m) if layers else [], findings=findings)
+        preview.update(soil_edges_m=safe(layers.depth_edges_m) if layers else [], findings=findings, native=native)
         return preview
     except Exception as exc:
-        return {"available": False, "reason": str(exc), "findings": findings}
+        item = explained_finding("error", "case.yaml", str(exc))
+        if item["field"] == "case.yaml":
+            item["field"] = "case.yaml.topography"
+        findings.append(item)
+        native["maple_terrain"] = {"status": "refused", "message": str(exc)}
+        return {"available": False, "reason": str(exc), "findings": findings, "native": native}
 
 
 def main():
