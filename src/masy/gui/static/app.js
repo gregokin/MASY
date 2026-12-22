@@ -75,6 +75,11 @@
     windSource: 'calibration',
     selectedCalibration: '',
     calPreview: null,      // {caseId, revision, calibrationId, result}
+    calRoute: 'existing',  // 'existing' | 'new' (Use existing / Run new calibration)
+    calFilter: { engine: '', grain: '' },
+    cal: null,             // per-case new-calibration form, kept across tab switches
+    calShared: null,       // library-scoped engines/setup/requests/jobs (reset when the library changes)
+    calSetupDraft: null,   // unsaved standalone setup entries
     templateNotice: false,
     conflict: null,
     mapGeom: null,
@@ -2659,15 +2664,127 @@
   }
 
   function calibrationSection() {
-    const cals = calibrations();
-    const sel = h('select', { class: 'input' }, h('option', { value: '', text: cals.length ? 'Choose a calibration record…' : 'No calibration records registered' }),
-      cals.map((c) => h('option', { value: c.id, text: calLabel(c) })));
+    const wrap = h('div');
+    const name = uid('calroute');
+    wrap.appendChild(section('Calibration route',
+      note('Use an existing calibration from the library, or prepare and explicitly run a new campaign for this case. Neither choice edits the case, selects the reduced law or applies coefficients by itself.'),
+      h('div', { class: 'choice-row', role: 'radiogroup', 'aria-label': 'Calibration route' },
+        [['existing', 'Use an existing calibration'], ['new', 'Run a new calibration for this case']].map(([v, l]) => {
+          const id = uid('cr');
+          const r = h('input', { type: 'radio', name, id, value: v, checked: state.calRoute === v });
+          r.addEventListener('change', () => { if (r.checked) { state.calRoute = v; renderInspector(); } });
+          return h('label', { for: id }, r, l);
+        }))));
+    wrap.appendChild(state.calRoute === 'new' ? calibrationNewSection() : calibrationExistingSection());
+    return wrap;
+  }
+
+  // ---------- Calibration summaries (derived by the worker from original reports) ----------
+  const CAL_ENGINE_FALLBACK = [
+    { id: 'maple_coupled', label: 'MAPLE legacy coupled reference' },
+    { id: 'maple_comsalt', label: 'COMSALT — MAPLE native implementation' },
+    { id: 'comsalt_matlab', label: 'COMSALT — standalone MATLAB program' },
+  ];
+  function calEngineList() {
+    const s = state.calShared;
+    const listed = s && s.engines && Array.isArray(s.engines.engines) ? s.engines.engines : null;
+    return listed && listed.length ? listed : CAL_ENGINE_FALLBACK;
+  }
+  function calEngineLabel(id) {
+    if (!id) return 'unknown';
+    const e = calEngineList().find((x) => x.id === id) || CAL_ENGINE_FALLBACK.find((x) => x.id === id);
+    return e ? `${e.label} (${id})` : String(id);
+  }
+  function calUnknown(v) { return v === null || v === undefined ? 'unknown' : null; }
+  function calGrainsText(grains) {
+    if (!Array.isArray(grains)) return 'unknown';
+    if (!grains.length) return 'none recorded';
+    return grains.map((g) => `${g.class_id ?? '?'}: ${g.diameter_um ?? '?'} µm × ${g.mass_fraction ?? 'fraction unknown'}`).join('; ');
+  }
+  function calTurbText(t) { return t === true ? 'On' : t === false ? 'Off' : 'unknown'; }
+  function calSourcesText(sv) {
+    if (!sv || typeof sv !== 'object') return 'unknown';
+    return Object.entries(sv).slice(0, 6).map(([k, v]) => {
+      if (v && typeof v === 'object') return `${k}@${String(v.head || v.commit || v.version || v.package_sha256 || '?').slice(0, 12)}`;
+      return `${k}@${String(v).slice(0, 24)}`;
+    }).join(', ');
+  }
+  function calSummary(c) { return c && c.summary && typeof c.summary === 'object' ? c.summary : { unknown_fields: ['summary'] }; }
+  function calMatchesFilter(c, f) {
+    const s = calSummary(c);
+    if (f.engine === 'unknown' && s.engine_id) return false;
+    if (f.engine && f.engine !== 'unknown' && s.engine_id !== f.engine) return false;
+    if (f.grain) {
+      if (!Array.isArray(s.grains)) return false;
+      const n = Number(f.grain);
+      return s.grains.some((g) => (f.grain.trim() !== '' && isFinite(n) && g.diameter_um !== null && g.diameter_um !== undefined && Number(g.diameter_um) === n)
+        || String(g.diameter_um ?? '').includes(f.grain) || String(g.class_id ?? '').toLowerCase().includes(f.grain.toLowerCase()));
+    }
+    return true;
+  }
+  function calSummaryTable(list, { onSelect, selected } = {}) {
+    return h('div', { class: 'table-scroll' }, h('table', { class: 'data' },
+      h('thead', null, h('tr', null, ['Name', 'Engine / reference model', 'Grains (µm × mass fraction)', 'Turbulence', 'u*it (m/s)', 'C (–)', 'Usable', 'Status', 'Native application', 'Source versions', 'Created', ''].map((t) => h('th', { text: t })))),
+      h('tbody', null, list.map((c) => {
+        const s = calSummary(c);
+        return h('tr', { class: c.id === selected ? 'row-selected' : null },
+          h('td', { text: display(c.name) }),
+          h('td', { text: s.engine_id ? calEngineLabel(s.engine_id) : 'unknown' }),
+          h('td', { class: 'small', text: calGrainsText(s.grains) }),
+          h('td', { text: calTurbText(s.turbulence) }),
+          h('td', { class: 'num', text: calUnknown(s.impact_threshold_m_s) || String(s.impact_threshold_m_s) }),
+          h('td', { class: 'num', text: calUnknown(s.coefficient_c) || String(s.coefficient_c) }),
+          h('td', { text: s.usable === true ? 'yes' : s.usable === false ? 'no' : 'unknown' }),
+          h('td', { text: display(c.status) }),
+          h('td', { text: c.native_supported === true ? 'supported' : c.native_supported === false ? 'not supported (evidence)' : 'unknown' }),
+          h('td', { class: 'small mono', text: calSourcesText(s.source_versions) }),
+          h('td', { class: 'small', text: s.created_at ? fmtTime(s.created_at) : `unknown (registered ${fmtTime(c.registered_at) || '?'})` }),
+          h('td', null, onSelect ? h('button', { type: 'button', class: 'btn btn-small', text: c.id === selected ? 'Selected' : 'Select', disabled: c.id === selected, onclick: () => onSelect(c) }) : null));
+      }))));
+  }
+  function calSummaryDetails(c) {
+    const s = calSummary(c);
+    const unknown = Array.isArray(s.unknown_fields) ? s.unknown_fields : [];
+    return h('div', null,
+      h('dl', { class: 'kv' },
+        h('dt', { text: 'Engine / reference model' }), h('dd', { text: s.engine_id ? `${calEngineLabel(s.engine_id)}${s.engine_basis ? ` — from ${s.engine_basis}` : ''}` : 'unknown (no engine metadata in the report)' }),
+        h('dt', { text: 'Target closure' }), h('dd', { text: 'Reduced C/u*it law (impact threshold u*it, coefficient C)' }),
+        h('dt', { text: 'Report schema' }), h('dd', { class: 'mono', text: s.report_schema ? String(s.report_schema) : 'unknown' }),
+        h('dt', { text: 'Grains' }), h('dd', { text: calGrainsText(s.grains) }),
+        h('dt', { text: 'Turbulence' }), h('dd', { text: calTurbText(s.turbulence) }),
+        h('dt', { text: 'Seed' }), h('dd', { text: s.seed === null || s.seed === undefined ? 'unknown' : String(s.seed) }),
+        h('dt', { text: 'u*it' }), h('dd', { text: s.impact_threshold_m_s === null || s.impact_threshold_m_s === undefined ? 'unknown' : `${s.impact_threshold_m_s} m/s` }),
+        h('dt', { text: 'C' }), h('dd', { text: s.coefficient_c === null || s.coefficient_c === undefined ? 'unknown' : `${s.coefficient_c} (dimensionless)` }),
+        h('dt', { text: 'Usable (as reported)' }), h('dd', { text: s.usable === true ? 'yes' : s.usable === false ? 'no' : 'unknown' }),
+        h('dt', { text: 'Source versions' }), h('dd', { class: 'mono', text: calSourcesText(s.source_versions) }),
+        h('dt', { text: 'Created' }), h('dd', { text: s.created_at ? fmtTime(s.created_at) : 'unknown' }),
+        h('dt', { text: 'Registered' }), h('dd', { text: c.registered_at ? fmtTime(c.registered_at) : 'unknown' })),
+      unknown.length ? h('p', { class: 'small muted', text: `Not recorded in this report (shown as unknown, never inferred): ${unknown.join(', ')}.` }) : null,
+      h('p', { class: 'small muted', text: s.scope || 'Derived display summary. Native preview/apply remains authoritative.' }));
+  }
+
+  function calibrationExistingSection() {
+    const all = calibrations();
+    const f = state.calFilter;
+    const engineSel = h('select', { class: 'input', 'data-key': 'cal:filter-engine' }, h('option', { value: '', text: 'All engines / models' }),
+      calEngineList().map((e) => h('option', { value: e.id, text: e.label })), h('option', { value: 'unknown', text: 'Unknown (no engine metadata)' }));
+    engineSel.value = f.engine;
+    engineSel.addEventListener('change', () => { f.engine = engineSel.value; renderInspector(); });
+    const grainIn = h('input', { class: 'input', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'data-key': 'cal:filter-grain', value: f.grain, placeholder: 'diameter µm or class' });
+    grainIn.addEventListener('change', () => { f.grain = grainIn.value.trim(); renderInspector(); });
+    const cals = all.filter((c) => calMatchesFilter(c, f));
+    const sel = h('select', { class: 'input' }, h('option', { value: '', text: all.length ? 'Choose a calibration record…' : 'No calibration records registered' }),
+      all.map((c) => h('option', { value: c.id, text: calLabel(c) })));
     sel.value = state.selectedCalibration;
     sel.addEventListener('change', () => { state.selectedCalibration = sel.value; renderInspector(); });
-    const chosen = cals.find((c) => c.id === state.selectedCalibration);
+    const chosen = all.find((c) => c.id === state.selectedCalibration);
     const sec = section('Saved calibration',
-      note('Choosing reduced physics and applying a calibration are distinct. Preview checks the saved case revision through the native compatibility path; Apply creates a new case revision.'),
+      note('Choosing reduced physics and applying a calibration are distinct. Preview checks the saved case revision through the native compatibility path; Apply creates a new case revision. Matching grain size or engine alone does not establish compatibility.'),
+      h('div', { class: 'field-grid' }, labeled('Filter by engine / model', engineSel), labeled('Filter by grain', grainIn, { unit: 'µm', help: 'Matches a recorded diameter (µm) or class name. Records with unknown grains are hidden while this filter is set.' })),
+      all.length ? h('p', { class: 'small muted', text: `${cals.length} of ${all.length} records shown.` }) : null,
+      cals.length ? calSummaryTable(cals, { selected: state.selectedCalibration, onSelect: (c) => { state.selectedCalibration = c.id; renderInspector(); } }) : null,
       labeled('Calibration record', sel),
+      chosen ? calSummaryDetails(chosen) : null,
       chosen ? calRecordDetails(chosen) : null,
       h('div', { class: 'row-actions' },
         h('button', { type: 'button', class: 'btn btn-small', text: 'Open calibration library…', onclick: openCalibrationLibrary })));
@@ -2713,6 +2830,738 @@
 
   function rawDetails(label, obj) {
     return h('details', { class: 'raw' }, h('summary', { text: label }), h('pre', { text: JSON.stringify(obj, null, 2) }));
+  }
+
+  // ---------- New calibration campaign (authoring; execution is the worker executor's) ----------
+  const CAL_ACTIVE = new Set(['queued', 'pending', 'reserved', 'starting', 'running', 'cancelling']);
+  const CAL_POLL_MS = 5000;
+  const CAL_POLL_MAX = 360; // bounded automatic refresh (~30 min); Refresh continues explicitly
+  const calPoll = { timer: null, count: 0 };
+  let calJobsHost = null;
+
+  function calShared() {
+    const scope = state.boot && state.boot.library ? state.boot.library.scope : null;
+    if (!state.calShared || state.calShared.scope !== scope) {
+      if (calPoll.timer) { clearTimeout(calPoll.timer); calPoll.timer = null; }
+      calPoll.count = 0;
+      state.calShared = { scope, engines: null, config: null, check: null, checking: false, requests: null, jobs: null, errors: {}, loading: {} };
+      state.calSetupDraft = null;
+    }
+    return state.calShared;
+  }
+  function calVisible() { return !!(state.saved && state.activeTab === 'wind' && state.windSource === 'calibration' && state.calRoute === 'new'); }
+  function rerenderCalibration() { if (calVisible()) renderInspector(); }
+  function calFetch(key, method, path, { force = false, after } = {}) {
+    const s = calShared();
+    if (s.loading[key] || (!force && (s[key] !== null || s.errors[key]))) return;
+    s.loading[key] = true; delete s.errors[key];
+    api(method, path).then((r) => { if (state.calShared === s) s[key] = r; })
+      .catch((e) => { if (state.calShared === s) s.errors[key] = e; })
+      .finally(() => {
+        s.loading[key] = false;
+        if (state.calShared !== s) return;
+        if (after) after(); else rerenderCalibration();
+      });
+  }
+  function calRetry(key, label) {
+    const s = calShared(); const e = s.errors[key];
+    return h('div', { class: 'banner banner-error', role: 'alert' },
+      h('p', { text: `${label} could not be read from the worker: ${e && e.message ? e.message : String(e)}${e && e.code ? ` [${e.code}]` : ''}` }),
+      h('div', { class: 'banner-actions' }, h('button', { type: 'button', class: 'btn btn-small', text: 'Retry', onclick: () => { delete s.errors[key]; s[key] = null; rerenderCalibration(); } })));
+  }
+
+  function calCase() {
+    const s = calShared();
+    if (!state.cal || state.cal.caseId !== state.saved.id || state.cal.scope !== s.scope) {
+      state.cal = { caseId: state.saved.id, scope: s.scope, defaults: null, defaultsFor: null, error: null, loading: false,
+        form: null, prepared: null, preparing: false, prepareError: null, running: false };
+    }
+    return state.cal;
+  }
+  function calLoadDefaults(force) {
+    const c = calCase(); const rev = state.saved.revision;
+    if (c.loading || (!force && c.defaultsFor === rev)) return;
+    c.loading = true; c.error = null;
+    api('GET', `/api/cases/${enc(c.caseId)}/calibration/defaults`).then((r) => {
+      if (state.cal !== c) return;
+      c.defaults = r; c.defaultsFor = r && r.source_case ? r.source_case.revision : rev;
+    }).catch((e) => { if (state.cal === c) { c.error = e; c.defaultsFor = rev; } })
+      .finally(() => {
+        if (state.cal !== c) return;
+        c.loading = false;
+        if (!c.form) c.form = calFormFromDefaults(c.defaults);
+        rerenderCalibration();
+      });
+  }
+  function calRowFromCase(r) {
+    const s = (v) => (v === null || v === undefined ? '' : String(v));
+    return { class_id: s(r.class_id), diameter_um: s(r.diameter_um), particle_density_kg_m3: s(r.particle_density_kg_m3), mass_fraction: s(r.mass_fraction) };
+  }
+  function calFormFromDefaults(d) {
+    return { engine: '', grains: d && Array.isArray(d.grains) ? d.grains.map(calRowFromCase) : [],
+      grainsOrigin: d && d.source_case ? `saved case revision ${d.source_case.revision}` : 'entered here (case defaults unavailable)',
+      fields: {}, turbulence: null, seed: '' };
+  }
+  function choiceValue(ch) { return ch && typeof ch === 'object' && 'value' in ch ? ch.value : ch; }
+  function choiceLabel(ch) {
+    if (ch && typeof ch === 'object' && 'value' in ch) return ch.label ? `${ch.label} (${display(ch.value)})` : display(ch.value);
+    return display(ch);
+  }
+  const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function calRawFor(f, v) {
+    if (v === null || v === undefined) return { set: false, value: f.type === 'number_list' || f.type === 'multi_select' ? [] : '' };
+    if (f.type === 'number' || f.type === 'integer') return { set: true, value: String(v) };
+    if (f.type === 'number_list') return { set: true, value: Array.isArray(v) ? v.map((x) => String(x)) : [] };
+    if (f.type === 'multi_select') return { set: true, value: Array.isArray(v) ? v.slice() : [] };
+    return { set: true, value: v };
+  }
+  function calFields(key, engine) {
+    const e = calShared().engines; if (!e || !engine) return [];
+    let v = e[key];
+    if (v && !Array.isArray(v) && typeof v === 'object') v = v[engine];
+    return (Array.isArray(v) ? v : []).filter((f) => f && typeof f.name === 'string' && (!Array.isArray(f.engines) || f.engines.includes(engine)));
+  }
+  function calFieldState(c, engine, group, f) {
+    const key = `${engine}|${group}|${f.name}`;
+    if (!c.form.fields[key]) c.form.fields[key] = calRawFor(f, f.default);
+    return c.form.fields[key];
+  }
+  function calEngine(id) { return calEngineList().find((e) => e.id === id) || null; }
+  function calTurbulenceApplies(id) { const e = calEngine(id); return id === 'comsalt_matlab' || !!(e && e.turbulence_supported === true); }
+
+  function calibrationNewSection() {
+    const s = calShared();
+    calFetch('engines', 'GET', '/api/calibration/engines');
+    calFetch('requests', 'GET', '/api/calibration/requests');
+    const c = calCase();
+    calLoadDefaults(false);
+    const out = h('div');
+    out.appendChild(h('div', { class: 'banner banner-info', role: 'note' },
+      h('p', { text: 'Opening this page, checking the installation, saving the setup or preparing a request never launches a calibration. Only the explicit Run button starts work, after confirmation. Calibration settings never edit this case.' })));
+    out.appendChild(calEngineSection(s, c));
+    if (!c.form) {
+      out.appendChild(section('Calibration request', h('p', { class: 'small muted', text: 'Reading grain classes and mixture fractions from the saved case…' })));
+    } else {
+      out.appendChild(calGrainSection(c));
+      if (c.form.engine) {
+        out.appendChild(calFieldsSection(c, 'campaign', 'Campaign settings and limits'));
+        out.appendChild(calFieldsSection(c, 'reference', 'Reference-model settings'));
+        out.appendChild(calPhysicsSection(c));
+        if (c.form.engine === 'comsalt_matlab') out.appendChild(calSetupSection());
+      }
+      out.appendChild(calPrepareSection(c));
+    }
+    out.appendChild(calRequestsSection(c));
+    out.appendChild(calJobsSection());
+    return out;
+  }
+
+  function calEngineSection(s, c) {
+    const sec = section('Calibration engine',
+      note('Each engine is a separate, explicitly chosen campaign. One engine’s result is never an exact match for another, and MSL never substitutes one engine for another. Every engine fits the reduced C/u*it closure (u*it impact threshold, C coefficient).'));
+    if (s.errors.engines) sec.appendChild(calRetry('engines', 'Engine availability'));
+    else if (!s.engines) sec.appendChild(h('p', { class: 'small muted', text: 'Reading engine availability from the worker executor…' }));
+    else if (s.engines.available === false) sec.appendChild(h('div', { class: 'banner banner-warn', role: 'note', text: `Calibration executor unavailable: ${s.engines.reason || 'no reason given'}. Existing calibrations remain usable through “Use an existing calibration”.` }));
+    const name = uid('eng');
+    const list = h('div', { role: 'radiogroup', 'aria-label': 'Calibration engine' });
+    for (const e of calEngineList()) {
+      const id = uid('eng');
+      const r = h('input', { type: 'radio', name, id, value: e.id, checked: !!(c.form && c.form.engine === e.id), disabled: !c.form });
+      r.addEventListener('change', () => { if (r.checked && c.form) { c.form.engine = e.id; renderInspector(); } });
+      const ready = e.can_run === true;
+      list.appendChild(h('div', { class: 'list-card' },
+        h('header', null, h('label', { for: id }, r, ' ', h('span', { class: 'title', text: e.label || e.id })),
+          h('span', { class: `badge ${ready ? 'badge-ok' : 'badge-warn'}`, text: ready ? 'available' : 'unavailable' }),
+          h('span', { class: 'small muted mono', text: e.id })),
+        !ready ? h('p', { class: 'small', text: `Reason: ${e.reason || (s.engines ? 'executor gave no reason' : 'availability not yet known')}` }) : null,
+        e.source_identity ? h('p', { class: 'small muted mono', text: `Source: ${typeof e.source_identity === 'object' ? calSourcesText(e.source_identity) : String(e.source_identity)}` }) : null));
+    }
+    sec.appendChild(list);
+    if (s.engines && s.engines.worker) sec.appendChild(h('p', { class: 'small muted', text: `Calibration worker: ${s.engines.worker}` }));
+    return sec;
+  }
+
+  function calGrainSection(c) {
+    const d = c.defaults;
+    const caseRows = d && Array.isArray(d.grains) ? d.grains : [];
+    const byId = new Map(caseRows.map((r) => [r.class_id, r]));
+    const rows = c.form.grains;
+    const sec = section('Grain classes for this calibration',
+      note(`Defaults from ${c.form.grainsOrigin}. Edits here change only the calibration request; they never edit the case. A request whose grains differ from the case may not apply to the unchanged case.`));
+    if (c.error) sec.appendChild(h('p', { class: 'field-error', text: `Case defaults unavailable: ${c.error.message}` }));
+    if (d && Array.isArray(d.warnings) && d.warnings.length) sec.appendChild(h('div', { class: 'banner banner-warn', role: 'note' }, h('ul', { class: 'small' }, d.warnings.map((w) => h('li', { text: String(w) })))));
+    const markOrigin = () => { if (!/^edited/.test(c.form.grainsOrigin)) c.form.grainsOrigin = `edited (started from ${c.form.grainsOrigin})`; };
+    const cell = (row, i, k, label) => {
+      const el = h('input', { class: 'input', type: 'text', inputmode: k === 'class_id' ? 'text' : 'decimal', autocomplete: 'off', spellcheck: 'false',
+        'aria-label': `${label} row ${i + 1}`, 'data-key': `cal:g:${i}:${k}`, value: row[k] });
+      el.addEventListener('input', () => { row[k] = el.value; markOrigin(); });
+      return h('td', null, el);
+    };
+    const caseText = (r) => {
+      const cr = byId.get(r.class_id.trim());
+      if (!cr) return { text: d ? 'not in case' : '—', differs: !!d };
+      const fmt = `${cr.diameter_um ?? '?'} µm · ${cr.particle_density_kg_m3 ?? '?'} kg/m³ · ${cr.mass_fraction ?? '?'}`;
+      const eq = (a, b) => String(a ?? '').trim() !== '' && Number(a) === Number(b);
+      return { text: fmt, differs: !(eq(r.diameter_um, cr.diameter_um) && eq(r.particle_density_kg_m3, cr.particle_density_kg_m3) && eq(r.mass_fraction, cr.mass_fraction)) };
+    };
+    sec.appendChild(h('div', { class: 'table-scroll' }, h('table', { class: 'data' },
+      h('thead', null, h('tr', null, ['Class', 'Diameter (µm)', 'Particle density (kg/m³)', 'Mass fraction (–)', 'Saved case value', ''].map((t) => h('th', { text: t })))),
+      h('tbody', null, rows.map((row, i) => {
+        const ct = caseText(row);
+        return h('tr', null, cell(row, i, 'class_id', 'Class'), cell(row, i, 'diameter_um', 'Diameter µm'),
+          cell(row, i, 'particle_density_kg_m3', 'Particle density'), cell(row, i, 'mass_fraction', 'Mass fraction'),
+          h('td', { class: `small ${ct.differs ? 'cal-diff' : 'muted'}`, text: ct.differs ? `${ct.text} — differs` : ct.text }),
+          h('td', null,
+            h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: '↑', 'aria-label': `Move row ${i + 1} up`, disabled: i === 0, onclick: () => { rows.splice(i - 1, 0, rows.splice(i, 1)[0]); markOrigin(); renderInspector(); } }),
+            h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: 'Remove', onclick: () => { rows.splice(i, 1); markOrigin(); renderInspector(); } })));
+      })))));
+    const fracs = rows.map((r) => parseStrictNumber(r.mass_fraction, false));
+    const sumText = fracs.every((f) => !f.error) && fracs.length ? `Mass fractions sum to ${Number(fracs.reduce((a, f) => a + f.value, 0).toPrecision(12))} (as last rendered).` : 'Mass-fraction sum not available until every row has a number.';
+    sec.appendChild(h('p', { class: 'small muted', text: sumText }));
+    sec.appendChild(h('div', { class: 'row-actions' },
+      h('button', { type: 'button', class: 'btn btn-small', text: 'Add grain row', onclick: () => { rows.push({ class_id: '', diameter_um: '', particle_density_kg_m3: '', mass_fraction: '' }); markOrigin(); renderInspector(); } }),
+      h('button', { type: 'button', class: 'btn btn-small', text: 'Match current case', disabled: !d || !d.source_case || d.source_case.revision !== state.saved.revision, onclick: async () => {
+        if (/^edited/.test(c.form.grainsOrigin) && !(await confirmDialog('Match current case?', 'Replace the calibration grain rows with the saved case’s classes, diameters, densities and fractions? The case itself is unchanged.', 'Match case'))) return;
+        const latest = c.defaults;
+        if (state.cal !== c || !latest || !state.saved || latest.source_case.revision !== state.saved.revision) { notify('warn', 'Case defaults are being refreshed for the current saved revision; try again.'); return; }
+        c.form.grains = latest.grains.map(calRowFromCase);
+        c.form.grainsOrigin = `saved case revision ${latest.source_case.revision}`;
+        renderInspector();
+      } }),
+      d && d.source_case && d.source_case.revision !== state.saved.revision ? h('span', { class: 'small muted', text: 'Refreshing case defaults for the new saved revision…' }) : null));
+    if (caseRows.some((r) => r.other_case_fields)) {
+      sec.appendChild(h('details', { class: 'raw small' }, h('summary', { text: 'Further native grain-class fields in the case (not part of the request row)' }),
+        h('pre', { text: JSON.stringify(caseRows.filter((r) => r.other_case_fields).map((r) => ({ class_id: r.class_id, ...r.other_case_fields })), null, 2) })));
+    }
+    if (d && d.model_summary) {
+      const m = d.model_summary;
+      sec.appendChild(h('p', { class: 'small muted', text: `Case wind model (authored; absent = native default): process mode ${display(m.aeolian_process_mode)} · bed entrainment ${display(m.detachment_source)} · reduced block ${m.reduced_detachment_authored ? 'authored' : 'not authored'}. ${m.note || ''}` }));
+    }
+    return sec;
+  }
+
+  function calFieldControl(c, group, f) {
+    const engine = c.form.engine;
+    const st = calFieldState(c, engine, group, f);
+    const key = `cal:${engine}|${group}|${f.name}`;
+    const choices = Array.isArray(f.choices) ? f.choices : [];
+    const hasDefault = f.default !== null && f.default !== undefined;
+    const origin = f.origin || 'native';
+    const dflt = hasDefault ? `${origin} default ${display(f.default)}` : f.nullable ? `${origin} default: not set` : 'no default — entry required';
+    let control;
+    if (f.type === 'number' || f.type === 'integer') {
+      control = h('input', { class: 'input', type: 'text', inputmode: f.type === 'integer' ? 'numeric' : 'decimal', autocomplete: 'off', spellcheck: 'false', 'data-key': key, value: st.set ? st.value : '', placeholder: f.nullable ? 'not set' : '' });
+      control.addEventListener('input', () => { st.value = control.value; st.set = control.value.trim() !== ''; });
+    } else if (f.type === 'select') {
+      control = h('select', { class: 'input', 'data-key': key }, h('option', { value: '', text: f.nullable ? 'Not set' : 'Choose…' }),
+        choices.map((ch, i) => h('option', { value: String(i), text: choiceLabel(ch) })));
+      const idx = st.set ? choices.findIndex((ch) => sameValue(choiceValue(ch), st.value)) : -1;
+      control.value = idx >= 0 ? String(idx) : '';
+      control.addEventListener('change', () => {
+        if (control.value === '') st.set = false; else { st.set = true; st.value = choiceValue(choices[Number(control.value)]); }
+      });
+    } else if (f.type === 'multi_select') {
+      if (!Array.isArray(st.value)) st.value = [];
+      const boxes = choices.map((ch) => h('input', { type: 'checkbox', checked: st.value.some((x) => sameValue(x, choiceValue(ch))) }));
+      boxes.forEach((cb) => cb.addEventListener('change', () => { st.set = true; st.value = choices.filter((_, i) => boxes[i].checked).map(choiceValue); }));
+      control = h('div', { class: 'choice-row', role: 'group', 'aria-label': f.label || f.name }, choices.map((ch, i) => h('label', null, boxes[i], choiceLabel(ch))));
+    } else {
+      control = calNumberList(st, key, f);
+    }
+    const reset = (hasDefault || f.nullable) ? h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: hasDefault ? `Use ${origin} default` : 'Clear (not set)',
+      onclick: () => { Object.assign(st, calRawFor(f, f.default)); renderInspector(); } }) : null;
+    return h('div', null, labeled(f.label || f.name, control, { unit: f.units || undefined, help: [f.help, dflt].filter(Boolean).join(' · '), path: `${group}.${f.name}` }), reset);
+  }
+  function calNumberList(st, key, f) {
+    if (!Array.isArray(st.value)) st.value = [];
+    const values = st.value;
+    const body = h('tbody', null, values.map((v, i) => {
+      const el = h('input', { class: 'input', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': `${f.label || f.name} value ${i + 1}`, 'data-key': `${key}:${i}`, value: v });
+      el.addEventListener('input', () => { values[i] = el.value; st.set = true; });
+      return h('tr', null, h('td', { class: 'num', text: String(i + 1) }), h('td', null, el),
+        h('td', null,
+          h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: '↑', 'aria-label': `Move value ${i + 1} up`, disabled: i === 0, onclick: () => { values.splice(i - 1, 0, values.splice(i, 1)[0]); st.set = true; renderInspector(); } }),
+          h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: 'Remove', onclick: () => { values.splice(i, 1); st.set = true; renderInspector(); } })));
+    }));
+    return h('div', null,
+      h('div', { class: 'table-scroll' }, h('table', { class: 'data' }, h('thead', null, h('tr', null, ['#', `Value${f.units ? ` (${f.units})` : ''}`, ''].map((t) => h('th', { text: t })))), body)),
+      h('button', { type: 'button', class: 'btn btn-small', text: 'Add value', onclick: () => { values.push(''); st.set = true; renderInspector(); } }),
+      !values.length ? h('span', { class: 'small muted', text: st.set ? ' Empty list.' : ' Not set.' }) : null);
+  }
+  function calFieldsSection(c, group, title) {
+    const fields = calFields(group === 'campaign' ? 'campaign_fields' : 'reference_fields', c.form.engine);
+    const sec = section(title);
+    const s = calShared();
+    if (!s.engines) { sec.appendChild(h('p', { class: 'small muted', text: 'Field metadata not yet available.' })); return sec; }
+    if (!fields.length) {
+      sec.appendChild(h('p', { class: 'small muted', text: s.engines.available === false
+        ? 'Unavailable: the executor that reports this engine’s native fields is not installed. No fields are invented here.'
+        : 'The executor reports no fields of this kind for the selected engine.' }));
+      return sec;
+    }
+    sec.appendChild(note('Fields, choices, units and defaults are reported by the worker executor from the owning native/adapter source. Values are sent exactly as entered; nothing is clamped or rounded.'));
+    const groups = new Map();
+    for (const f of fields) { const g = f.group || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(f); }
+    for (const [g, list] of groups) {
+      const box = g ? h('fieldset', { class: 'list-card' }, h('legend', { text: g })) : h('div');
+      list.forEach((f) => box.appendChild(calFieldControl(c, group, f)));
+      sec.appendChild(box);
+    }
+    return sec;
+  }
+  function calPhysicsSection(c) {
+    const sec = section('Campaign physics and randomness');
+    if (calTurbulenceApplies(c.form.engine)) {
+      const name = uid('turb');
+      sec.appendChild(h('div', { class: 'choice-row', role: 'radiogroup', 'aria-label': 'Turbulence' },
+        h('span', { class: 'field-label', text: 'Turbulence' }),
+        [[true, 'On'], [false, 'Off']].map(([v, l]) => {
+          const id = uid('turb');
+          const r = h('input', { type: 'radio', name, id, checked: c.form.turbulence === v });
+          r.addEventListener('change', () => { if (r.checked) { c.form.turbulence = v; renderInspector(); } });
+          return h('label', { for: id }, r, l);
+        })));
+      sec.appendChild(h('p', { class: c.form.turbulence === null ? 'field-error' : 'small muted',
+        text: c.form.turbulence === null ? 'Choose On or Off explicitly. No default is assumed; the executor maps the choice to the verified COMSALT setting.' : `Effective request value: Turbulence ${c.form.turbulence ? 'On' : 'Off'}. On and Off are distinct requests.` }));
+    } else {
+      sec.appendChild(h('p', { class: 'small muted', text: `${calEngineLabel(c.form.engine)} has no verified turbulence setting; no turbulence value is sent.` }));
+    }
+    const seed = h('input', { class: 'input', type: 'text', inputmode: 'numeric', autocomplete: 'off', 'data-key': `cal:${c.form.engine}|seed`, value: c.form.seed, placeholder: 'not set' });
+    seed.addEventListener('input', () => { c.form.seed = seed.value; });
+    sec.appendChild(labeled('Random seed', seed, { help: c.form.engine === 'comsalt_matlab'
+      ? 'Required integer MATLAB seed (0 through 4294957294). Recorded with the request; subsequent reference calls use successive seeds.'
+      : 'The native standard-flat preset fixes its seed at 0. Leave blank or enter 0; its API has no arbitrary seed override.' }));
+    return sec;
+  }
+
+  function calRequestBody(c) {
+    const f = c.form;
+    if (!f.engine) throw new Error('Choose a calibration engine.');
+    if (!f.grains.length) throw new Error('Enter at least one grain row.');
+    const grains = f.grains.map((r, i) => {
+      const cid = r.class_id.trim(); const label = cid || `row ${i + 1}`;
+      if (!cid) throw new Error(`Grain row ${i + 1}: enter a class name.`);
+      const dia = r.diameter_um.trim();
+      if (!NUM_RE.test(dia)) throw new Error(`${label}: diameter must be a decimal number in µm.`);
+      const rho = parseStrictNumber(r.particle_density_kg_m3, false); if (rho.error) throw new Error(`${label} density: ${rho.error}`);
+      const frac = parseStrictNumber(r.mass_fraction, false); if (frac.error) throw new Error(`${label} mass fraction: ${frac.error}`);
+      return { class_id: cid, diameter_um: dia, particle_density_kg_m3: rho.value, mass_fraction: frac.value };
+    });
+    const read = (group) => {
+      const out = {};
+      for (const fd of calFields(group === 'campaign' ? 'campaign_fields' : 'reference_fields', f.engine)) {
+        const st = calFieldState(c, f.engine, group, fd); const label = fd.label || fd.name;
+        if (!st.set) {
+          if (fd.nullable) { out[fd.name] = null; continue; }
+          if (fd.required === false) continue;
+          throw new Error(`${label}: enter a value (no native default).`);
+        }
+        if (fd.type === 'number' || fd.type === 'integer') {
+          const r = parseStrictNumber(st.value, fd.type === 'integer'); if (r.error) throw new Error(`${label}: ${r.error}`);
+          out[fd.name] = r.value;
+        } else if (fd.type === 'number_list') {
+          out[fd.name] = st.value.map((x, i) => { const r = parseStrictNumber(x, false); if (r.error) throw new Error(`${label} value ${i + 1}: ${r.error}`); return r.value; });
+        } else if (fd.type === 'multi_select') out[fd.name] = st.value.slice();
+        else out[fd.name] = st.value;
+      }
+      return out;
+    };
+    let turbulence = null;
+    if (calTurbulenceApplies(f.engine)) {
+      if (f.turbulence !== true && f.turbulence !== false) throw new Error('Choose Turbulence On or Off.');
+      turbulence = f.turbulence;
+    }
+    let seed = null;
+    if (String(f.seed).trim()) { const r = parseStrictNumber(f.seed, true); if (r.error) throw new Error(`Seed: ${r.error}`); seed = r.value; }
+    return { base_revision: state.saved.revision, engine: f.engine, grains, campaign: read('campaign'), reference: read('reference'), turbulence, seed };
+  }
+
+  function calPrepareSection(c) {
+    const sec = section('Save & prepare request (no launch)',
+      note('Prepare validates the request on the worker, records it immutably with the saved case revision’s snapshot, and lists exact completed results or running jobs with the same request identity. It never starts a campaign, edits the case or applies coefficients.'));
+    if (hasLocalEdits()) sec.appendChild(h('p', { class: 'small muted', text: 'This case has unsaved edits. They will be saved first (new revision); the request uses the saved revision.' }));
+    sec.appendChild(h('div', { class: 'row-actions' },
+      h('button', { type: 'button', class: 'btn btn-small btn-primary', text: c.preparing ? 'Preparing…' : 'Save & prepare request', disabled: c.preparing || !c.form.engine, onclick: () => calPrepare(c) }),
+      !c.form.engine ? h('span', { class: 'small muted', text: 'Choose an engine first.' }) : null));
+    if (c.prepareError) sec.appendChild(h('div', { class: 'banner banner-error', role: 'alert', text: c.prepareError }));
+    if (c.prepared) sec.appendChild(calPreparedView(c, c.prepared));
+    return sec;
+  }
+  async function calPrepare(c) {
+    if (!(await ensureSaved('Preparing a calibration request'))) return;
+    if (state.cal !== c || !state.saved || state.saved.id !== c.caseId) return;
+    let body;
+    try { body = calRequestBody(c); } catch (e) { c.prepareError = e.message; renderInspector(); return; }
+    const s = calShared();
+    c.preparing = true; c.prepareError = null; renderInspector();
+    try {
+      const r = await api('POST', `/api/cases/${enc(c.caseId)}/calibration/prepare`, body);
+      if (state.cal !== c || state.calShared !== s) return;
+      c.prepared = r; s.requests = null;
+      notify('info', 'Calibration request prepared and recorded. Nothing was launched.');
+    } catch (e) {
+      if (state.cal === c) c.prepareError = `Prepare refused: ${e.message}${e.code ? ` [${e.code}]` : ''}`;
+    } finally {
+      if (state.cal === c) { c.preparing = false; rerenderCalibration(); }
+    }
+  }
+  function calKv(obj) {
+    const entries = obj && typeof obj === 'object' ? Object.entries(obj) : [];
+    if (!entries.length) return h('p', { class: 'small muted', text: 'none' });
+    return h('dl', { class: 'kv' }, entries.map(([k, v]) => [h('dt', { class: 'mono', text: k }), h('dd', { text: v === null ? 'not set (null)' : Array.isArray(v) ? v.map(display).join(', ') : display(v) })]));
+  }
+  function calPreparedView(c, p) {
+    const sc = p.source_case || {};
+    const stale = !state.saved || sc.revision_id !== state.saved.revision_id;
+    const avail = p.availability || {};
+    const m = p.matches || {};
+    const completed = Array.isArray(m.completed) ? m.completed : [];
+    const active = Array.isArray(m.active) ? m.active : [];
+    const diffs = Array.isArray(p.differences) ? p.differences : [];
+    const box = h('div', { class: 'list-card' },
+      h('header', null, h('span', { class: 'title', text: `Prepared request ${p.id}` }), h('span', { class: 'badge badge-info', text: 'immutable record' })),
+      h('p', { class: 'small mono', text: `Request fingerprint: ${display(p.fingerprint)}` }),
+      stale ? h('div', { class: 'banner banner-warn', role: 'note', text: `Prepared from saved revision ${display(sc.revision)} of “${display(sc.name)}”. The case has changed since; this request still refers to that recorded snapshot. Prepare again to calibrate the current revision.` }) : null,
+      h('dl', { class: 'kv' },
+        h('dt', { text: 'Engine' }), h('dd', { text: calEngineLabel(p.engine) }),
+        h('dt', { text: 'Source case' }), h('dd', { text: `${display(sc.name)} · revision ${display(sc.revision)} · ${display(sc.revision_id)}` }),
+        h('dt', { text: 'Turbulence' }), h('dd', { text: p.turbulence === true ? 'On' : p.turbulence === false ? 'Off' : 'not applicable / not set' }),
+        h('dt', { text: 'Seed' }), h('dd', { text: p.seed === null || p.seed === undefined ? 'not set (null)' : String(p.seed) }),
+        h('dt', { text: 'Created' }), h('dd', { text: fmtTime(p.created_at) || 'unknown' })),
+      h('h4', { text: 'Resolved grains' }),
+      Array.isArray(p.grains) ? h('div', { class: 'table-scroll' }, h('table', { class: 'data' },
+        h('thead', null, h('tr', null, ['Class', 'Diameter (µm)', 'Density (kg/m³)', 'Mass fraction'].map((t) => h('th', { text: t })))),
+        h('tbody', null, p.grains.map((g) => h('tr', null, h('td', { text: display(g.class_id) }), h('td', { class: 'num', text: display(g.diameter_um) }),
+          h('td', { class: 'num', text: display(g.particle_density_kg_m3) }), h('td', { class: 'num', text: display(g.mass_fraction) })))))) : h('p', { class: 'small muted', text: 'Not reported.' }),
+      h('h4', { text: 'Resolved campaign settings' }), calKv(p.campaign),
+      h('h4', { text: 'Resolved reference settings' }), calKv(p.reference),
+      p.plan ? h('div', null, h('h4', { text: 'Native plan: effective settings and work limits' }), calKv(p.plan)) : null,
+      p.reference_preset ? h('div', null, h('h4', { text: 'Effective native reference values' }),
+        calKv(p.reference_preset.hop_and_impact), calKv(p.reference_preset.preload_wind), calKv(p.reference_preset.air_speed_factor)) : null,
+      h('div', { class: `banner ${avail.can_run ? 'banner-ok' : 'banner-warn'}`, role: 'status', text: avail.can_run ? 'The executor reports this request can run.' : `Cannot run: ${avail.reason || 'executor gave no reason'}` }),
+      Array.isArray(p.warnings) && p.warnings.length ? h('div', { class: 'banner banner-warn', role: 'note' }, h('ul', { class: 'small' }, p.warnings.map((w) => h('li', { text: String(w) })))) : null,
+      diffs.length ? h('div', null, h('h4', { text: 'Differences from the saved case' }),
+        h('div', { class: 'table-scroll' }, h('table', { class: 'data' },
+          h('thead', null, h('tr', null, ['Field', 'Case', 'Request', 'Origin'].map((t) => h('th', { text: t })))),
+          h('tbody', null, diffs.map((d) => h('tr', null, h('td', { class: 'mono', text: display(d.field) }), h('td', { text: display(d.case) }), h('td', { text: display(d.request) }), h('td', { class: 'small', text: display(d.origin) }))))))) : h('p', { class: 'small muted', text: 'No grain differences from the saved case reported.' }),
+      h('h4', { text: 'Exact matches (same request identity)' }),
+      completed.length ? h('ul', { class: 'small' }, completed.map((r) => h('li', null, `Completed: ${display(r.name || r.id)} · status ${display(r.status)} `,
+        h('button', { type: 'button', class: 'btn btn-small', text: 'Use existing result', onclick: async () => {
+          const scope = state.calShared;
+          if (!(await refreshBootstrap(true)) || state.calShared !== scope || state.cal !== c) return;
+          if (calibrations().some((x) => x.id === r.id)) state.selectedCalibration = r.id; else { notify('warn', 'That result is not available in this library. Open its job details before selecting it.'); return; }
+          state.calRoute = 'existing'; renderInspector();
+        } })))) : h('p', { class: 'small muted', text: 'No completed result with this request identity.' }),
+      active.length ? h('ul', { class: 'small' }, active.map((j) => h('li', null, `Active job ${display(j.id)} · ${display(j.status)} `,
+        h('button', { type: 'button', class: 'btn btn-small', text: 'Open job', onclick: () => calOpenJob(j.id) })))) : h('p', { class: 'small muted', text: 'No running job with this request identity.' }));
+    const actions = h('div', { class: 'row-actions' });
+    if (!avail.can_run) actions.appendChild(h('span', { class: 'field-error', text: 'Run is disabled for this request.' }));
+    else if (completed.length || active.length) actions.appendChild(h('button', { type: 'button', class: 'btn btn-small', text: c.running ? 'Starting…' : 'Run again as a separate attempt…', disabled: c.running, onclick: () => calRun(c, p, true) }));
+    else actions.appendChild(h('button', { type: 'button', class: 'btn btn-small btn-primary', text: c.running ? 'Starting…' : 'Run calibration…', disabled: c.running, onclick: () => calRun(c, p, false) }));
+    box.appendChild(actions);
+    box.appendChild(rawDetails('Full prepared request', p));
+    return box;
+  }
+  async function calRun(c, p, repeat) {
+    const s = calShared();
+    const worker = (s.engines && s.engines.worker) || machineName();
+    const msg = repeat
+      ? `A matching completed result or running job already exists. Start a separately recorded repeat attempt of request ${p.id} on ${worker}? The earlier result and jobs are kept.`
+      : `Start calibration request ${p.id} (${calEngineLabel(p.engine)}) on ${worker}? This launches computation using the recorded snapshot of revision ${display((p.source_case || {}).revision)}. The case is not edited and no coefficients are applied.`;
+    if (!(await confirmDialog(repeat ? 'Run a repeat attempt?' : 'Run calibration?', msg, repeat ? 'Run repeat attempt' : 'Run calibration'))) return;
+    if (state.calShared !== s) return;
+    c.running = true; rerenderCalibration();
+    try {
+      const job = await api('POST', `/api/calibration/requests/${enc(p.id)}/run`, { repeat });
+      if (state.calShared !== s) return;
+      notify('success', `Calibration job ${job && job.id ? job.id : '(no id reported)'} — status ${job && job.status ? job.status : 'unknown'}.`);
+      calPoll.count = 0; s.jobs = null;
+    } catch (e) {
+      reportError('Calibration was not started', e);
+    } finally {
+      if (state.cal === c) c.running = false;
+      rerenderCalibration();
+    }
+  }
+
+  function calRequestsSection(c) {
+    const s = calShared();
+    const sec = section('Saved requests for this case',
+      note('Prepared requests are immutable records. Load one to restore its settings into the form, or open it to review its matches and run it explicitly.'));
+    if (s.errors.requests) { sec.appendChild(calRetry('requests', 'Saved requests')); return sec; }
+    if (!s.requests) { sec.appendChild(h('p', { class: 'small muted', text: 'Reading saved requests…' })); return sec; }
+    const mine = (Array.isArray(s.requests.requests) ? s.requests.requests : []).filter((r) => r.source_case && r.source_case.id === c.caseId);
+    if (!mine.length) { sec.appendChild(h('p', { class: 'small muted', text: 'No saved requests for this case.' })); return sec; }
+    sec.appendChild(h('div', { class: 'table-scroll' }, h('table', { class: 'data' },
+      h('thead', null, h('tr', null, ['Created', 'Engine', 'Revision', 'Grains', 'Turbulence', 'Fingerprint', ''].map((t) => h('th', { text: t })))),
+      h('tbody', null, mine.map((r) => h('tr', null,
+        h('td', { class: 'small', text: fmtTime(r.created_at) }), h('td', { text: calEngineLabel(r.engine) }),
+        h('td', { class: 'num', text: display(r.source_case.revision) }), h('td', { class: 'small', text: calGrainsText(r.grains) }),
+        h('td', { text: r.turbulence === true ? 'On' : r.turbulence === false ? 'Off' : '—' }),
+        h('td', { class: 'small mono', text: String(r.fingerprint || '').slice(0, 16) }),
+        h('td', null,
+          h('button', { type: 'button', class: 'btn btn-small', text: 'Open', onclick: () => calOpenRequest(c, r.id, false) }),
+          h('button', { type: 'button', class: 'btn btn-small', text: 'Load into form', onclick: () => calOpenRequest(c, r.id, true) }))))))));
+    return sec;
+  }
+  async function calOpenRequest(c, id, load) {
+    if (load && c.form && !(await confirmDialog('Load saved request?', 'Replace the calibration form values with this saved request’s engine, grains, settings, turbulence and seed? The case is unchanged.', 'Load request'))) return;
+    const s = calShared();
+    try {
+      const r = await api('GET', `/api/calibration/requests/${enc(id)}`);
+      if (state.cal !== c || state.calShared !== s) return;
+      c.prepared = r;
+      if (load) {
+        const sub = r.submitted || r;
+        const form = calFormFromDefaults(null);
+        form.engine = sub.engine || '';
+        form.grains = (sub.grains || []).map(calRowFromCase);
+        form.grainsOrigin = `saved request ${id}`;
+        for (const [group, key] of [['campaign', 'campaign_fields'], ['reference', 'reference_fields']]) {
+          for (const fd of calFields(key, form.engine)) {
+            if (sub[group] && Object.prototype.hasOwnProperty.call(sub[group], fd.name)) form.fields[`${form.engine}|${group}|${fd.name}`] = calRawFor(fd, sub[group][fd.name]);
+          }
+        }
+        form.turbulence = sub.turbulence === true || sub.turbulence === false ? sub.turbulence : null;
+        form.seed = sub.seed === null || sub.seed === undefined ? '' : String(sub.seed);
+        c.form = form;
+      }
+      renderInspector();
+    } catch (e) { reportError('Could not open the saved request', e); }
+  }
+
+  function calJobsSection() {
+    const host = h('div');
+    calJobsHost = host;
+    calFillJobs(host);
+    return section('Calibration jobs on this worker', host);
+  }
+  function calProgressText(p) {
+    if (p === null || p === undefined) return '—';
+    if (Array.isArray(p)) {
+      if (!p.length) return 'Waiting for the first completed native arm';
+      const last = p[p.length - 1];
+      return [last.kind || last.phase, last.label, typeof last.index === 'number' ? `call ${last.index + 1}` : '',
+        typeof last.wind_m_s === 'number' ? `u* ${last.wind_m_s} m/s` : '', last.message].filter(Boolean).join(' · ') || `${p.length} retained progress entries`;
+    }
+    if (typeof p === 'number' && isFinite(p)) return `${(100 * p).toFixed(1)}%`;
+    if (typeof p === 'object') {
+      const parts = [];
+      if (p.phase) parts.push(String(p.phase));
+      if (typeof p.completed === 'number' && typeof p.total === 'number') parts.push(`${p.completed}/${p.total}`);
+      else if (typeof p.fraction === 'number' && isFinite(p.fraction)) parts.push(`${(100 * p.fraction).toFixed(1)}%`);
+      if (p.message) parts.push(String(p.message));
+      return parts.join(' · ') || '—';
+    }
+    return String(p);
+  }
+  function calFillJobs(host) {
+    clear(host);
+    const s = calShared();
+    host.appendChild(h('div', { class: 'row-actions' },
+      h('button', { type: 'button', class: 'btn btn-small', text: 'Refresh jobs', onclick: () => { calPoll.count = 0; calFetch('jobs', 'GET', '/api/calibration/jobs', { force: true, after: calJobsRefreshed }); } })));
+    calFetch('jobs', 'GET', '/api/calibration/jobs', { after: calJobsRefreshed });
+    if (s.errors.jobs) { host.appendChild(calRetry('jobs', 'Calibration jobs')); return; }
+    if (!s.jobs) { host.appendChild(h('p', { class: 'small muted', text: 'Reading calibration jobs…' })); return; }
+    if (s.jobs.available === false) { host.appendChild(h('p', { class: 'small muted', text: `Job list unavailable: ${s.jobs.reason || 'no executor'}.` })); return; }
+    const list = Array.isArray(s.jobs.jobs) ? s.jobs.jobs.filter((j) => j && typeof j === 'object') : [];
+    if (!list.length) host.appendChild(h('p', { class: 'small muted', text: 'No calibration jobs recorded on this worker.' }));
+    else {
+      host.appendChild(h('div', { class: 'table-scroll' }, h('table', { class: 'data' },
+        h('thead', null, h('tr', null, ['Job', 'Engine', 'Case', 'Status', 'Progress', 'Reason', 'Request', 'Updated', ''].map((t) => h('th', { text: t })))),
+        h('tbody', null, list.map((j) => {
+          const cancellable = j.cancellable === true || (j.cancellable === undefined && CAL_ACTIVE.has(j.status));
+          return h('tr', null,
+            h('td', { class: 'small mono', text: String(j.id || '').slice(0, 16) }), h('td', { class: 'small', text: calEngineLabel(j.engine) }),
+            h('td', { class: 'small', text: j.source_case ? `${display(j.source_case.name)} r${display(j.source_case.revision)}` : '—' }),
+            h('td', { text: display(j.status) }), h('td', { class: 'small', text: calProgressText(j.progress) }),
+            h('td', { class: 'small', text: j.reason || j.error || '' }), h('td', { class: 'small mono', text: String(j.request_id || '').slice(0, 16) }),
+            h('td', { class: 'small', text: fmtTime(j.updated_at || j.created_at) }),
+            h('td', null,
+              h('button', { type: 'button', class: 'btn btn-small', text: 'Details', onclick: () => calOpenJob(j.id) }),
+              cancellable ? h('button', { type: 'button', class: 'btn btn-small btn-danger', text: 'Cancel…', onclick: () => calCancelJob(j.id) }) : null));
+        })))));
+    }
+    const active = list.some((j) => CAL_ACTIVE.has(j.status));
+    if (active && calPoll.count >= CAL_POLL_MAX) host.appendChild(h('p', { class: 'small muted', text: 'Automatic refresh paused after its bounded number of polls. Use Refresh jobs to continue.' }));
+    else if (active) host.appendChild(h('p', { class: 'small muted', text: `Refreshing every ${CAL_POLL_MS / 1000} s while a job is active and this panel is open.` }));
+    calSchedulePoll(active);
+  }
+  function calJobsRefreshed() {
+    if (calJobsHost && calJobsHost.isConnected && calVisible()) calFillJobs(calJobsHost);
+  }
+  function calSchedulePoll(active) {
+    if (!active || calPoll.timer || calPoll.count >= CAL_POLL_MAX) return;
+    const s = calShared();
+    calPoll.timer = setTimeout(() => {
+      calPoll.timer = null;
+      if (state.calShared !== s || !calVisible() || document.hidden || !calJobsHost || !calJobsHost.isConnected) return;
+      calPoll.count++;
+      calFetch('jobs', 'GET', '/api/calibration/jobs', { force: true, after: calJobsRefreshed });
+    }, CAL_POLL_MS);
+  }
+  async function calOpenJob(id) {
+    const s = calShared();
+    const content = h('div', null, h('p', { class: 'small muted', text: 'Reading job status…' }));
+    const load = async () => {
+      try {
+        const j = await api('GET', `/api/calibration/jobs/${enc(id)}`);
+        if (state.calShared !== s) return;
+        clear(content);
+        content.appendChild(h('dl', { class: 'kv' },
+          h('dt', { text: 'Job' }), h('dd', { class: 'mono', text: display(j.id) }),
+          h('dt', { text: 'Engine' }), h('dd', { text: calEngineLabel(j.engine) }),
+          h('dt', { text: 'Status' }), h('dd', { text: display(j.status) }),
+          h('dt', { text: 'Progress' }), h('dd', { text: calProgressText(j.progress) }),
+          h('dt', { text: 'Reason' }), h('dd', { text: j.reason || j.error || '—' }),
+          h('dt', { text: 'Request' }), h('dd', { class: 'mono', text: display(j.request_id) }),
+          h('dt', { text: 'Repeat attempt' }), h('dd', { text: j.repeat === true ? 'yes' : j.repeat === false ? 'no' : 'unknown' }),
+          h('dt', { text: 'Result' }), h('dd', { class: 'mono', text: j.result_id ? String(j.result_id) : '—' })));
+        if (j.request_id) {
+          content.appendChild(h('button', { type: 'button', class: 'btn btn-small', text: 'Show original request', onclick: async (ev) => {
+            ev.target.disabled = true;
+            try { const r = await api('GET', `/api/calibration/requests/${enc(j.request_id)}`); content.appendChild(rawDetails('Original request', r)); }
+            catch (e) { content.appendChild(h('p', { class: 'field-error', text: e.message })); }
+          } }));
+        }
+        content.appendChild(rawDetails('All job fields', j));
+      } catch (e) {
+        clear(content); content.appendChild(h('p', { class: 'field-error', text: `${e.message}${e.code ? ` [${e.code}]` : ''}` }));
+      }
+    };
+    load();
+    await openModal({ title: `Calibration job ${id}`, body: content, wide: true, actions: [{ label: 'Refresh', run: async () => { await load(); return false; } }, { label: 'Close', primary: true }] });
+  }
+  async function calCancelJob(id) {
+    if (!(await confirmDialog('Cancel calibration job?', `Ask the worker to cancel job ${id}? Only this job is affected; its evidence and request are kept. An incomplete campaign never becomes a usable result.`, 'Cancel job', { danger: true }))) return;
+    const s = calShared();
+    try {
+      const r = await api('POST', `/api/calibration/jobs/${enc(id)}/cancel`, {});
+      if (state.calShared !== s) return;
+      notify('info', `Cancel requested for ${id}: status ${r && r.status ? r.status : 'unknown'}.`);
+      calPoll.count = 0;
+      calFetch('jobs', 'GET', '/api/calibration/jobs', { force: true, after: calJobsRefreshed });
+    } catch (e) { reportError('Cancel refused', e); }
+  }
+
+  // ---------- Standalone COMSALT setup (worker-side; external program) ----------
+  function calSetupSection() {
+    const s = calShared();
+    calFetch('config', 'GET', '/api/calibration/config');
+    const sec = section('Standalone COMSALT setup',
+      note('COMSALT and MATLAB stay external to MSL on the calibration worker. MSL stores only these two settings and the derived check results; it never installs, copies or exports program files.'));
+    if (s.errors.config) { sec.appendChild(calRetry('config', 'Calibration setup')); return sec; }
+    if (!s.config) { sec.appendChild(h('p', { class: 'small muted', text: 'Reading calibration setup…' })); return sec; }
+    const cfg = s.config;
+    let dr = state.calSetupDraft;
+    const dirty = !!(dr && (dr.matlab_command !== (cfg.matlab_command || '') || dr.main_path !== (cfg.main_path || '')));
+    if (!dr || (!dirty && dr.base !== cfg.revision)) dr = state.calSetupDraft = { base: cfg.revision, matlab_command: cfg.matlab_command || '', main_path: cfg.main_path || '' };
+    const matlab = h('input', { class: 'input mono', type: 'text', autocomplete: 'off', spellcheck: 'false', 'data-key': 'cal:setup:matlab', value: dr.matlab_command, placeholder: 'auto-detect' });
+    matlab.addEventListener('input', () => { dr.matlab_command = matlab.value; });
+    const main = h('input', { class: 'input mono', type: 'text', autocomplete: 'off', spellcheck: 'false', 'data-key': 'cal:setup:main', value: dr.main_path });
+    main.addEventListener('input', () => { dr.main_path = main.value; });
+    const browse = (kind, input, key) => async () => {
+      const picked = await calBrowseWorker(kind, input.value.trim() || null);
+      if (picked) { dr[key] = picked; renderInspector(); }
+    };
+    sec.appendChild(h('p', { class: 'small', text: `Calibration worker: ${cfg.worker || 'unknown'} · setup revision ${cfg.revision} (${cfg.origin || ''})` }));
+    sec.appendChild(labeled('MATLAB command', matlab, { help: 'Leave blank to use the executor’s auto-detection. Browse selects a file on the worker.' }));
+    sec.appendChild(h('div', { class: 'row-actions' }, h('button', { type: 'button', class: 'btn btn-small', text: 'Browse MATLAB…', onclick: browse('matlab', matlab, 'matlab_command') })));
+    sec.appendChild(labeled('COMSALT main script', main, { help: 'COMSALT_main.m or main.m inside the extracted distribution, outside the MSL checkout. The program folder and version identity are derived by the check.' }));
+    sec.appendChild(h('div', { class: 'row-actions' }, h('button', { type: 'button', class: 'btn btn-small', text: 'Browse main.m…', onclick: browse('comsalt_main', main, 'main_path') })));
+    const auto = cfg.automatic || {};
+    const cands = [...(auto.matlab_candidates || []).map((x) => ['matlab_command', x]), ...(auto.main_candidates || []).map((x) => ['main_path', x])];
+    if (cands.length) {
+      sec.appendChild(h('div', { class: 'small' }, h('p', { text: 'Auto-detected on the worker:' }),
+        h('ul', null, cands.map(([k, x]) => { const p = typeof x === 'string' ? x : (x && x.path) || ''; return h('li', null, h('span', { class: 'mono', text: `${p}${x && x.version ? ` (${x.version})` : ''} ` }),
+          h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: k === 'matlab_command' ? 'Use as MATLAB' : 'Use as main', disabled: !p, onclick: () => { dr[k] = p; renderInspector(); } })); }))));
+    } else if (auto.reason) sec.appendChild(h('p', { class: 'small muted', text: `Auto-detection: ${auto.reason}` }));
+    sec.appendChild(h('div', { class: 'row-actions' },
+      h('button', { type: 'button', class: 'btn btn-small btn-primary', text: 'Save setup', disabled: !dirty, onclick: calSaveSetup }),
+      h('button', { type: 'button', class: 'btn btn-small', text: s.checking ? 'Checking…' : 'Check again', disabled: s.checking, onclick: calCheckInstall }),
+      h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: 'Installation instructions', onclick: calShowInstructions }),
+      dirty ? h('span', { class: 'small muted', text: 'Unsaved setup changes; the check uses the saved setup.' }) : null));
+    if (s.check) sec.appendChild(calCheckView(s.check));
+    else sec.appendChild(h('p', { class: 'small muted', text: 'Not checked in this session. Check again runs only the installation check (no calibration).' }));
+    return sec;
+  }
+  function calCheckView(chk) {
+    if (chk.error) return h('div', { class: 'banner banner-error', role: 'alert', text: `Check failed: ${chk.error.message}${chk.error.code ? ` [${chk.error.code}]` : ''}` });
+    const r = chk.result || {};
+    const ok = r.can_run === true || r.ready === true;
+    const items = Array.isArray(r.checks) ? r.checks : [];
+    const scalars = Object.entries(r).filter(([k, v]) => !['checks', 'matlab_candidates', 'main_candidates'].includes(k) && (v === null || typeof v !== 'object'));
+    return h('div', { class: `banner ${ok ? 'banner-ok' : 'banner-warn'}`, role: 'status' },
+      h('p', null, h('strong', { text: ok ? 'Ready for new standalone campaigns. ' : 'Not ready for new standalone campaigns. ' }), ok ? '' : (r.reason || 'The executor gave no reason.')),
+      items.length ? h('ul', { class: 'small' }, items.map((it) => h('li', { text: `${it.ok === true ? '✓' : it.ok === false ? '✗' : '?'} ${display(it.name || it.id)}${it.detail || it.reason ? ` — ${it.detail || it.reason}` : ''}` }))) : null,
+      h('dl', { class: 'kv' }, scalars.map(([k, v]) => [h('dt', { class: 'mono', text: k }), h('dd', { class: 'mono', text: display(v) })])),
+      rawDetails('All check fields', r));
+  }
+  async function calSaveSetup() {
+    const s = calShared(); const dr = state.calSetupDraft;
+    if (!dr) return;
+    try {
+      const r = await api('PUT', '/api/calibration/config', { base_revision: dr.base, matlab_command: dr.matlab_command.trim() || null, main_path: dr.main_path.trim() });
+      if (state.calShared !== s) return;
+      s.config = r; s.check = null; s.engines = null; state.calSetupDraft = null;
+      notify('success', `Calibration setup saved (revision ${r.revision}). Use Check again to verify it.`);
+    } catch (e) {
+      reportError('Calibration setup was not saved', e);
+      if (e.status === 409 && state.calShared === s) notify('warn', 'Your setup entries are kept on this page. Reload the setup (Retry) and save again.');
+    }
+    rerenderCalibration();
+  }
+  async function calCheckInstall() {
+    const s = calShared();
+    s.checking = true; rerenderCalibration();
+    try {
+      const r = await api('POST', '/api/calibration/config/check', {});
+      if (state.calShared === s) { s.check = { result: r }; s.engines = null; }
+    } catch (e) { if (state.calShared === s) s.check = { error: e }; }
+    finally { if (state.calShared === s) { s.checking = false; rerenderCalibration(); } }
+  }
+  async function calShowInstructions() {
+    const content = h('div', null, h('p', { class: 'small muted', text: 'Reading the setup guide from the MSL worker…' }));
+    api('GET', '/api/calibration/setup-instructions').then((r) => {
+      clear(content);
+      if (!r || !r.available) { content.appendChild(h('p', { class: 'field-error', text: (r && r.reason) || 'Setup guide unavailable.' })); return; }
+      content.appendChild(h('p', { class: 'small muted mono', text: r.path }));
+      content.appendChild(h('pre', { class: 'setup-guide', text: r.markdown }));
+    }).catch((e) => { clear(content); content.appendChild(h('p', { class: 'field-error', text: e.message })); });
+    await openModal({ title: 'Standalone COMSALT installation instructions', body: content, wide: true, actions: [{ label: 'Close', primary: true }] });
+  }
+  function calBrowseWorker(kind, start) {
+    return openModal({
+      title: kind === 'matlab' ? 'Choose MATLAB on the worker' : 'Choose COMSALT main.m on the worker', wide: true,
+      body: (ctx) => {
+        const listing = h('div');
+        const pathIn = h('input', { class: 'input mono', type: 'text', autocomplete: 'off', spellcheck: 'false', value: start || '' });
+        const go = async (path) => {
+          ctx.error('');
+          clear(listing); listing.appendChild(h('p', { class: 'small muted', text: 'Reading worker directory…' }));
+          try {
+            const r = await api('POST', '/api/calibration/browse', { path: path || null, kind });
+            clear(listing);
+            pathIn.value = r.path || '';
+            listing.appendChild(h('p', { class: 'small muted', text: `Worker: ${r.worker || 'unknown'} · ${r.path || ''}` }));
+            if (r.parent) listing.appendChild(h('button', { type: 'button', class: 'btn btn-small', text: '↑ Parent folder', onclick: () => go(r.parent) }));
+            const entries = Array.isArray(r.entries) ? r.entries : [];
+            if (!entries.length) listing.appendChild(h('p', { class: 'small muted', text: 'No entries.' }));
+            entries.forEach((e) => listing.appendChild(h('div', { class: 'directory-item' },
+              e.is_directory
+                ? h('button', { type: 'button', class: 'btn btn-small btn-quiet', text: `📁 ${e.name}`, onclick: () => go(e.path) })
+                : h('span', { class: `mono ${e.selectable ? '' : 'muted'}`, text: e.name }),
+              e.selectable ? h('button', { type: 'button', class: 'btn btn-small btn-primary', text: 'Select', onclick: () => ctx.close(e.path) }) : null)));
+          } catch (e) { clear(listing); ctx.error(`${e.message}${e.code ? ` [${e.code}]` : ''}`); }
+        };
+        setTimeout(() => go(start), 0);
+        return h('div', null,
+          note('Worker-side navigation only: names and types are listed, file contents are never read here.'),
+          h('div', { class: 'row-actions' }, pathIn, h('button', { type: 'button', class: 'btn btn-small', text: 'Go', onclick: () => go(pathIn.value.trim()) })),
+          listing);
+      },
+      actions: [{ label: 'Cancel' }],
+    }).then((v) => (typeof v === 'string' ? v : null));
   }
 
   function manualSection(caps) {
@@ -3861,12 +4710,17 @@
   async function openCalibrationLibrary() {
     await refreshBootstrap(true);
     const content = h('div');
+    let libSelected = state.selectedCalibration || '';
     const render = () => {
       clear(content);
       const cals = calibrations(); const sets = parameterSets();
       content.appendChild(h('h3', { text: `Calibration records (${cals.length})` }));
       content.appendChild(h('p', { class: 'small muted', text: 'Each registered record is listed separately; records sharing a native label or family are not merged. Imported reports are retained as recorded and are never applied or refitted automatically. Native status distinguishes reports the native application path supports from historical evidence.' }));
       if (cals.length) {
+        content.appendChild(h('p', { class: 'small muted', text: 'Engine, grains, turbulence, u*it/C, usability, source versions and dates are derived from each original report’s recorded metadata. Missing historical values are shown as unknown, never inferred from a file name.' }));
+        content.appendChild(calSummaryTable(cals, { selected: libSelected, onSelect: (c) => { libSelected = c.id; render(); } }));
+        const picked = cals.find((c) => c.id === libSelected);
+        if (picked) content.appendChild(h('div', { class: 'list-card' }, h('header', null, h('span', { class: 'title', text: display(picked.name) })), calSummaryDetails(picked), calRecordDetails(picked)));
         content.appendChild(h('div', { class: 'table-scroll' }, h('table', { class: 'data' },
           h('thead', null, h('tr', null, ['Name', 'Native family', 'Status', 'Native support', 'Reason', 'ID'].map((t) => h('th', { text: t })))),
           h('tbody', null, cals.map((c) => h('tr', null,
@@ -4240,7 +5094,7 @@
     let busy = false; let failure = null;
     recipe.addEventListener('input', () => drawResults());
     recipe.addEventListener('change', () => drawResults());
-    let seed, overlap, speciesRows = [], limits = {}, options = {}, baseConfig = {};
+    let seed, overlap, speciesRows = [], limits = {}, options = {}, baseConfig = {}, edgeOn = null, edgeDist = null;
     const signature = (cfg) => JSON.stringify({ config: cfg, catalog_hash: cat?.catalog_hash, catalog_asset: catalogUsed });
     function setBusy(value) { busy = value; recipe.inert = value; catalogSelect.disabled = value; loadButton.disabled = value; }
     const number = (v, label, integer = false) => {
@@ -4261,6 +5115,18 @@
         diameter_mean_m: number(row.mean.value, `${row.id} diameter mean`), diameter_std_m: number(row.std.value, `${row.id} diameter deviation`) };
       for (const [k, v] of Object.entries(limits)) cfg.limits[k] = number(v.value, k, true);
       for (const [k, v] of Object.entries(options)) cfg[k] = number(v.value, k, ['cover_subsamples', 'max_iterations'].includes(k));
+      // Edge buffer: sent only as the explicit recipe key; native LEAF owns placement.
+      delete cfg.edge_buffer;
+      if (edgeOn) {
+        if (edgeOn.checked) {
+          const d = number(edgeDist.value, 'Edge buffer distance');
+          if (d < 0) throw new Error('Edge buffer distance must be zero or positive (m).');
+          if (cat.edge_buffer_supported !== true) throw new Error('This worker’s native LEAF has no edge-buffer support. Turn Edge buffer off to keep existing full-domain placement.');
+          cfg.edge_buffer = { enabled: true, distance_m: d };
+        } else if (cat.edge_buffer_supported === true) {
+          cfg.edge_buffer = { enabled: false, distance_m: edgeDist.value.trim() ? number(edgeDist.value, 'Edge buffer distance') : 0 };
+        }
+      }
       return cfg;
     }
     function drawResults(failed) {
@@ -4313,7 +5179,20 @@
         options[k] = numeric(k, baseConfig[k] ?? cat.defaults[k]); budgets.appendChild(labeled(k, options[k]));
       }
       recipe.appendChild(budgets);
-      recipe.appendChild(note('Edge buffer is unavailable. Periodic axes use native wrapping; MSL adds no inset or placement law.'));
+      const ebSupported = cat.edge_buffer_supported === true;
+      const eb = baseConfig.edge_buffer && typeof baseConfig.edge_buffer === 'object' ? baseConfig.edge_buffer : null;
+      const ebOnSaved = !!(eb && eb.enabled === true);
+      edgeOn = h('input', { type: 'checkbox', checked: ebOnSaved, disabled: !ebSupported && !ebOnSaved, 'aria-label': 'Edge buffer enabled' });
+      edgeDist = numeric('Edge buffer distance m', eb && eb.distance_m !== undefined && eb.distance_m !== null ? eb.distance_m : '');
+      const syncEdge = () => { edgeDist.disabled = !edgeOn.checked || !ebSupported; };
+      edgeOn.addEventListener('change', syncEdge); syncEdge();
+      recipe.appendChild(section('Edge buffer',
+        h('label', null, edgeOn, ' Keep whole crowns inside a buffer from the domain edges'),
+        labeled('Buffer distance', edgeDist, { unit: 'm', help: 'Each plant’s entire crown lies at least this far inside every non-periodic boundary. 0 = the whole crown inside the boundary. Periodic axes keep native wrapping. Cover is still measured over the full domain (native denominator).' }),
+        note(ebSupported
+          ? 'Off keeps the existing native full-domain placement. Placement is performed by native LEAF; MSL adds no placement law.'
+          : 'Native LEAF on this worker does not provide edge-buffer placement. Off (existing full-domain placement) is the only available choice; MSL never places plants itself.'),
+        !ebSupported && ebOnSaved ? h('p', { class: 'banner banner-error', text: 'The saved recipe enables an edge buffer that this worker cannot honour. Generation is refused until you turn it off or native support is available.' }) : null));
       drawResults(); return false;
       } finally { setBusy(false); }
     }

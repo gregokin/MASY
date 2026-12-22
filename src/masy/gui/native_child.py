@@ -553,6 +553,35 @@ def plant_catalog(path, files, selected=None):
     raise ValueError("Provide a native species catalog in leaf.yaml.species_catalog or select a species JSON source asset. No biological traits are supplied by MSL.")
 
 
+def edge_buffer_supported(initialization):
+    """True only when the committed LEAF generator advertises an edge_buffer
+    configuration key. MSL never implements placement itself; Root maps the
+    exact native field when LEAF provides it."""
+    defaults = getattr(initialization, "DEFAULTS", None)
+    keys = getattr(initialization, "TOP_KEYS", getattr(initialization, "GENERATION_CONFIG_KEYS", None))
+    return bool((isinstance(defaults, dict) and "edge_buffer" in defaults)
+                or (isinstance(keys, (tuple, list, set, frozenset)) and "edge_buffer" in keys))
+
+
+def edge_buffer_config(config, supported):
+    """Validate the GUI edge_buffer recipe key and return the config passed to
+    native LEAF. Off with no native support preserves existing full-domain
+    placement (the key is dropped); On without native support is refused."""
+    if not isinstance(config, dict) or "edge_buffer" not in config:
+        return config
+    edge = config["edge_buffer"]
+    if (not isinstance(edge, dict) or set(edge) != {"enabled", "distance_m"} or type(edge["enabled"]) is not bool
+            or isinstance(edge["distance_m"], bool) or not isinstance(edge["distance_m"], (int, float))
+            or not math.isfinite(edge["distance_m"]) or edge["distance_m"] < 0):
+        raise ValueError("edge_buffer must be {enabled: true/false, distance_m: finite number >= 0 m}.")
+    if supported:
+        return config
+    if edge["enabled"]:
+        raise ValueError("The committed LEAF generator on this worker has no edge-buffer support. Turn Edge buffer off "
+                         "(existing full-domain placement) or update LEAF; MSL does not place plants itself.")
+    return {k: v for k, v in config.items() if k != "edge_buffer"}
+
+
 def plant_design(request, package, path, files):
     import leaf
     if not Path(leaf.__file__).resolve().is_relative_to(Path(request["sources"]["leaf"]["path"]).resolve()):
@@ -570,8 +599,9 @@ def plant_design(request, package, path, files):
                 "config": files.get("leaf.yaml", {}).get("population", {}),
                 "defaults": safe(initialization.DEFAULTS), "age_default": safe(initialization.DEFAULT_AGE_SPEC),
                 "limits": safe(initialization.DEFAULT_LIMITS), "overlap_modes": list(initialization.OVERLAP_MODES),
-                "gui_max_plants": limits["max_generated_plants"], "edge_buffer_supported": False}
-    config = payload["config"]
+                "gui_max_plants": limits["max_generated_plants"],
+                "edge_buffer_supported": edge_buffer_supported(initialization)}
+    config = edge_buffer_config(payload["config"], edge_buffer_supported(initialization))
     # Native domain and all scientific values are explicit. No silent resizing.
     resolved = initialization.validate_generation_config(config, catalog)
     if resolved["domain"].to_dict() != leaf_domain(package.config.geometry).to_dict():

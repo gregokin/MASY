@@ -169,7 +169,7 @@ def main(argv=None):
             parser.error("data-dir must not overlap native source roots or the MASY source tree")
     service = Service(root, roots, args.import_root, limits, args.library_root)
     server = make_server(service, args.port)
-    print(f"MSL Case Designer: http://127.0.0.1:{server.server_address[1]}\nLibrary: {root}\nCase design only; closing the browser leaves saved cases intact.", flush=True)
+    print(f"MSL Case and Calibration Designer: http://127.0.0.1:{server.server_address[1]}\nLibrary: {root}\nCase and schedule authoring; offline calibrations require an explicit Run action. Closing the browser leaves saved work and owned jobs intact.", flush=True)
     try:
         server.serve_forever(poll_interval=.25)
     except KeyboardInterrupt:

@@ -81,7 +81,7 @@ class Service:
                     capabilities=caps, cases=self.store.list_cases(), calibrations=self.calibrations(),
                     parameter_sets=self.store.records("parameters"), import_roots=[str(p) for p in self.import_roots],
                     schedules=list_schedules(self.store), coupling_controls=coupling_controls.CAPABILITY,
-                    scope="Case design and sequential schedule authoring only. No job submission, transport, growth, restart or execution qualification.")
+                    scope="Case and sequential schedule authoring, plus explicitly launched offline calibration jobs. Production transport/growth/run monitoring and physical restart remain later GUI phases; calibration readiness is not combined-model execution qualification.")
 
     def check_library_scope(self, scope, *, required=False):
         if (required and not scope) or (scope is not None and scope != self.library_scope):
@@ -122,11 +122,15 @@ class Service:
             previous = checks.get(record["report_id"])
             if previous is None or record.get("checked_at", "") > previous.get("checked_at", ""):
                 checks[record["report_id"]] = record
+        from . import calibration_workspace
         out = []
         for record in self.store.records("calibration"):
             value = dict(record)
             if value["id"] in checks:
                 value.update(checks[value["id"]]["result"])
+            # Derived, read-only display summary; the stored record and the
+            # original report bytes are never rewritten or revalidated here.
+            value["summary"] = calibration_workspace.summarize(self, record)
             out.append(value)
         return out
 
@@ -563,6 +567,38 @@ class Service:
         with self.lock:
             return self._dispatch(method, route, data)
 
+    def _calibration_dispatch(self, method, route, data):
+        """Calibration setup/request/job routes. Execution is owned by the
+        separately supplied calibration_runner; nothing here starts a
+        campaign except an explicit POST .../run."""
+        from . import calibration_workspace as cw
+        parts = route.strip("/").split("/")[2:]
+        if method == "GET" and parts == ["config"]:
+            return cw.get_config(self)
+        if method == "PUT" and parts == ["config"]:
+            return cw.put_config(self, data)
+        if method == "POST" and parts == ["config", "check"]:
+            return cw.check_installation(self, data)
+        if method == "POST" and parts == ["browse"]:
+            return cw.browse(self, data)
+        if method == "GET" and parts == ["setup-instructions"]:
+            return cw.setup_instructions()
+        if method == "GET" and parts == ["engines"]:
+            return cw.engine_status(self)
+        if method == "GET" and parts == ["requests"]:
+            return cw.list_requests(self)
+        if len(parts) == 2 and parts[0] == "requests" and method == "GET":
+            return cw.get_request(self, parts[1])
+        if len(parts) == 3 and parts[0] == "requests" and parts[2] == "run" and method == "POST":
+            return cw.run(self, parts[1], data)
+        if method == "GET" and parts == ["jobs"]:
+            return cw.jobs(self)
+        if len(parts) == 2 and parts[0] == "jobs" and method == "GET":
+            return cw.job(self, parts[1])
+        if len(parts) == 3 and parts[0] == "jobs" and parts[2] == "cancel" and method == "POST":
+            return cw.cancel(self, parts[1], data)
+        raise GuiError("route", "Unknown calibration API operation.", 404)
+
     def _dispatch(self, method, route, data):
         if route.startswith("/api/schedules"):
             from . import schedules
@@ -586,6 +622,8 @@ class Service:
                     return schedules.list_revisions(self.store, ident, int(action[2]))
                 if method == "GET" and len(action) == 2 and action[0] == "revisions" and action[1].isdigit() and len(action[1]) < 10:
                     return schedules.get(self.store, ident, int(action[1]))
+        if route.startswith("/api/calibration/"):
+            return self._calibration_dispatch(method, route, data)
         if method == "POST" and route == "/api/libraries/browse":
             return self.libraries.browse(data)
         if method == "POST" and route == "/api/libraries/open":
@@ -651,6 +689,12 @@ class Service:
                     raise GuiError("revision_conflict", "Reload the case before detaching a schedule.", 409)
                 case.pop("schedule_binding", None)
                 return self.store.save(case, data["base_revision"])
+            if method == "GET" and action == "calibration/defaults":
+                from . import calibration_workspace
+                return calibration_workspace.defaults(self, case_id)
+            if method == "POST" and action == "calibration/prepare":
+                from . import calibration_workspace
+                return calibration_workspace.prepare(self, case_id, data)
             if method == "POST" and action == "calibration/preview":
                 return self.calibration_preview(case_id, data)
             if method == "POST" and action == "calibration/apply":

@@ -1,0 +1,32 @@
+{
+  "adapter": "msl-comsalt-matlab-v1",
+  "variant": "v1.14R",
+  "files": {
+    "PSD_Dune.m": "511ca0e5244f73bf656c07bf556509923c83df59467f975537910ced15962024",
+    "calc_mass_flux.m": "8ad78c81ce0c69352f0b868cd5bd37d1b51df225366afb6bfeb34ed43b0e1f65",
+    "findImpThr.m": "f3ca9f4de9d82bf0cbba87a8cfe98e80305c9708dfb531d533dab0a778d3e438",
+    "COMSALT_main.m": "a343a93f2d7755c6ac0cc60bc3d4c46796d03133e858b74b2020e3e317ea8ced",
+    "SpareLoop.m": "3f8f1c2e602f6d774ae38f6de24104c80e73adb0e35ca949f81f125168bdf9a8",
+    "init_cond.m": "e29473cc70f831dba3a920a2615eb8bbc122f99f27ebe44321d00b1a91d59199",
+    "bounce_trajectory.m": "9d28221cd8ce15d7148afd1547b28abdaf6c04a29ecbc70e39ac4a3b4cb66084",
+    "calc_part_shear_stress.m": "84bb1854b3f951764354730ed54d64dfac71ebafe9c98eda91ce8531aa2dee93",
+    "load_parameters.m": "6aaade470ee39364dcefea708e8f5ad542a4f6b51fb34e40ee96adaea02ba2d9",
+    "Fx.m": "a5541d56a249da674a1bf16b4f9e3ea18ad56f41044733b4fc8e3b2b982c3f86",
+    "wind_profile.m": "a4c09ae8a94194368d5ca8d128f770bcbb87040d4ea7de2946ce49ea72780d7e",
+    "UfrLoop.m": "d15772c42828553e4e4925beff213a8ea4a4df39c237ec093ab1fdc4fef0bf45",
+    "PSD_Bagnold.m": "14b78302c7d6096a8e0732585a472de09f8b4ae7522ee93fcd5d894b94aaf0f9",
+    "relative_velocity.m": "27fa89097c340a6871e8938255a4b834a39ae0e19030405d565036f1acb3eb9d",
+    "PSD_Namikas.m": "abbc80ccfa0b347b522cfec9dda0c5d8a152c23e497930d4ccf8e5f141af5645",
+    "Fz.m": "0e224a24bf65019605ebefc0b060a5a583058c6bf021d112d2e9e55fab22de47",
+    "saltation_trajectory.m": "8ca228cfc15c8cb54153663052299706f0de0c643c38a987a3b97bc52241ad57",
+    "LoopImpThr.m": "6a3382276984e9bf2858562bff7264a475fd28d1a0ee7b602656742335403f6d",
+    "Terminal_velocity.m": "641f5dfba647f795048cd81dc2267c58dd26a6d2ca77e73d7ccf7261e4a6e7b8",
+    "PSD_Williams.m": "5bef333b015a5d4d4d2e095bac2a2deda7a3f1efd76c3d1ce0cc3503ae1df2de",
+    "calc_avg_velocity_density.m": "b255bb8ab3a8200f4bd947eff24e22e865152a87d8305a9111a7ab6fc5ffcf6b",
+    "Gaussian.m": "f4e4e4af0b2cf124c6b6f5bef752fcf066512c59a944133a87a7f9c8bb638f4e",
+    "calc_windspeed.m": "6b6b9aa3880ff9829d16a0ce9aec961c953f864ca23e77b537ada04ec2cc1312"
+  },
+  "scope": "content identities only; external program source is never included",
+  "original_v114_main_sha256": "82b2a4511b3b2f79510dd5ba97b0e011e0f65b8d8a52a8641904d6e82f3f2277",
+  "original_v114_output_adapter": "Two scalar loop endpoints only; working main must exactly equal the recognized v1.14R content hash."
+}

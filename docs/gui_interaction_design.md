@@ -348,3 +348,20 @@ open an older version and save a variant without altering a prior run. In
 Phase 2, also save/load/reuse a schedule through controls and verify its resolved
 native meaning. Unsupported previews, adapters and execution profiles remain
 explicit; a raw editor is not evidence that a supported workflow is complete.
+
+
+## Full punch-list revision — 2026-12-21
+
+[Calibration and GUI review guide](gui_calibration_review.md) records the new
+controls and current boundaries. The native plant buffer now keeps each entire
+crown inside the nonperiodic edge inset (user clarification); cover remains
+full-domain and periodic axes keep wrapping. Its disabled path preserves legacy
+seeded arrays, reports and provenance exactly. Existing calibration summaries,
+case-derived editable campaign/grain controls, durable dedup/provenance and
+external MATLAB COMSALT setup/turbulence are implemented for review. Native
+COMSALT campaign availability and standalone report application remain explicit
+upstream compatibility gaps; no dirty source or fake report is substituted.
+All earlier delivered case/schedule/library/unit/default/hard-bed/reduced-wind
+controls are retained. Later production run/restart/results GUI phases remain
+separate work. No actual calibration campaign or production simulation was
+launched during this revision.

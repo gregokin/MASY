@@ -496,3 +496,10 @@ dialog.modal::backdrop { background: rgba(34, 48, 58, .35); }
 /* Authoring dialogs keep data controls in normal reading order. */
 .directory-item { display: block; margin: .35rem 0; overflow-wrap: anywhere; }
 .population-canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line, #ccc); margin: .6rem 0; }
+/* Calibration workspace */
+.cal-diff { color: var(--warn); font-weight: 600; }
+table.data tr.row-selected td { background: var(--info-bg); }
+.setup-guide { max-height: 60vh; overflow: auto; white-space: pre-wrap; font-size: 12.5px; }
+.list-card > fieldset, fieldset.list-card { border: 1px solid var(--line); }
+fieldset.list-card legend { font-weight: 600; font-size: 12.5px; padding: 0 4px; }
+.directory-item .btn + .btn { margin-left: 6px; }
