@@ -227,6 +227,31 @@
   put('slope.yaml|position.distance_to_crest_m', 'Horizontal distance (m) from the domain’s upper edge to the idealized slope crest.');
   put('slope.yaml|wind.log_profile.reference_height_m', 'Reference height (m) normal to the bed for the logarithmic wind-profile bridge.');
   put('slope.yaml|wind.log_profile.roughness_m', 'Constant aerodynamic roughness z0 (m) of the regional and residual wind chain.');
+  // Real document paths (slope.yaml's sole top-level key is regional_slope).
+  const RS = 'slope.yaml|regional_slope';
+  put(RS, 'Optional regional-slope settings; an absent file or enabled: false changes nothing, while the runtime route uses them for the aerodynamic reference and edges.');
+  put(`${RS}.enabled`, 'Turns the regional-slope reference on; when false the whole file is the native no-op (every value is still validated).');
+  put(`${RS}.terrain`, 'Which frozen reference plane is used and which cells it is fitted to.');
+  put(`${RS}.terrain.source`, 'Reference plane: fitted once to the initial terrain ("fit_initial", nothing physical changes) or an authored replacement plane ("specified", a new initial condition).');
+  put(`${RS}.terrain.angle_deg`, 'Inclination in degrees of a "specified" regional plane (0 to below 90); it must not be authored with "fit_initial".');
+  put(`${RS}.terrain.upslope_azimuth_deg`, 'Compass bearing (clockwise from north) toward which a "specified" regional plane rises; it must not be authored with "fit_initial".');
+  put(`${RS}.terrain.fit_region`, 'Cells used for the one-time plane fit: only the outer boundary of the domain ("boundary") or every cell ("all_cells").');
+  put(`${RS}.terrain.fit_boundary_width_m`, 'Width in metres of the edge band used by a "boundary" fit; leave it unset to use the single outer ring of cells.');
+  put(`${RS}.position`, 'Virtual distances to the idealized slope toe and crest outside the domain; they never add landscape cells.');
+  put(`${RS}.position.distance_to_toe_m`, 'Horizontal distance in metres from the domain’s lower edge to the idealized slope toe (0 flattens immediately outside that edge).');
+  put(`${RS}.position.distance_to_crest_m`, 'Horizontal distance in metres from the domain’s upper edge to the idealized slope crest (0 flattens immediately outside that edge).');
+  put(`${RS}.regional_wind`, 'Regional wind provider family and the logarithmic profile that sets the one aerodynamic roughness of an enabled case.');
+  put(`${RS}.regional_wind.method`, 'Regional wind provider family (native choice list); it applies no speed correction under the flat_reference_residual reference.');
+  put(`${RS}.regional_wind.log_profile`, 'Neutral logarithmic wind-profile bridge: reference height and roughness, with 0 < roughness < reference height.');
+  put(`${RS}.regional_wind.log_profile.reference_height_m`, 'Reference height in metres, normal to the bed, of the logarithmic wind-profile bridge; it must exceed the roughness.');
+  put(`${RS}.regional_wind.log_profile.roughness_m`, 'The one constant aerodynamic roughness z0 in metres for the whole wind chain of an enabled case; an explicit model.yaml value may only repeat it.');
+  put(`${RS}.runtime`, 'Opt-in controls of the experimental regional runtime route: reference, aerodynamic edges and padding.');
+  put(`${RS}.runtime.enabled`, 'Requests the experimental regional runtime route; it needs regional_slope.enabled to be true as well.');
+  put(`${RS}.runtime.aerodynamic_reference`, 'Wind reference: "regional_provider" (regional speed provider on the plane) or "flat_reference_residual" (wind on the residual after subtracting the frozen plane, with no regional speed correction).');
+  put(`${RS}.runtime.physical_edge_policy`, 'Aerodynamic edges only: follow the sediment boundary kinds ("follow_transport") or treat every periodic axis as an open support edge for the wind ("open_support"); the sediment domain is unchanged.');
+  put(`${RS}.runtime.padding_method`, 'How the residual is extended across the padding strips of the wind grid: one continuous cubic bridge ("periodic_hermite") or the legacy tapered edge continuation ("raised_cosine").');
+  put(`${RS}.runtime.aerodynamic_padding_m`, 'Aerodynamic margin in metres on every side of both wind axes, rounded up to whole cells; do not author it together with the cell count (if neither is set, an enabled runtime uses 16 m).');
+  put(`${RS}.runtime.aerodynamic_padding_cells`, 'Aerodynamic margin as a whole number of cells per side (both wind axes under open_support, otherwise nonperiodic axes only); do not author it together with metres.');
 
   // ---------------- GUI recipe controls (not native documents) ----------------
   // Plant designer -> native LEAF generation config (leaf/initialization.py).

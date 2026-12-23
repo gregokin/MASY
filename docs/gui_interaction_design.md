@@ -642,7 +642,7 @@ saved case, running source, process or native validation rule was changed.
     diffusivity in m2/s. Initial moisture, storm settings and zero-transpiration
     experimental conditions are not silently promoted to general calibrated
     defaults for growing-plant runs.
-- [ ] **Integrate committed native planar-base detrending support when
+- [x] **Integrate committed native planar-base detrending support when
   qualified.** The user directs MAPLE to support the sloping planar hard-bed
   case with compatible detrending. This supersedes treating a boundary or
   slope change as the only eventual remedy. The existing flat-reference
@@ -657,5 +657,17 @@ saved case, running source, process or native validation rule was changed.
 The GUI revision implements the controls, defaults and documented sources above;
 all five starter modes pass native input validation. Existing saved cases are
 not migrated. Soil resets and plant-grid matching are explicit draft operations.
-Planar-base detrending remains with the MAPLE developer and is not claimed by
-this GUI delivery. No transport, growth or calibration campaign was performed.
+The following committed-source update integrates MAPLE's planar admission in
+authoring controls and previews; production/GPU/full growing execution remains
+separately qualified. No production transport, growth or calibration campaign
+was performed by the GUI work.
+
+## Committed MAPLE integration — 2026-12-22
+
+MAPLE `4b90cba` includes the accepted planar-base feature `63220c7`. MSL now
+passes its resolved slope context into previews, exposes native slope choices
+and required settings through controls, and offers an explicit guarded opt-in.
+Saved cases are not changed automatically. Native admission metadata, padding
+conflicts and negative-cover diagnostics remain visible with links to controls.
+See [the compatibility record](msl_maple_sync_20261222.md) for actual source
+identities, MASY/SYRUP checks, checkpoint scope and remaining execution limits.

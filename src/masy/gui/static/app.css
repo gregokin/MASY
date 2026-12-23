@@ -467,6 +467,22 @@ th .help-wrap { margin-left: 4px; }
 .repair-entry { display: flex; flex-direction: column; gap: 3px; }
 .flash-target { outline: 2px solid var(--info); outline-offset: 3px; border-radius: 4px; transition: outline-color 1.5s; }
 
+/* Terrain › Aerodynamic reference & detrending (slope.yaml) */
+.aero-section > h3[tabindex]:focus-visible { outline: 2px solid var(--info); outline-offset: 3px; border-radius: 4px; }
+.aero-explain ul, .admission-panel ul { margin: 4px 0; padding-left: 1.2em; }
+.aero-explain li { margin-bottom: 3px; }
+.ramp-action, .admission-panel { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; margin: 8px 0; }
+.ramp-action h4, .admission-panel h4 { margin: 0 0 6px; font-size: 0.95em; }
+.ramp-table td { overflow-wrap: anywhere; }
+.ramp-table caption { text-align: left; padding-bottom: 4px; }
+.ramp-table tr.ramp-differs td:nth-child(4) { font-weight: 600; }
+.ramp-table tr.ramp-same td { color: var(--muted); }
+.admission-list { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 6px 0; font-size: 12.5px; }
+.admission-list dt { color: var(--muted); }
+.admission-list dd { margin: 0; overflow-wrap: anywhere; }
+.admission.stale { opacity: .78; }
+.admission.stale > summary { font-style: italic; }
+
 /* Display-unit cells (e.g. grain diameter in µm; stored natively in m) */
 .unit-cell { display: flex; flex-direction: column; gap: 1px; min-width: 8em; }
 .unit-input { display: flex; align-items: center; gap: 4px; }

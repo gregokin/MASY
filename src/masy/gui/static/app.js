@@ -14,6 +14,8 @@
   // its controls (no raw YAML text editing), strictly validated by the worker.
   const COUPLING_FILE = 'coupling.yaml';
   const NATIVE_DOC_FILES = FILES.filter((f) => f !== COUPLING_FILE);
+  // Optional native regional-slope document (sole top-level key regional_slope).
+  const SLOPE_FILE = 'slope.yaml';
   const MODE_ORDER = ['maple', 'syrup', 'maple_syrup', 'syrup_leaf', 'msl'];
   const MODE_FALLBACK = {
     maple: { label: 'MAPLE', wind: true, water: false, plants: 'prescribed', growth: false },
@@ -977,9 +979,10 @@
         onclick: () => { state.meta = null; renderInspector(); loadMetadata(); } }) : null);
   }
   function samePath(a, b) { return a.length === b.length && a.every((x, i) => x === b[i]); }
-  function pendingUnder(file, path) {
+  function pendingUnder(file, path, includeParents = false) {
     const prefix = `${file}|${path.join('.')}`;
-    const matches = (key) => key === prefix || key.startsWith(prefix + '.');
+    const matches = (key) => key === prefix || key.startsWith(prefix + '.') ||
+      (includeParents && (key === `${file}|` || prefix.startsWith(key + '.')));
     for (const k of state.pendingScalars.keys()) if (matches(k.split(':').slice(1).join(':'))) return true;
     for (const k of state.pendingJson.keys()) if (matches(k)) return true;
     return false;
@@ -2589,6 +2592,7 @@
     const base = docValue(f, ['topography', 'base']);
     return h('div', null,
       hardBedForm(),
+      aerodynamicSection(),
       section('Base surface',
         note('Base forms and their parameters come from the native topography definitions. Changing the form keeps exactly one matching parameter section; required values are flagged, never invented.'),
         basePicker({ path: ['topography'], choiceKey: 'topography.base', label: 'Base form' }),
@@ -4432,6 +4436,7 @@
       const first = tokens[0] || '';
       if (['soil_layers', 'initial_theta'].includes(first)) file = 'water.yaml';
       else if (['species_catalog', 'population'].includes(first)) file = 'leaf.yaml';
+      else if (first === 'regional_slope') file = SLOPE_FILE;
       else {
         file = NATIVE_DOC_FILES.find((f) => locateInText(state.draft.files[f] || '', tokens) !== null) || 'case.yaml';
       }
@@ -4469,6 +4474,8 @@
   function tabForField(file, dotted) {
     const first = String(dotted || '').split('.')[0];
     if (file === COUPLING_FILE) return 'wind';
+    // slope.yaml (regional_slope) is edited under Terrain › Aerodynamic reference & detrending.
+    if (file === SLOPE_FILE) return 'terrain';
     if (!first) return null;
     if (file === 'water.yaml') return 'soil';
     if (file === 'leaf.yaml') return 'plants';
@@ -4581,6 +4588,8 @@
             : errObj.details && Array.isArray(errObj.details.findings) ? errObj.details.findings : [],
           native: body.native || errObj.native || null,
           native_error: body.native_error || errObj.native_error || errObj.detail || null,
+          ...(Object.prototype.hasOwnProperty.call(body, 'fixed_base_admission') ? { fixed_base_admission: body.fixed_base_admission }
+            : Object.prototype.hasOwnProperty.call(errObj, 'fixed_base_admission') ? { fixed_base_admission: errObj.fixed_base_admission } : {}),
         }, { files, mode });
         if (!success(state.preview)) { state.preview = null; state.previewRef = null; }
         reportError('Preview request failed', e);
@@ -4604,6 +4613,8 @@
       nativeError: nativeErr,
       findings,
       native: r.native && typeof r.native === 'object' ? r.native : null,
+      // Native fixed-base admission metadata (record or null) when the worker supplied it.
+      ...(Object.prototype.hasOwnProperty.call(r, 'fixed_base_admission') ? { fixedBaseAdmission: r.fixed_base_admission } : {}),
       ref, at: new Date().toISOString(),
     });
   }
@@ -6153,7 +6164,17 @@
     if (base) {
       form.appendChild(selectField({ file, path: [...path, 'sediment_input'], label: 'Topography represents', choiceKey: 'fixed_base.sediment_input' }));
       form.appendChild(note('thickness: topography gives sediment thickness above the base. total_surface: topography gives world elevation; native subtraction refuses a negative thickness. Preview displays world elevation.'));
-      if (method === 'planar') form.appendChild(objectForm({ file, path: [...path, 'planar'], schema: metaSchema(file, 'fixed_base.planar') }));
+      if (base.sediment_input === 'thickness') {
+        // Display-only arithmetic of the documented native cover baseline; nothing is written.
+        const nz = docValue(file, ['topography', 'nz']); const dz = docValue(file, ['geometry', 'voxel_dz_m']);
+        const now = typeof nz === 'number' && isFinite(nz) && typeof dz === 'number' && isFinite(dz)
+          ? ` In this draft: 0.5 × ${display(nz)} × ${display(dz)} m = ${fmtNum(0.5 * nz * dz)} m.` : ' (nz or voxel dz is not a number in this draft, so it is not computed here.)';
+        form.appendChild(note(`Cover baseline: with thickness, the generated cover is 0.5 × topography.nz × geometry.voxel_dz_m (Grid › nz and Voxel dz) plus the authored relief.${now} The hard-bed datum moves only the base and the world surface; it never adds cover. A negative thickness is refused natively (count, minimum and cell are reported), never clipped or shifted.`));
+      }
+      if (method === 'planar') {
+        form.appendChild(objectForm({ file, path: [...path, 'planar'], schema: metaSchema(file, 'fixed_base.planar') }));
+        form.appendChild(note('A planar bed that varies along a periodic sediment axis needs the explicit slope.yaml detrending opt-in in “Aerodynamic reference & detrending” below. MSL never opts a case in on its own; native validation names every conflicting field and its current value.'));
+      }
       if (method === 'uniform') form.appendChild(numField({ file, path: [...path, 'elevation_m', 'uniform', 'value'], label: 'Hard-bed datum', unit: 'm', required: true }));
       if (method === 'imported') {
         const source = [...path, 'elevation_m', 'imported', 'source'];
@@ -6168,6 +6189,306 @@
       }
     }
     return form;
+  }
+
+  // ------------------------------------------------------------------
+  // Aerodynamic reference & detrending (optional slope.yaml regional_slope)
+  // ------------------------------------------------------------------
+  // Native route metadata (GET /api/metadata planar_periodic_ramp). Nothing is
+  // inferred when it is missing: the reason is shown and no fallback is offered.
+  function planarRampMeta() {
+    if (!state.meta) return { available: false, loading: true, reason: 'loading native metadata…' };
+    if (!metaReady()) return { available: false, reason: state.meta.reason || 'native metadata unavailable' };
+    const m = state.meta.planar_periodic_ramp;
+    if (!m || typeof m !== 'object' || Array.isArray(m)) {
+      return { available: false, reason: 'This worker’s native metadata does not describe the planar periodic-ramp route (an older MAPLE source or worker).' };
+    }
+    if (m.available !== true) {
+      return { available: false, meta: m, reason: typeof m.reason === 'string' && m.reason.trim() ? m.reason : 'The native source reports the route as unavailable and gave no reason.' };
+    }
+    return Object.assign({}, m, { available: true });
+  }
+  // The native required settings as plain {file, path, value} entries, or an
+  // error. The list itself comes only from native data; this only refuses
+  // entries MSL cannot apply as one plain value, and refuses entries that would
+  // touch boundaries, the hard bed or terrain (this action never changes them).
+  function planarRampSettings(m) {
+    const list = m && Array.isArray(m.required_settings) ? m.required_settings : null;
+    if (!list || !list.length) return { error: 'The native metadata lists no required settings, so nothing can be proposed.' };
+    const out = [];
+    for (const s of list) {
+      const ok = s && typeof s === 'object' && NATIVE_DOC_FILES.includes(s.file) && Array.isArray(s.path) && s.path.length > 0
+        && s.path.every((p) => typeof p === 'string' && p) && Object.prototype.hasOwnProperty.call(s, 'value')
+        && (s.value === null || ['string', 'number', 'boolean'].includes(typeof s.value));
+      if (!ok) return { error: `The native metadata contains a required setting MSL cannot apply as one plain value: ${JSON.stringify(s)}. Nothing is proposed.` };
+      const dotted = s.path.join('.');
+      if (s.file === 'case.yaml' && /^(fixed_base|topography|import|geometry\.boundary_[xy])(\.|$)/.test(dotted)) {
+        return { error: `The native metadata asks to change case.yaml · ${dotted}. This action never changes boundaries, the hard bed or terrain, so it is not offered.` };
+      }
+      out.push({ file: s.file, path: s.path.slice(), value: s.value });
+    }
+    const keys = out.map((s) => `${s.file}|${s.path.join('.')}`);
+    if (new Set(keys).size !== keys.length) return { error: 'The native metadata lists the same setting more than once. Nothing is proposed.' };
+    return { settings: out };
+  }
+  const exactJson = (v) => (v === undefined ? 'not set' : JSON.stringify(v));
+  function rampRows(settings) {
+    return settings.map((s) => {
+      const current = docValue(s.file, s.path);
+      return Object.assign({}, s, { current, matches: current === s.value });
+    });
+  }
+  function rampTable(rows, { caption } = {}) {
+    return h('div', { class: 'table-scroll' }, h('table', { class: 'data ramp-table' },
+      caption ? h('caption', { class: 'small muted', text: caption }) : null,
+      h('thead', null, h('tr', null, ['File · setting', 'Current', 'Required (native)', 'Change'].map((t) => h('th', { scope: 'col', text: t })))),
+      h('tbody', null, rows.map((r) => h('tr', { class: r.matches ? 'ramp-same' : 'ramp-differs' },
+        h('td', { class: 'mono', text: `${r.file} · ${r.path.join('.')}` }),
+        h('td', { class: 'mono', text: exactJson(r.current) }),
+        h('td', { class: 'mono', text: exactJson(r.value) }),
+        h('td', { text: r.matches ? 'already set (unchanged)' : r.current === undefined ? 'added' : 'replaced' }))))));
+  }
+  // Everything the opt-in is based on; any change aborts it (never rebased).
+  function rampSnapshot() {
+    return {
+      gen: state.gen, caseId: state.saved && state.saved.id, revision: state.saved && state.saved.revision,
+      revisionId: state.saved && state.saved.revision_id,
+      scope: state.boot && state.boot.library ? state.boot.library.scope : null,
+      files: state.draft && state.draft.files, mode: state.draft && state.draft.mode, epoch: state.editEpoch,
+      ready: structuredReady() && !!state.draft && state.parsedFiles === state.draft.files,
+      pending: JSON.stringify([Array.from(state.pendingJson), Array.from(state.pendingScalars)]),
+    };
+  }
+  const sameRampSnapshot = (a, b) => Object.keys(a).every((k) => a[k] === b[k]);
+  let rampBusy = false;
+  function rampBlocked(settings) {
+    if (!state.saved || !state.draft) return 'Open a case first.';
+    if (!structuredReady() || state.parsing || state.parsedFiles !== state.draft.files) return 'The draft is still being read; try again in a moment.';
+    if (structuralInFlight) return 'Wait for the current edit to finish.';
+    const pend = settings.filter((s) => pendingUnder(s.file, s.path, true));
+    if (pend.length) return `Apply or clear the typed values in ${pend.map((s) => `${s.file} · ${s.path.join('.')}`).join(', ')} first. Your typed values are kept.`;
+    return null;
+  }
+  async function usePlanarPeriodicDetrending() {
+    if (rampBusy) return;
+    const m = planarRampMeta();
+    if (!m.available) { notify('warn', `Planar periodic detrending is not offered: ${m.reason}`); return; }
+    const parsed = planarRampSettings(m);
+    if (parsed.error) { notify('warn', parsed.error); return; }
+    const settings = parsed.settings;
+    let why = rampBlocked(settings);
+    if (why) { notify('warn', why); return; }
+    if (document.querySelector('dialog[open]')) { notify('warn', 'Close the open dialog first.'); return; }
+    await editChain;
+    why = rampBlocked(settings);
+    if (why) { notify('warn', why); return; }
+    const before = rampSnapshot();
+    const rows = rampRows(settings);
+    const changes = rows.filter((r) => !r.matches);
+    if (!changes.length) { notify('info', 'Every native required setting is already authored with the exact value. Nothing was changed.'); return; }
+    const slopeDoc = state.parsed ? state.parsed[SLOPE_FILE] : undefined;
+    const creates = changes.some((r) => r.file === SLOPE_FILE) && (slopeDoc === undefined || slopeDoc === null);
+    const ok = await openModal({
+      title: 'Use planar periodic detrending?',
+      wide: true,
+      body: h('div', null,
+        h('p', { text: `This applies the settings the native MAPLE route lists${m.admission_version !== undefined ? ` (admission version ${display(m.admission_version)})` : ''}, in one guarded change to this draft. Nothing is saved.` }),
+        rampTable(rows, { caption: `${changes.length} of ${rows.length} setting(s) change; exact values with their types.` }),
+        creates ? h('p', { class: 'small', text: 'slope.yaml does not exist in this draft yet. It will be created with only the slope.yaml keys listed above.' }) : null,
+        h('ul', { class: 'small' },
+          h('li', { text: 'Other slope.yaml settings (padding, padding method, fit band, wind log profile and unknown keys), terrain, hard bed, boundaries, plants, forcing and every other document are not changed.' }),
+          h('li', { text: 'Replaced values stay restorable on this page (Recently removed or replaced values) and in earlier saved versions.' }),
+          h('li', { text: 'This does not create a footprint and does not make the case runnable. Native validation and preview decide admission; they check the inputs, not coupled physical or runtime qualification.' }))),
+      actions: [
+        { label: 'Cancel', value: false },
+        { label: `Apply ${changes.length} setting(s)`, primary: true, value: true },
+      ],
+      initialFocus: '.modal-actions .btn',
+    }).then((v) => v === true);
+    if (!ok) return;
+    if (!sameRampSnapshot(before, rampSnapshot())) { notify('warn', 'The case, library or draft changed while confirming. Nothing was changed; use the action again.'); return; }
+    why = rampBlocked(settings);
+    if (why) { notify('warn', why); return; }
+    rampBusy = true; renderInspector();
+    editChain = editChain.then(async () => {
+      try {
+        if (!sameRampSnapshot(before, rampSnapshot())) { notify('warn', 'The draft changed before the settings could be applied. Nothing was changed; use the action again.'); return false; }
+        const edits = changes.map((r) => ({ file: r.file, path: r.path, value: r.value, expect: r.current === undefined ? null : r.current }));
+        const baseFiles = before.files;
+        const r = await api('POST', '/api/editor/render', { files: baseFiles, edits });
+        if (!sameRampSnapshot(before, rampSnapshot())) {
+          if (before.gen === state.gen) notify('warn', 'The case, library or draft changed while the settings were being prepared. Your current draft was kept unchanged; use the action again.');
+          return false;
+        }
+        if (!r || typeof r.files !== 'object' || r.files === null) throw new ApiError(0, 'bad_response', 'Render response has no files.');
+        const allowed = new Set(changes.map((c) => c.file));
+        const changed = {};
+        for (const [k, v] of Object.entries(r.files)) {
+          if (typeof v !== 'string') continue;
+          const old = Object.prototype.hasOwnProperty.call(baseFiles, k) && typeof baseFiles[k] === 'string' ? baseFiles[k] : '';
+          if (v === old) continue;
+          if (!allowed.has(k)) throw new ApiError(0, 'bad_response', `The render response changed ${k}, which this action does not edit; nothing was applied.`);
+          changed[k] = v;
+        }
+        for (const c of changes) if (c.current !== undefined) remember(c.file, c.path, c.current, 'replaced by “Use planar periodic detrending”');
+        setDraftFiles(Object.assign({}, baseFiles, changed));
+        await parseDraft();
+        const missed = settings.filter((s) => docValue(s.file, s.path) !== s.value);
+        if (missed.length) notify('warn', `The draft was updated, but ${missed.map((s) => `${s.file} · ${s.path.join('.')}`).join(', ')} does not read back with the native value. Check the controls and validate.`);
+        else notify('info', 'Planar periodic detrending settings applied to the draft. Validate or preview to see the native admission; save to keep them.');
+        return true;
+      } catch (e) {
+        if (before.gen === state.gen) reportError('Could not apply the planar periodic detrending settings (draft unchanged)', e);
+        return false;
+      } finally {
+        rampBusy = false;
+        if (before.gen === state.gen) renderInspector();
+      }
+    });
+    return editChain;
+  }
+  function planarRampBlock() {
+    const m = planarRampMeta();
+    const box = h('div', { class: 'ramp-action' },
+      h('h4', null, 'Planar periodic detrending (explicit opt-in)'));
+    if (!m.available) {
+      if (m.loading) box.appendChild(h('p', { class: 'small muted', text: 'Loading native metadata…' }));
+      else if (!metaReady()) box.appendChild(metaGapNote('Planar periodic detrending'));
+      else box.appendChild(h('p', { class: 'small field-error', text: `Not offered by this worker: ${m.reason} No fallback list is used; MSL does not invent required settings.` }));
+      return box;
+    }
+    const parsed = planarRampSettings(m);
+    if (parsed.error) { box.appendChild(h('p', { class: 'small field-error', text: parsed.error })); return box; }
+    const rows = rampRows(parsed.settings);
+    const allSet = rows.every((r) => r.matches);
+    box.appendChild(note('For a planar hard bed that varies along a periodic sediment axis. It is never applied automatically, and it is offered only because the native route metadata lists its settings. Existing cases keep their explicit behaviour.'));
+    box.appendChild(rampTable(rows, { caption: allSet ? 'Every native required setting is already authored with the exact value.' : `${rows.filter((r) => !r.matches).length} of ${rows.length} setting(s) differ from the native requirement.` }));
+    const btn = h('button', { type: 'button', class: 'btn btn-small', text: rampBusy ? 'Applying…' : 'Use planar periodic detrending…',
+      'data-key': `act:${SLOPE_FILE}|regional_slope.planar_periodic_ramp`,
+      disabled: !structuredReady() || rampBusy || allSet, onclick: usePlanarPeriodicDetrending });
+    box.appendChild(h('div', { class: 'row-actions' }, btn,
+      h('span', { class: 'small muted', text: 'Shows every old and new value first; one confirmation applies them as one guarded change.' })));
+    return box;
+  }
+  // Native fixed_base_admission records from validation and preview responses.
+  function admissionSources() {
+    const out = [];
+    const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
+    if (has(state.validation, 'fixed_base_admission')) out.push({ label: 'Latest validation', rec: state.validation.fixed_base_admission, current: validationCurrent() });
+    if (has(state.preview, 'fixed_base_admission')) out.push({ label: 'Latest successful preview', rec: state.preview.fixed_base_admission, current: previewCurrent() });
+    if (has(state.previewFailure, 'fixedBaseAdmission')) out.push({ label: 'Latest failed preview', rec: state.previewFailure.fixedBaseAdmission, current: failureCurrent() });
+    return out;
+  }
+  const ADMISSION_FIELDS = [
+    ['route', 'Route'], ['admission_version', 'Admission version'], ['surface_edge_policy', 'Surface redistribution edges'],
+    ['aerodynamic_reference', 'Aerodynamic reference'], ['physical_edge_policy', 'Aerodynamic edge policy'],
+    ['padding_method', 'Padding method'], ['axis_padding_cells_yx', 'Aerodynamic padding (cells, y and x)'],
+    ['reference_fit_input', 'Reference fit input'], ['physical_plane_periodic', 'Physical plane periodic'],
+    ['periodic_axes_varied_along', 'Periodic axes the base varies along'],
+  ];
+  const ADMISSION_TEXTS = [
+    ['reference_vs_physical', 'Reference versus physical'], ['sediment_transport', 'Sediment transport'],
+    ['surface_redistribution', 'Surface redistribution'], ['wind_edges', 'Wind edges'],
+  ];
+  function admissionView(src) {
+    const head = `${src.label}${src.current ? '' : ' — outdated, the draft changed since'}`;
+    const rec = src.rec;
+    if (rec === null) return h('p', { class: 'small muted', text: `${head}: no fixed-base admission record was reported.` });
+    if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return h('p', { class: 'small field-error', text: `${head}: unreadable admission record ${JSON.stringify(rec)}.` });
+    const shown = new Set();
+    const dl = h('dl', { class: 'admission-list' });
+    for (const [k, label] of ADMISSION_FIELDS) {
+      if (!Object.prototype.hasOwnProperty.call(rec, k)) continue;
+      shown.add(k);
+      dl.appendChild(h('dt', { text: label })); dl.appendChild(h('dd', { class: 'mono', text: display(rec[k]) }));
+    }
+    let req = null;
+    const required = Array.isArray(rec.required_settings) ? rec.required_settings :
+      rec.required_settings && typeof rec.required_settings === 'object' ? Object.entries(rec.required_settings) : null;
+    if (required) {
+      shown.add('required_settings');
+      req = h('div', null, h('p', { class: 'small', text: 'Required settings (native):' }),
+        h('ul', { class: 'small mono' }, required.map((s) => h('li', { text: Array.isArray(s) ? s.map((x) => display(x)).join(' = ') : display(s) }))));
+    }
+    const texts = [];
+    for (const [k, label] of ADMISSION_TEXTS) {
+      if (typeof rec[k] !== 'string' || !rec[k].trim()) continue;
+      shown.add(k);
+      texts.push(h('p', { class: 'small' }, h('strong', { text: `${label}: ` }), rec[k]));
+    }
+    const rest = Object.keys(rec).filter((k) => !shown.has(k));
+    return h('details', { class: `subform admission${src.current ? '' : ' stale'}` },
+      h('summary', { text: `${head}: ${typeof rec.route === 'string' ? rec.route : 'route not stated'}` }),
+      dl, req, texts,
+      rest.length ? h('details', { class: 'raw small' }, h('summary', { text: `Other native fields (${rest.length})` }),
+        h('pre', { text: JSON.stringify(Object.fromEntries(rest.map((k) => [k, rec[k]])), null, 2) })) : null);
+  }
+  function admissionPanel() {
+    const list = admissionSources();
+    return h('div', { class: 'admission-panel' },
+      h('h4', null, 'Native fixed-base admission'),
+      list.length ? list.map(admissionView)
+        : h('p', { class: 'small muted', text: 'Validate or preview the draft to see the native admission record (read-only; nothing here needs editing).' }),
+      h('p', { class: 'small muted', text: 'Validation and preview check the inputs only. They are not a coupled physical or runtime qualification.' }));
+  }
+  function paddingNote() {
+    const rt = docValue(SLOPE_FILE, ['regional_slope', 'runtime']);
+    const isSet = (k) => !!rt && typeof rt === 'object' && !Array.isArray(rt) && rt[k] !== undefined && rt[k] !== null;
+    const cells = isSet('aerodynamic_padding_cells'); const metres = isSet('aerodynamic_padding_m');
+    if (cells && metres) {
+      return h('p', { class: 'small field-error', role: 'note', text: `runtime.aerodynamic_padding_cells (${display(rt.aerodynamic_padding_cells)}) and runtime.aerodynamic_padding_m (${display(rt.aerodynamic_padding_m)}) are both authored. Native validation refuses two owners of the same margin; clear one of them. MSL does not change either.` });
+    }
+    const margin = metaReady() && state.meta.planar_periodic_ramp ? state.meta.planar_periodic_ramp.default_aerodynamic_margin_m : null;
+    const noOverride = typeof margin === 'number' && Number.isFinite(margin)
+      ? `No margin is authored: when the runtime route is enabled, native MAPLE uses ${display(margin)} m on every side of both wind axes.`
+      : 'No margin is authored; the native runtime default applies. Validate to inspect the resolved padding.';
+    const text = cells ? `Margin authored in cells (${display(rt.aerodynamic_padding_cells)} per side).`
+      : metres ? `Margin authored in metres (${display(rt.aerodynamic_padding_m)} m per side, converted per axis by rounding up to whole cells).`
+        : noOverride;
+    return note(`Aerodynamic padding: author metres or cells, not both. ${text} At least one cell is required on both axes with open_support.`);
+  }
+  function aerodynamicSection() {
+    const F = SLOPE_FILE; const root = ['regional_slope'];
+    const doc = state.parsed ? state.parsed[F] : undefined;
+    const rs = docValue(F, root);
+    const schema = metaSchema(F, 'regional_slope');
+    const docAbsent = !!state.parsed && (doc === undefined || doc === null);
+    const rsMalformed = rs !== undefined && (rs === null || typeof rs !== 'object' || Array.isArray(rs));
+    // Native enum choices are published at regional_slope.<group>.<field>.
+    const choiceFor = (n) => (metaChoice(F, `regional_slope.${n}`) ? `regional_slope.${n}` : null);
+    // Focus target for findings on slope.yaml that name no deeper control.
+    const heading = h('h3', { tabindex: '-1', 'data-key': `grp:${F}|regional_slope` }, 'Aerodynamic reference & detrending ', helpButtonFor(F, root, null, 'Aerodynamic reference & detrending'));
+    let form;
+    if (rsMalformed) {
+      form = h('div', null,
+        h('p', { class: 'small field-error', text: `regional_slope currently holds ${JSON.stringify(rs)}, which is not a group. It is kept as stored; native validation decides.` }),
+        valueEditor({ file: F, path: root, label: 'regional_slope', depth: 0, open: true }));
+    } else if (schema) {
+      form = objectForm({ file: F, path: root, schema, choiceFor });
+    } else {
+      form = h('div', null, metaGapNote('Regional-slope fields'), valueEditor({ file: F, path: root, label: 'regional_slope', depth: 0, group: true, open: true }));
+    }
+    const docIsMap = doc && typeof doc === 'object' && !Array.isArray(doc);
+    const extraTop = docIsMap ? Object.keys(doc).filter((k) => k !== 'regional_slope') : [];
+    return h('section', { class: 'section aero-section' },
+      heading,
+      note('These settings control the optional aerodynamic reference. Editing a value creates slope.yaml in this draft when needed; native validation still checks all authored combinations, including disabled settings.'),
+      docAbsent ? h('p', { class: 'small muted', text: 'This draft has no slope.yaml.' }) : null,
+      h('details', { class: 'subform aero-explain' },
+        h('summary', { text: 'What aerodynamic detrending does and does not do' }),
+        h('ul', { class: 'small' },
+          h('li', { text: 'flat_reference_residual: the wind subtracts one frozen reference plane, fitted once at compile time to the initial world surface (bed plus sediment), and computes the wind on the residual. The aerodynamic regional slope is zero and there is no regional speed correction; it is a residual-only approximation, not a qualified regional wind model.' }),
+          h('li', { text: 'The physical bed, sediment cover and world surface stay exactly as authored. Creep, avalanching, flow separation and outputs see the real slope.' }),
+          h('li', { text: 'On a periodic sediment axis, airborne hops wrap horizontally with the existing empirical, height-insensitive hop routing. This is not a tilted-plane trajectory law, and the physical ramp itself is not periodic.' }),
+          h('li', { text: 'Separate boundary owners: closed surface-redistribution edges (case.yaml geometry.surface_edge_policy), open aerodynamic support edges (runtime.physical_edge_policy: open_support) and SYRUP water outlets, which this file does not define or change.' }),
+          h('li', { text: 'Native constraints still apply. Native validation decides admission and reports each conflicting field with its current value.' }))),
+      planarRampBlock(),
+      admissionPanel(),
+      paddingNote(),
+      form,
+      extraTop.length ? h('div', { class: 'banner banner-info', role: 'note' },
+        h('p', { text: `Other top-level slope.yaml keys (${extraTop.length}); kept and editable here, validated natively:` }),
+        otherKeys(F, [], new Set(['regional_slope']))) : null);
   }
 
   // Bootstrap

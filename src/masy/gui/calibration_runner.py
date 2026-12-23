@@ -256,11 +256,19 @@ def engine_status(service, config):
     native_fields = [dict(field, new_request_default=starting_grids[field["name"]])
                      if field.get("name") in starting_grids and field.get("default") is None else field
                      for field in native_fields]
+    comsalt_native = metadata.get("native_comsalt", {})
+    comsalt_reason = (
+        "This committed MAPLE source includes native COMSALT and its separate campaign schema. "
+        "MSL's native-COMSALT reference-case/executor adapter is not yet qualified, and the committed MAPLE report-application path still accepts the legacy coupled-reference schema only. "
+        "No other engine is substituted."
+        if comsalt_native.get("campaign_api_present") is True else
+        "The configured committed MAPLE source does not expose the native COMSALT campaign schema. Uncommitted upstream work is not used and no other engine is substituted.")
     return {"engines": [
         {"id": ENGINES[0][0], "label": ENGINES[0][1], "can_run": reason is None,
          "reason": reason, "source_identity": _public_sources(sources), "reference": "native standard-flat fixture with case-derived grains; not the target landscape"},
         {"id": ENGINES[1][0], "label": ENGINES[1][1], "can_run": False,
-         "reason": "The configured committed MAPLE calibration API has no qualified native COMSALT campaign/report interface. Uncommitted upstream work is not used and no legacy fallback occurs.",
+         "reason": reason or comsalt_reason, "native_api_present": comsalt_native.get("campaign_api_present") is True,
+         "native_report_schema": comsalt_native.get("report_schema"),
          "source_identity": _public_sources(sources)},
         {"id": ENGINES[2][0], "label": ENGINES[2][1], "can_run": reason is None and standalone["ready"],
          "reason": reason or standalone.get("reason"), "source_identity": standalone.get("source"), "turbulence_supported": True,

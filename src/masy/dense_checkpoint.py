@@ -17,6 +17,7 @@ import copy
 import dataclasses
 import json
 import math
+import sys
 from enum import Enum
 from typing import Any
 
@@ -44,6 +45,16 @@ _BED_INSTANCE = {"_case_record", "_case_sha256", "_held_inputs", "_context", "_s
     "_threshold_modifier_state", "_time_s", "_limits", "_initialization_receipt", "_prescribed_digests",
     "_context_refs", "_owner"}
 _NATIVE_LOAD_TOKEN = object()
+
+
+def _context_fields():
+    """Historical fields unless an explicit, source-bound current CPU operation owns the call."""
+    current = sys.modules.get("masy.dense_current_checkpoint")
+    if current is not None:
+        fields = current._scoped_context_fields()
+        if fields is not None:
+            return fields
+    return _CONTEXT
 
 # Separate closed v2 layout (dynamic manual vegetation); the v1 sets above stay exact.
 SCHEMA_V2 = "masy.dense_boundary_physical.v2"
@@ -242,7 +253,7 @@ def _validate_capsule(inputs, n, cp, cap, *, cls, case_keys, initial_keys, case_
     _keys(inputs.held_inputs, _HELD, "held original inputs")
     _keys(inputs.initialization_receipt, initial_keys, "original initialization receipt")
     _keys(inputs.prescribed_digests, _PRESCRIBED, "prescribed identities")
-    cp._fields(inputs.context, n.BedContext, _CONTEXT)
+    cp._fields(inputs.context, n.BedContext, _context_fields())
     cp._fields(inputs.limits, _bed.DenseBedLimits,
                ("host_memory_cap_bytes", "max_voxels_per_column", "stage_copy_max_bytes"))
     _original_metadata(cp, cap, inputs.case_record, inputs.initialization_receipt, inputs.prescribed_digests)
@@ -340,7 +351,7 @@ def pack_boundary_physical(bed, mobile_state, config, identity, *, inputs, max_b
     _validate_inputs(inputs, n, cp, max_bytes)
     _check_bed(bed)
     _keys(bed._held_inputs, _HELD, "source bed held original inputs")
-    cp._fields(bed._context, n.BedContext, _CONTEXT)
+    cp._fields(bed._context, n.BedContext, _context_fields())
     cp._fields(bed._limits, _bed.DenseBedLimits,
                ("host_memory_cap_bytes", "max_voxels_per_column", "stage_copy_max_bytes"))
     _original_metadata(cp, max_bytes, bed._case_record, bed._initialization_receipt, bed._prescribed_digests)

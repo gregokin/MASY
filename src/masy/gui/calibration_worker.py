@@ -159,7 +159,10 @@ def describe(spec):
         raise ValueError("No genuine MAPLE distribution metadata matches the configured committed project. Use its matching qualified frozen bundle or compatible existing MAPLE environment. " + "; ".join(failures))
     return {"campaign_fields": fields(plan_calibration, {"case_path"}),
             "reference_fields": fields(build_standard_flat_preset, {"grain_class_specs", "grain_fractions", "threshold_winds_m_s", "flux_winds_m_s", "refinement_winds_m_s", "threshold_seed_wind_m_s"}),
-            "distribution": distribution}
+            "distribution": distribution,
+            "native_comsalt": {"campaign_api_present": isinstance(getattr(native, "NATIVE_CALIBRATION_SCHEMA_VERSION", None), str)
+                               and callable(getattr(native, "run_calibration", None)),
+                               "report_schema": getattr(native, "NATIVE_CALIBRATION_SCHEMA_VERSION", None)}}
 
 
 def preset_and_plan(request, work):

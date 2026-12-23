@@ -37,8 +37,9 @@ def native_error_fields(message):
                    "fluid_threshold", "aerodynamic_detachment", "prescribed_detachment", "particle_transport",
                    "wind_grain_feedback", "surface_creep", "avalanching", "water_coupling", "transport_accuracy",
                    "impact_rebound_splash", "process_scheduler", "stationary_continuation", "dormancy",
-                   "physical_window_admission", "flow_separation", "vegetation_wake", "prescribed_external_shear"}
-    roots = case_roots | model_roots | {"wind_forcing"}
+                   "physical_window_admission", "flow_separation", "vegetation_wake", "prescribed_external_shear",
+                   "comsalt_mean_profile", "comsalt_numerics", "comsalt_diagnostics"}
+    roots = case_roots | model_roots | {"wind_forcing", "regional_slope"}
     pattern = r"\b(" + "|".join(sorted(roots, key=lambda s: (-len(s), s))) + r")(?![A-Za-z0-9_])((?:\[\d+\]|\.[A-Za-z_]\w*)*)"
     fields = []
     for match in re.finditer(pattern, message):
@@ -46,7 +47,8 @@ def native_error_fields(message):
         if not tail and match.start() > 4 and not message[match.end():].lstrip().startswith(":"):
             # A word in prose or an allowed-key list is not an offending field.
             continue
-        owner = "wind.yaml" if root == "wind_forcing" else "case.yaml" if root in case_roots else "model.yaml"
+        owner = ("slope.yaml" if root == "regional_slope" else "wind.yaml" if root == "wind_forcing"
+                 else "case.yaml" if root in case_roots else "model.yaml")
         path = re.sub(r"\[(\d+)\]", r".\1", root + tail)
         if root == "geometry" and not tail:
             # Some native messages say `geometry: nx ...` rather than dotted keys.
@@ -89,6 +91,19 @@ def explained_finding(severity, field, message):
             suggestions=[f"Review the {axis_text} transport boundaries and the hard-bed slope controls together.",
                          "A finite nonperiodic domain can use Prescribed boundaries with their required inflow settings.",
                          "Keeping a sloping plane with periodic transport requires compatible native MAPLE detrending support; Closed surface edges control a different process."])
+        if "aerodynamic detrending" in message or planar_periodic_metadata().get("available") is True:
+            out["related_fields"] = list(dict.fromkeys([*out["related_fields"],
+                "slope.yaml.regional_slope", *native_error_fields(message)]))
+            out.update(explanation="The physical hard-bed plane is nonperiodic; MAPLE requires the complete explicit aerodynamic reference settings named in this refusal before admitting periodic sediment transport.",
+                       suggestions=["In Terrain → Aerodynamic reference, review the native requirements and explicitly apply planar periodic detrending, then validate again.",
+                                    "The reference changes wind sampling only; the physical bed, sediment cover and world surface keep their slope.",
+                                    "Closed surface redistribution, open aerodynamic support, sediment transport boundaries and SYRUP water outlets remain separate settings."])
+    elif "sediment thickness" in message and ("negative" in message or "nonnegative" in message):
+        out.update(field="case.yaml.topography", related_fields=["case.yaml.fixed_base.sediment_input",
+            "case.yaml.topography.nz", "case.yaml.geometry.voxel_dz_m"],
+            explanation="The authored surface leaves negative sediment thickness above the hard bed; MAPLE refuses it without clipping or shifting the bed.",
+            suggestions=["Read the native minimum, cell and cover-baseline details below, then review the surface relief and sediment input convention.",
+                         "With thickness input, the hard-bed datum shifts the base and world surface together; raising it does not add cover."])
     elif field.startswith("water.yaml"):
         match = re.search(r"\b(depth_edges_m|theta_residual|theta_field_capacity|theta_saturation|theta_evaporation_stress|diffusivity_m2_s|interface_conductivity_m_s|diffusion_coefficient|diffusion_mode|bottom_drainage)\b", message)
         if match:
@@ -125,6 +140,12 @@ def explained_finding(severity, field, message):
 # missing definition is reported as an explicit gap, never replaced by a
 # remembered list.
 CHOICE_SOURCES = [
+    ("slope.yaml", "regional_slope.terrain.source", "maple.core.parameters.regional_slope", "VALID_TERRAIN_SOURCES", "set"),
+    ("slope.yaml", "regional_slope.terrain.fit_region", "maple.core.parameters.regional_slope", "VALID_FIT_REGIONS", "set"),
+    ("slope.yaml", "regional_slope.regional_wind.method", "maple.core.parameters.regional_slope", "VALID_REGIONAL_WIND_METHODS", "set"),
+    ("slope.yaml", "regional_slope.runtime.padding_method", "maple.core.parameters.regional_slope", "VALID_PADDING_METHODS", "set"),
+    ("slope.yaml", "regional_slope.runtime.aerodynamic_reference", "maple.core.parameters.regional_slope", "VALID_AERODYNAMIC_REFERENCES", "set"),
+    ("slope.yaml", "regional_slope.runtime.physical_edge_policy", "maple.core.parameters.regional_slope", "VALID_PHYSICAL_EDGE_POLICIES", "set"),
     ("case.yaml", "fixed_base.sediment_input", "maple.core.parameters.fixed_base", "FIXED_BASE_SEDIMENT_INPUTS", "ordered"),
     ("case.yaml", "fixed_base.elevation_m.builder", "maple.core.parameters.fixed_base", "_ALLOWED_ELEVATION_BUILDERS", "ordered"),
     ("case.yaml", "geometry.boundary_x", "maple.core.boundaries", "BoundaryKind", "enum"),
@@ -153,6 +174,7 @@ CHOICE_SOURCES = [
     ("model.yaml", "particle_transport.hop_distance_distribution", "maple.core.parameters.particle_transport", "_VALID_HOP_DISTRIBUTIONS", "set"),
 ]
 SCHEMA_SOURCES = [
+    ("slope.yaml", "regional_slope", "maple.core.parameters.regional_slope", "RegionalSlopeSpec"),
     ("case.yaml", "fixed_base", "maple.core.parameters.fixed_base", "FixedBaseSpec"),
     ("case.yaml", "fixed_base.planar", "maple.core.parameters.fixed_base", "FixedBasePlanarSpec"),
     ("case.yaml", "geometry", "maple.core.parameters.geometry", "GeometrySpec"),
@@ -534,6 +556,32 @@ def syrup_mode_rules(signature, diffusion_modes):
             "source": "maple_syrup.subsurface.soil_layers docstring/validation (transcribed; names checked against the live signature)"}, None
 
 
+def planar_periodic_metadata():
+    """Expose the owning opt-in table, without transcribing acceptance rules."""
+    source = "maple.core.parameters.fixed_base.PLANAR_PERIODIC_RAMP_REQUIRED_SETTINGS"
+    margin = None
+    try:
+        from maple.core.parameters import fixed_base as fb
+        from maple.core.parameters import regional_slope as rs
+        margin = safe(getattr(rs, "DEFAULT_AERODYNAMIC_MARGIN_M", None))
+        rows = []
+        for field, value in fb.PLANAR_PERIODIC_RAMP_REQUIRED_SETTINGS:
+            if field.startswith("regional_slope."):
+                document = "slope.yaml"
+            elif field.startswith("geometry."):
+                document = "case.yaml"
+            else:
+                raise ValueError(f"No authoring control owner for native required field {field!r}")
+            rows.append(dict(file=document, path=field.split("."), value=safe(value)))
+        if not rows:
+            raise ValueError("The native required-settings table is empty")
+        return dict(available=True, admission_version=fb.PLANAR_PERIODIC_RAMP_ADMISSION_VERSION,
+                    required_settings=rows, source=source, default_aerodynamic_margin_m=margin)
+    except (ImportError, AttributeError, TypeError, ValueError) as exc:
+        return dict(available=False, source=source, reason=f"{type(exc).__name__}: {exc}",
+                    default_aerodynamic_margin_m=margin)
+
+
 def metadata(sources):
     """Authoring metadata read from the committed native snapshot only."""
     import importlib
@@ -658,8 +706,8 @@ def metadata(sources):
                      "initial_theta": "maple_syrup.subsurface.uniform_state theta_by_layer (one value per layer)",
                      "diffusion_note": "diffusion_mode 'constant' requires diffusivity_m2_s and refuses interface_conductivity_m_s/diffusion_coefficient; "
                                        "'tietjen_donor_depth' requires both of those and refuses diffusivity_m2_s (native soil_layers).",
-                     "defaults_scope": "Native constructor defaults are shown in the controls and are not authored. Parameters "
-                                       "without a native default are required scientific inputs; MSL supplies no preset."}
+                     "defaults_scope": "Native constructor defaults remain authoritative for omitted values. New MSL cases "
+                                       "and explicit profile resets author the documented editable starting inputs."}
             rules, reason = syrup_mode_rules(signature, syrup_choices.get("diffusion_mode", ()))
             if rules:
                 syrup["mode_rules"] = rules
@@ -674,6 +722,7 @@ def metadata(sources):
                  "reason": "Only the sections listed in this metadata have native choice/schema adapters; other sections are preserved and edited generically."})
     return {"choices": choices, "schemas": schemas, "topography_bases": bases, "transforms": transforms,
             "syrup_soil_layers": syrup, "display_units": units, "wind": wind, "gaps": gaps,
+            "planar_periodic_ramp": planar_periodic_metadata(),
             "scope": "Authoring metadata only; no compilation, transport or cross-field validation. Native validation remains authoritative."}
 
 
@@ -701,9 +750,20 @@ def initial_surface(package, path, limits):
     topo = build_elevation_field(package.topography, g, package.config.seed, imported_base_m=imported)
     thickness = topo.elevation_m
     if package.fixed_base.present:
-        base = fb.build_fixed_base(package.fixed_base, g, package.config.seed, case_dir=path).state
+        import inspect
+        base_kwargs = {"case_dir": path}
+        if "regional_slope" in inspect.signature(fb.build_fixed_base).parameters:
+            base_kwargs["regional_slope"] = package.regional_slope
+        base = fb.build_fixed_base(package.fixed_base, g, package.config.seed, **base_kwargs).state
         if package.fixed_base.sediment_input == "total_surface":
             thickness = fb.sediment_thickness_from_total_surface(thickness, base)
+        elif hasattr(fb, "require_nonnegative_sediment_thickness"):
+            fb.require_nonnegative_sediment_thickness(
+                thickness, base,
+                cover_baseline_m=(None if package.topography.base == "imported"
+                                  else float(package.topography.reference_elevation_m(g))),
+                nz=int(package.topography.nz), voxel_dz_m=float(g.voxel_dz_m),
+                context="MSL initial preview: fixed base")
         if package.regional_slope.enabled:
             if fb.regional_fit_input_for_spec(package.regional_slope) == "total_initial_world_surface":
                 fb.initialize_regional_slope_on_world_surface(package.regional_slope, base, thickness, topo.coordinates)
@@ -876,7 +936,7 @@ def dispatch(request):
                     "candidate_text": outcome.candidate_text}
         except Exception as exc:
             return {"compatible": False, "changes": [], "message": str(exc)}
-    findings, native, resolved, package = [], {}, {}, None
+    findings, native, resolved, package, admission = [], {}, {}, None, None
     def finding(severity, field, message):
         findings.append(explained_finding(severity, field, message))
     try:
@@ -884,6 +944,7 @@ def dispatch(request):
         package = resolve_case_package(path)
         from maple.core.parameters import config_to_dict
         resolved = safe(config_to_dict(package.config))
+        admission = safe(getattr(package, "fixed_base_admission", None))
         native["maple"] = {"status": "validated", "scope": "native case/schema resolution; no compiled bed or run qualification", "module_origin": str(origin)}
     except Exception as exc:
         native["maple"] = {"status": "refused", "message": str(exc)}
@@ -968,20 +1029,20 @@ def dispatch(request):
     if request["mode"] in ("maple_syrup", "msl"):
         finding("info", "model.yaml", "Persistent-water wind profiles use the explicit dry-wind approximation: water inventories are retained; moisture suppression is missing. Legacy profiles keep their own contracts.")
     validation = dict(valid=not any(f["severity"] == "error" for f in findings), findings=findings, native=native,
-                      resolved_config=resolved, execution_ready=False)
+                      resolved_config=resolved, fixed_base_admission=admission, execution_ready=False)
     if operation == "validate":
         return validation
     if operation != "preview":
         raise ValueError("Unsupported native authoring operation")
     if package is None:
         cause = native.get("maple", {}).get("message", "Native MAPLE resolution must pass before terrain preview.")
-        return {"available": False, "reason": cause, "findings": findings, "native": native}
+        return {"available": False, "reason": cause, "findings": findings, "native": native, "fixed_base_admission": admission}
     g = package.config.geometry
     if g.nx * g.ny > limits["max_preview_cells"]:
         reason = "Grid exceeds the configured native preview-cell allowance. Raise the worker preview budget explicitly or import a bounded case."
         findings.append(dict(severity="error", field="case.yaml.geometry", message=reason, blocking_for=["terrain_preview"],
                              explanation=f"This grid has {g.nx * g.ny} cells; the preview allowance is {limits['max_preview_cells']} cells."))
-        return {"available": False, "reason": reason, "findings": findings, "native": native}
+        return {"available": False, "reason": reason, "findings": findings, "native": native, "fixed_base_admission": admission}
     try:
         terrain, base, thickness = initial_surface(package, path, limits)
         plants = vegetation.get("plants", []) if mode != "maple_syrup" else []
@@ -989,7 +1050,8 @@ def dispatch(request):
             from maple.case_tools.importers.leaf_vegetation import build_leaf_case_vegetation
             plants = plant_overlay(build_leaf_case_vegetation(package.vegetation.leaf, g, path, current_surface=terrain).vegetation, limits["max_generated_plants"])
         preview = preview_data(package, terrain, base, thickness, limits, plants)
-        preview.update(soil_edges_m=safe(layers.depth_edges_m) if layers else [], findings=findings, native=native)
+        preview.update(soil_edges_m=safe(layers.depth_edges_m) if layers else [], findings=findings, native=native,
+                       fixed_base_admission=admission)
         return preview
     except Exception as exc:
         item = explained_finding("error", "case.yaml", str(exc))
@@ -997,7 +1059,7 @@ def dispatch(request):
             item["field"] = "case.yaml.topography"
         findings.append(item)
         native["maple_terrain"] = {"status": "refused", "message": str(exc)}
-        return {"available": False, "reason": str(exc), "findings": findings, "native": native}
+        return {"available": False, "reason": str(exc), "findings": findings, "native": native, "fixed_base_admission": admission}
 
 
 def main():

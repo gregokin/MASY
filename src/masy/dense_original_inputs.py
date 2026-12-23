@@ -18,6 +18,7 @@ import math
 import os
 import re
 import stat
+import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace, UnionType
 from typing import Any, Literal, Union, get_args, get_origin, get_type_hints
@@ -1060,6 +1061,13 @@ _TYPES = (
 
 
 def _registry():
+    # Narrow opt-in seam: consulted only if the separately named current codec module
+    # is already imported AND its authenticated scope is live in this context.
+    current = sys.modules.get("masy.dense_current_checkpoint")
+    if current is not None:
+        scoped = current._scoped_registry()
+        if scoped is not None:
+            return scoped
     result = {}
     for module, name, fields, enum in _TYPES:
         cls = getattr(
