@@ -11,7 +11,9 @@ Authority:
     `native_maple_terrain_20261222_case_latitude_cpu_v1` (CPU, no device capability)
     is required, cold-rechecked at scope entry and BEFORE and AFTER every operation,
     and must carry exactly MAPLE commit 4b90cba..., MAPLE package 273e62b5... and
-    SYRUP package 7c3a2d6c.... No duck typing, no caller-selected source table.
+    SYRUP package 7c3a2d6c.... The separately named reconciled factory admits
+    exactly the reviewed c3dd07dd package through its own closed contract.
+    No duck typing or caller-selected source table.
   * The current registry rows are code-owned literals below: the historical rows,
     with exactly three classes replaced by their reviewed current field tuples
     (historical tuple + appended fields only). Every class is resolved from a
@@ -56,11 +58,21 @@ MAPLE_COMMIT = "4b90cbaf31bf611e318fa2995bd161a97e92b6ca"
 MAPLE_PACKAGE_DIGEST = "273e62b5b8e84d2df158d4ca42bc12e7841d739a56865894b86d5cc447ce21cf"
 SYRUP_PACKAGE_DIGEST = "7c3a2d6c7e6d7968a1fa3f0a9342219b6441df2e234ca4c61b6c899898dd212f"
 
+# Closed source contracts. The original public factory retains its exact pair;
+# the reconciled factory selects its own literal contract, never a caller hash.
+RECONCILED_CODEC_PROFILE = "masy.dense_reconciled_cpu_codec.maple4b90_syrupc3dd.v1"
+RECONCILED_SYRUP_PACKAGE_DIGEST = "c3dd07ddc8849f8781500964995233bc2daf61a5262868da5ae64bf119a63581"
+_SOURCE_CONTRACTS = types.MappingProxyType({
+    CODEC_PROFILE: (SYRUP_PACKAGE_DIGEST, "PLANAR_TERRAIN_PROFILE_NAME"),
+    RECONCILED_CODEC_PROFILE: (RECONCILED_SYRUP_PACKAGE_DIGEST, "CURRENT_TERRAIN_PROFILE_NAME"),
+})
+
 _GEOMETRY = ("maple.core.parameters.geometry", "GeometrySpec")
 _SCHEDULER = ("maple.aeolian.scheduler.state", "SchedulerPhysicsConfig")
 _CONTEXT = ("maple_syrup.sediment_bed", "BedContext")
 
-# Reviewed current native field rows (source-derived from MAPLE4b90cba / SYRUP7c3a2d6c).
+# Reviewed native rows from MAPLE4b90 / SYRUP7c3a. The reconciled c3dd contract
+# has the same complete field census; exact runtime equality remains mandatory.
 _CURRENT_FIELDS = types.MappingProxyType({
     _GEOMETRY: (
         "nx", "ny", "dx_m", "dy_m", "boundary_x", "boundary_y", "voxel_dz_m",
@@ -148,6 +160,7 @@ class _ScopeState:
         "masy_root",
         "operation",
         "profile",
+        "syrup_digest",
         "syrup_root",
         "thread",
     )
@@ -261,13 +274,16 @@ def _build_registry(state):
     return _FrozenRegistry(result)
 
 
-def _authenticate(profile):
+def _authenticate(profile, codec_profile=CODEC_PROFILE):
     import maple_syrup
     from maple_syrup import native_case_profile as ncp
     from maple_syrup.provenance import source_tree_digest
 
     import masy
 
+    if type(codec_profile) is not str or codec_profile not in _SOURCE_CONTRACTS:
+        _fail("source_profile", "unknown closed CPU codec source contract")
+    expected_syrup, profile_symbol = _SOURCE_CONTRACTS[codec_profile]
     if type(profile) is not ncp.NativeSourceProfile:
         _fail("source_profile", "a genuine sealed NativeSourceProfile is required")
     try:
@@ -277,10 +293,10 @@ def _authenticate(profile):
         device, target, syrup_root = profile.device_runtime_capability, profile.target, profile.syrup_package_root
     except ncp.NativeCaseProfileError as exc:
         raise oi.OriginalInputsError("source_profile", f"native source profile refused: {exc}") from exc
-    if (getattr(ncp, "PLANAR_TERRAIN_PROFILE_NAME", None) != SOURCE_PROFILE_NAME
+    if (getattr(ncp, profile_symbol, None) != SOURCE_PROFILE_NAME
             or name != SOURCE_PROFILE_NAME or device is not False or commit != MAPLE_COMMIT
-            or package != MAPLE_PACKAGE_DIGEST or syrup != SYRUP_PACKAGE_DIGEST):
-        _fail("source_profile", "profile is not the exact current CPU MAPLE4b90/SYRUP7c3a source")
+            or package != MAPLE_PACKAGE_DIGEST or syrup != expected_syrup):
+        _fail("source_profile", f"profile is not the exact CPU source for {codec_profile}")
     actual_syrup = Path(maple_syrup.__file__).resolve().parent
     if (type(syrup_root) is not str or Path(syrup_root) != actual_syrup
             or not Path(ncp.__file__).resolve().is_relative_to(actual_syrup)):
@@ -292,6 +308,7 @@ def _authenticate(profile):
     state = _ScopeState()
     state.profile, state.thread, state.active, state.operation = profile, threading.get_ident(), True, False
     state.bundle_root, state.syrup_root = bundle, actual_syrup
+    state.syrup_digest = expected_syrup
     state.masy_root = Path(oi.__file__).resolve().parent
     if Path(masy.__file__).resolve() != state.masy_root / "__init__.py":
         _fail("source_profile", "imported MASY package and codec have different roots")
@@ -316,7 +333,7 @@ def _bind_source(identity):
     if state is None:
         _fail("out_of_scope_call", "source binding requires an entered current codec scope")
     oi._source_identity(identity)
-    if (identity["maple"] != MAPLE_PACKAGE_DIGEST or identity["syrup"] != SYRUP_PACKAGE_DIGEST
+    if (identity["maple"] != MAPLE_PACKAGE_DIGEST or identity["syrup"] != state.syrup_digest
             or identity["masy"] != state.masy_digest):
         _fail("source_identity", "record/expected source is not the authenticated current source")
 
@@ -363,6 +380,7 @@ class CurrentCheckpointScope:
     """Single-use, non-nested, thread-bound `with` scope; see module notes."""
 
     __slots__ = ("_profile", "_state", "_token", "_used")
+    _codec_profile = CODEC_PROFILE
 
     def __init__(self, profile):
         self._profile, self._state, self._token, self._used = profile, None, None, False
@@ -373,7 +391,7 @@ class CurrentCheckpointScope:
         self._used = True
         if _STATE.get() is not None:
             _fail("scope_nested", "current codec scopes do not nest")
-        state = _authenticate(self._profile)
+        state = _authenticate(self._profile, self._codec_profile)
         self._profile = None
         self._token = _STATE.set(state)
         self._state = state
@@ -433,7 +451,7 @@ class CurrentCheckpointScope:
             _fail("out_of_scope_call", "source identity requires this entered scope")
         _recheck(self._state)
         return {"kind": "source_manifest_prototype", "maple": MAPLE_PACKAGE_DIGEST,
-                "syrup": SYRUP_PACKAGE_DIGEST, "masy": self._state.masy_digest}
+                "syrup": self._state.syrup_digest, "masy": self._state.masy_digest}
 
     # --- original typed inputs (dense_original_inputs v1 wire, current native rows) ---
     def capture_original_inputs(self, runner, *, source_identity, limits=oi._DEFAULT_LIMITS):

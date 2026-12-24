@@ -4345,6 +4345,20 @@
     return Object.values(v.native).some((n) => n && /pending|unsupported|unavailable|not_|skipped/i.test(String(n.status || '')));
   }
 
+  function waterCaseAdmissionView(check, { stale = false } = {}) {
+    if (!check || check.status === 'inactive') return null;
+    const blocked = check.status === 'blocked';
+    const message = blocked ? 'The current SYRUP file-case loader cannot start this water case. Case inputs and MAPLE previews are checked separately.'
+      : check.status === 'inputs_checked' ? 'Initial water case-loader checks passed. Full native admission and run qualification are still required.'
+      : check.reason || 'Water case-loader checks await valid MAPLE inputs.';
+    return h('section', { class: `water-case-admission subform${stale ? ' stale' : ''}` },
+      h('h4', { text: `Water case setup${stale ? ' — outdated' : ''}` }),
+      h('p', { class: blocked ? 'small field-error' : 'small muted', text: message }),
+      blocked ? h('p', { class: 'small muted', text: 'The native header check reports its first refusal. Correct it and validate again to check later requirements; fixed-base eligibility is checked separately.' }) : null,
+      blocked && check.reason ? h('p', { class: 'small field-error', text: check.reason }) : null,
+      h('ul', { class: 'finding-list' }, (Array.isArray(check.findings) ? check.findings : []).map((f) => h('li', null, findingItem(f, { stale })))));
+  }
+
   function renderValidation() {
     const body = $('validation-body'); clear(body);
     const badge = $('validation-state');
@@ -4363,6 +4377,8 @@
     const caps = (state.boot && state.boot.capabilities) || {};
     if (!state.validating) {
       if (!current) { badge.className = 'badge badge-warn'; badge.textContent = 'Outdated — draft changed'; }
+      else if (v.valid === true && v.file_case_admission && v.file_case_admission.status === 'blocked') { badge.className = 'badge badge-warn'; badge.textContent = 'Inputs valid · water setup blocked'; }
+      else if (v.valid === true && v.file_case_admission && ['unavailable', 'pending_maple'].includes(v.file_case_admission.status)) { badge.className = 'badge badge-warn'; badge.textContent = 'Inputs valid · water checks pending'; }
       else if (v.valid === true && (hasPendingNative(v) || caps.native_validation === false)) { badge.className = 'badge badge-warn'; badge.textContent = 'No errors · native checks pending'; }
       else if (v.valid === true) { badge.className = 'badge badge-ok'; badge.textContent = 'Valid'; }
       else { badge.className = 'badge badge-error'; badge.textContent = 'Not valid'; }
@@ -4373,6 +4389,8 @@
     body.appendChild(h('div', { class: 'row-actions' }, btn,
       h('span', { class: 'small muted', text: `${counts.error} error(s) · ${counts.warning} warning(s) · ${counts.info} info` })));
     const ns = nativeStatus(v.native); if (ns) body.appendChild(ns);
+    const waterCheck = waterCaseAdmissionView(v.file_case_admission, { stale: !current });
+    if (waterCheck) body.appendChild(waterCheck);
     if (!current && !state.validating) body.appendChild(h('p', { class: 'small banner-warn', role: 'status', text: 'These findings were reported for an earlier version of the draft and may no longer apply. Validate again to check the current draft.' }));
     // Every blocker is listed (errors first, original order kept within a severity).
     const order = { error: 0, warning: 1, info: 2 };
@@ -4395,8 +4413,9 @@
       state.validation = r || { valid: false, findings: [] };
       state.validationRef = { files, mode };
       const errs = (Array.isArray(r && r.findings) ? r.findings : []).filter((f) => f && f.severity === 'error').length;
-      notify(r && r.valid === true && errs === 0 ? 'success' : 'warn',
-        r && r.valid === true ? 'Validation reported no blocking errors (draft not saved).' : `Validation found problems (${errs} error(s)). Draft not saved.`);
+      const waterBlocked = r && r.file_case_admission && r.file_case_admission.status === 'blocked';
+      notify(r && r.valid === true && errs === 0 && !waterBlocked ? 'success' : 'warn',
+        r && r.valid === true ? waterBlocked ? 'Case inputs are valid; water case setup is blocked. See the water findings. Draft not saved.' : 'Validation reported no blocking input errors (draft not saved).' : `Validation found problems (${errs} error(s)). Draft not saved.`);
     } catch (e) {
       if (gen === state.gen) reportError('Validation request failed', e);
     } finally {
@@ -4613,6 +4632,7 @@
       nativeError: nativeErr,
       findings,
       native: r.native && typeof r.native === 'object' ? r.native : null,
+      fileCaseAdmission: r.file_case_admission || null,
       // Native fixed-base admission metadata (record or null) when the worker supplied it.
       ...(Object.prototype.hasOwnProperty.call(r, 'fixed_base_admission') ? { fixedBaseAdmission: r.fixed_base_admission } : {}),
       ref, at: new Date().toISOString(),
@@ -4666,6 +4686,7 @@
       h('p', { class: 'native-error' }, h('span', { class: 'small muted', text: 'Native message: ' }), h('span', { class: 'mono', text: f.message })),
       f.nativeError && f.nativeError !== f.message ? h('p', { class: 'native-error' }, h('span', { class: 'small muted', text: 'Native detail: ' }), h('span', { class: 'mono', text: f.nativeError })) : null,
       nativeStatus(f.native),
+      waterCaseAdmissionView(f.fileCaseAdmission, { stale: !current }),
       f.findings.length
         ? h('div', null, h('p', { class: 'small', text: countText }),
           h('ul', { class: 'finding-list' }, f.findings.map((x) => h('li', null, findingItem(x, { stale: !current })))))
@@ -4697,7 +4718,7 @@
         detail ? h('span', { class: 'finding-detail mono', text: detail }) : null,
         typeof f.explanation === 'string' && f.explanation.trim() ? h('span', { class: 'finding-explain', text: f.explanation }) : null,
         suggestions.length ? h('ul', { class: 'finding-suggest' }, suggestions.map((s) => h('li', { text: s }))) : null,
-        blocking.length ? h('span', { class: 'small muted', text: `Blocks: ${blocking.join(', ')}` }) : null,
+        blocking.length ? h('span', { class: 'small muted', text: `Blocks: ${blocking.map((b) => b === 'water_case_setup' ? 'water case setup' : b).join(', ')}` }) : null,
         domainMismatch && !suggestions.some((s) => /Match plant layout to grid/.test(s))
           ? h('span', { class: 'finding-explain', text: 'Use “Match plant layout to grid” (Grid or Plants tab) to copy the MAPLE grid into the plant generation recipe; plants already placed are not moved and need regeneration.' }) : null,
         fields.length ? h('div', { class: 'finding-routes' }, fields.map((fld) => h('button', {
@@ -4807,6 +4828,8 @@
     const g = previewGrid();
     const mapEmpty = $('map-empty'); const xsEmpty = $('xs-empty');
     const findings = $('preview-findings'); clear(findings);
+    const waterCheck = waterCaseAdmissionView(p && p.file_case_admission, { stale: !previewCurrent() });
+    if (waterCheck) findings.appendChild(h('li', null, waterCheck));
     $('legend-plants').textContent = '';
     updatePreviewStale();
     const slider = $('row-slider');

@@ -883,6 +883,62 @@ def plant_design(request, package, path, files):
             "catalog": catalog.document, "anchors": "Unresolved SURFACE in saved CSV; resolved only in the display copy. No time or growth advanced."}
 
 
+def water_case_admission(path, package, *, water_on):
+    """Read-only owning file-case gates, separate from authoring/preview validity.
+
+    No compilation, rasterization, plant removal, state conversion or transport.
+    These preliminary checks never grant a runnable source/profile admission.
+    """
+    if not water_on:
+        return {"status": "inactive", "findings": [], "execution_ready": False}
+    try:
+        from maple_syrup import native_case_profile as ncp
+        profile = getattr(ncp, "CURRENT_TERRAIN_PROFILE_NAME", None)
+        routes = getattr(ncp, "_FIXED_BASE_ROUTES_BY_PROFILE", {})
+        if not isinstance(profile, str) or profile not in routes:
+            return {"status": "unavailable", "findings": [], "execution_ready": False,
+                    "reason": "The selected SYRUP source has no current file-case gate adapter."}
+        checks = []
+        def blocked(field, message, suggestion, related=()):
+            checks.append({"severity": "error", "field": field, "message": str(message),
+                           "blocking_for": ["water_case_setup"], "related_fields": list(related),
+                           "explanation": "This blocks the current water case loader; case drafting and MAPLE terrain previews remain available.",
+                           "suggestions": [suggestion]})
+        try:
+            ncp.inspect_headers(path, route="package", terrain=True)
+        except (ncp.NativeCaseProfileError, ValueError, OSError) as exc:
+            message = str(exc)
+            fields = native_error_fields(message)
+            if "imported elevation" in message:
+                field = "case.yaml.import.elevation"
+                suggestion = "Use an explicitly imported terrain asset for this loader; generated surfaces remain available for MAPLE authoring and previews."
+                related = ("case.yaml.topography.base",)
+            elif "bare/neutral vegetation" in message:
+                field, related = "case.yaml.vegetation", ()
+                suggestion = "The current loader starts from a bare bed; plants need the shared runtime adapter. Preserve plant inputs while designing the case."
+            else:
+                field, related = (fields[0] if fields else "case.yaml"), ()
+                suggestion = "Review the named input and its native refusal before setting up a water run."
+            blocked(field, message, suggestion, related)
+        unavailable = None
+        if package is not None:
+            try:
+                ncp._check_resolved_fixed_base_admission(package, profile, "MSL water case setup")
+            except (ncp.NativeCaseProfileError, ValueError, OSError) as exc:
+                blocked("case.yaml.fixed_base", str(exc),
+                        "Review Terrain and transport boundaries; MAPLE wind detrending alone does not qualify this water case.",
+                        ("case.yaml.geometry.boundary_x", "case.yaml.geometry.boundary_y", "slope.yaml.regional_slope"))
+            except (ImportError, AttributeError, TypeError) as exc:
+                unavailable = f"Fixed-base eligibility check unavailable: {type(exc).__name__}: {exc}"
+        return {"status": "blocked" if checks else "unavailable" if unavailable else "inputs_checked" if package is not None else "pending_maple",
+                "profile": profile, "findings": checks, "execution_ready": False,
+                **({"reason": unavailable} if unavailable else {}),
+                "scope": "Preliminary native file-case checks only; full native admission and execution qualification remain required."}
+    except (ImportError, AttributeError, TypeError) as exc:
+        return {"status": "unavailable", "findings": [], "execution_ready": False,
+                "reason": f"Native file-case check unavailable: {type(exc).__name__}: {exc}"}
+
+
 def dispatch(request):
     import yaml
     import numpy as np
@@ -1028,7 +1084,9 @@ def dispatch(request):
         native["leaf"] = {"status": "inactive", "scope": "No growth; native prescribed-plant treatment is retained."}
     if request["mode"] in ("maple_syrup", "msl"):
         finding("info", "model.yaml", "Persistent-water wind profiles use the explicit dry-wind approximation: water inventories are retained; moisture suppression is missing. Legacy profiles keep their own contracts.")
+    file_case = water_case_admission(path, package, water_on=water_on)
     validation = dict(valid=not any(f["severity"] == "error" for f in findings), findings=findings, native=native,
+                      file_case_admission=file_case,
                       resolved_config=resolved, fixed_base_admission=admission, execution_ready=False)
     if operation == "validate":
         return validation
@@ -1036,13 +1094,13 @@ def dispatch(request):
         raise ValueError("Unsupported native authoring operation")
     if package is None:
         cause = native.get("maple", {}).get("message", "Native MAPLE resolution must pass before terrain preview.")
-        return {"available": False, "reason": cause, "findings": findings, "native": native, "fixed_base_admission": admission}
+        return {"available": False, "reason": cause, "findings": findings, "native": native, "fixed_base_admission": admission, "file_case_admission": file_case}
     g = package.config.geometry
     if g.nx * g.ny > limits["max_preview_cells"]:
         reason = "Grid exceeds the configured native preview-cell allowance. Raise the worker preview budget explicitly or import a bounded case."
         findings.append(dict(severity="error", field="case.yaml.geometry", message=reason, blocking_for=["terrain_preview"],
                              explanation=f"This grid has {g.nx * g.ny} cells; the preview allowance is {limits['max_preview_cells']} cells."))
-        return {"available": False, "reason": reason, "findings": findings, "native": native, "fixed_base_admission": admission}
+        return {"available": False, "reason": reason, "findings": findings, "native": native, "fixed_base_admission": admission, "file_case_admission": file_case}
     try:
         terrain, base, thickness = initial_surface(package, path, limits)
         plants = vegetation.get("plants", []) if mode != "maple_syrup" else []
@@ -1051,6 +1109,7 @@ def dispatch(request):
             plants = plant_overlay(build_leaf_case_vegetation(package.vegetation.leaf, g, path, current_surface=terrain).vegetation, limits["max_generated_plants"])
         preview = preview_data(package, terrain, base, thickness, limits, plants)
         preview.update(soil_edges_m=safe(layers.depth_edges_m) if layers else [], findings=findings, native=native,
+                       file_case_admission=file_case,
                        fixed_base_admission=admission)
         return preview
     except Exception as exc:
@@ -1059,7 +1118,7 @@ def dispatch(request):
             item["field"] = "case.yaml.topography"
         findings.append(item)
         native["maple_terrain"] = {"status": "refused", "message": str(exc)}
-        return {"available": False, "reason": str(exc), "findings": findings, "native": native, "fixed_base_admission": admission}
+        return {"available": False, "reason": str(exc), "findings": findings, "native": native, "fixed_base_admission": admission, "file_case_admission": file_case}
 
 
 def main():

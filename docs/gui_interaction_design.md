@@ -671,3 +671,16 @@ Saved cases are not changed automatically. Native admission metadata, padding
 conflicts and negative-cover diagnostics remain visible with links to controls.
 See [the compatibility record](msl_maple_sync_20261222.md) for actual source
 identities, MASY/SYRUP checks, checkpoint scope and remaining execution limits.
+
+## SYRUP main source integration — 2026-12-24
+
+The reconciled SYRUP main `35c3da1` / `c3dd07dd` has stricter current file-case
+admission than the separately qualified `0f27791` / `7c3a2d6c` source discussed
+above. MAPLE terrain authoring and wind previews remain available. Water case
+setup now reports the actual upstream imported-elevation, bare-initialization
+and fixed-base route refusals separately, including simultaneous imported-terrain
+and periodic-ramp blockers. MSL preserves authored inputs and shows
+“Inputs valid · water setup blocked” when appropriate; no preview or valid-input
+badge grants coupled runtime qualification. The original checkpoint source
+contract remains strict and a separately named fresh CPU contract binds the
+reconciled source. See [the source-pair scope](msl_syrup_sync_20261224.md).
