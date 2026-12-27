@@ -112,3 +112,21 @@ def test_unavailable_base_check_retains_actual_header_refusal(tmp_path):
     assert answer["status"] == "blocked" and "unavailable" in answer["reason"]
     assert any(f["field"] == "case.yaml.import.elevation" for f in answer["findings"])
     assert answer["execution_ready"] is False
+
+
+def test_preliminary_profile_follows_the_verified_maple_source(tmp_path):
+    from maple_syrup import native_case_profile as ncp
+    if not hasattr(ncp, "GRID_TERRAIN_PROFILE_NAME"):
+        pytest.skip("new exact upstream grid-current source profile required")
+    case = tmp_path / "case"
+    case.mkdir()
+    for name, text in template("Source-bound native gate", "maple_syrup").items():
+        (case / name).write_text(text)
+    grid = ncp._profile_pins(ncp.GRID_TERRAIN_PROFILE_NAME)["commit"]
+    previous = ncp._profile_pins(ncp.CURRENT_TERRAIN_PROFILE_NAME)["commit"]
+    for commit, expected in ((grid, ncp.GRID_TERRAIN_PROFILE_NAME), (previous, ncp.CURRENT_TERRAIN_PROFILE_NAME)):
+        answer = native_child.water_case_admission(case, None, water_on=True, maple_commit=commit)
+        assert answer["profile"] == expected and answer["status"] == "blocked"
+        assert answer["execution_ready"] is False
+    unknown = native_child.water_case_admission(case, None, water_on=True, maple_commit="0" * 40)
+    assert unknown["status"] == "unavailable" and unknown["execution_ready"] is False

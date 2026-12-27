@@ -883,7 +883,7 @@ def plant_design(request, package, path, files):
             "catalog": catalog.document, "anchors": "Unresolved SURFACE in saved CSV; resolved only in the display copy. No time or growth advanced."}
 
 
-def water_case_admission(path, package, *, water_on):
+def water_case_admission(path, package, *, water_on, maple_commit=None):
     """Read-only owning file-case gates, separate from authoring/preview validity.
 
     No compilation, rasterization, plant removal, state conversion or transport.
@@ -894,6 +894,13 @@ def water_case_admission(path, package, *, water_on):
     try:
         from maple_syrup import native_case_profile as ncp
         profile = getattr(ncp, "CURRENT_TERRAIN_PROFILE_NAME", None)
+        if maple_commit is not None:
+            # Select only an owning, code-pinned profile for the actual verified
+            # GUI source snapshot. A newer configured source must not inherit
+            # an older source's preliminary eligibility label.
+            profile = next((name for symbol in ("GRID_TERRAIN_PROFILE_NAME", "CURRENT_TERRAIN_PROFILE_NAME")
+                            if isinstance(name := getattr(ncp, symbol, None), str)
+                            and ncp._profile_pins(name)["commit"] == maple_commit), None)
         routes = getattr(ncp, "_FIXED_BASE_ROUTES_BY_PROFILE", {})
         if not isinstance(profile, str) or profile not in routes:
             return {"status": "unavailable", "findings": [], "execution_ready": False,
@@ -1084,7 +1091,8 @@ def dispatch(request):
         native["leaf"] = {"status": "inactive", "scope": "No growth; native prescribed-plant treatment is retained."}
     if request["mode"] in ("maple_syrup", "msl"):
         finding("info", "model.yaml", "Persistent-water wind profiles use the explicit dry-wind approximation: water inventories are retained; moisture suppression is missing. Legacy profiles keep their own contracts.")
-    file_case = water_case_admission(path, package, water_on=water_on)
+    file_case = water_case_admission(path, package, water_on=water_on,
+                                    maple_commit=request["sources"]["maple"]["identity"]["head"])
     validation = dict(valid=not any(f["severity"] == "error" for f in findings), findings=findings, native=native,
                       file_case_admission=file_case,
                       resolved_config=resolved, fixed_base_admission=admission, execution_ready=False)
